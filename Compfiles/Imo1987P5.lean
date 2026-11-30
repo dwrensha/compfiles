@@ -12,7 +12,7 @@ module
 public import Mathlib.Tactic
 public import Mathlib.NumberTheory.Real.Irrational  -- For swapping √a being irrational to (a : ℕ) not being a square
 
-import ProblemExtraction
+public import ProblemExtraction
 
 @[expose] public section
 
