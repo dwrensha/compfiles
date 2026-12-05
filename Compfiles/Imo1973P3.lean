@@ -56,7 +56,7 @@ lemma aux_1
     rw [mul_comm x a, mul_assoc a, pow_two, mul_inv,
         ← mul_assoc x, mul_inv_cancel₀ hx, one_mul] at h₂₀
     rw [mul_comm _ a, mul_assoc a, ← pow_two, inv_pow, ← pow_sub₀ _ hx, ← pow_sub₀ _ hx] at h₂₀
-    all_goals try linarith
+    all_goals linarith
   have ht₁: 2 ≤ abs t := by
     have g₀: 1 * (x * x) + (-t) * x + 1 = 0 := by
       rw [ht₀]

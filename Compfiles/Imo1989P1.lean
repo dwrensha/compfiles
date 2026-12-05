@@ -52,7 +52,7 @@ lemma row_inj {j₁ j₂ : ℕ} {i₁ i₂ : Fin n} (hj₁ : j₁ < 17) (hj₂ :
   have hj : j₁ = j₂ := by
     have h1 := row_quot j₁ hj₁ i₁; have h2 := row_quot j₂ hj₂ i₂
     rw [h] at h1; exact h1.symm.trans h2
-  exact ⟨hj, by subst hj; ext; unfold row at h; split_ifs at h <;> (simp [n] at *; try lia)⟩
+  exact ⟨hj, by subst hj; ext; unfold row at h; split_ifs at h <;> (simp [n] at *; lia)⟩
 
 private lemma row_injOn (i : Fin n) :
     Set.InjOn (fun j => row j i) (Finset.range 17 : Set ℕ) :=

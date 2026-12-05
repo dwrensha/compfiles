@@ -118,7 +118,7 @@ problem usa1989_p5
          _ = 8 := hu
          _ = _ := hv.symm
 
-  by_contra! H
+  by_contra H
   dsimp at H
   rw [not_lt] at H
 

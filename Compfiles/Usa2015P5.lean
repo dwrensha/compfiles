@@ -64,7 +64,7 @@ lemma not_p_dvd_e :  ¬ p ∣ e :=
 include ha hb hc hd he habe in
 lemma not_p_dvd_e_pow_5 (hp: Nat.Prime p) : ¬ p ∣ e ^ 5 := by
   have h := not_p_dvd_e ha hb hc hd he habe
-  contrapose! h
+  contrapose h
   exact Nat.Prime.dvd_of_dvd_pow hp h
 
 include ha hb hc hd he habe hcde had in

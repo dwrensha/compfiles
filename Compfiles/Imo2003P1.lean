@@ -98,7 +98,7 @@ theorem induction_lemma (A : Finset ℕ) (_AS : A ⊆ S) (Acard : A.card = 101)
     have wt : w ∉ t := by grind
 
     have tw (x : ℕ) (xt : x ∈ t) : Disjoint {x + a | a ∈ A} {w + a | a ∈ A} := by
-      contrapose! wUf
+      contrapose wUf
       unfold f
       simp [wS]
       use x

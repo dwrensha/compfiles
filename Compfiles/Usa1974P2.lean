@@ -71,7 +71,7 @@ problem usa1974_p2 :
     · wlog hbc : b ≥ c with Hbc
       · move_add [b]; move_mul [b^b, b]
         have hcb : c ≥ b := le_of_lt <| not_le.mp hbc
-        apply Hbc a c b <;> try assumption
+        apply Hbc a c b <;> assumption
       · exact usa1974_p2_wlog a b c ha hb hc hab hbc
 
 

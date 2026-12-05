@@ -151,7 +151,7 @@ problem imo2002_p5 (f : ℝ → ℝ) :
       contradiction
     contrapose! h5
     replace h5 : f 0 + f 0 ≠ 0 := by
-      contrapose! h5; linarith only [h5]
+      contrapose h5; linarith only [h5]
     exact (mul_eq_left₀ h5).mp (h4 y1 y1)
   have h4 : ∀ x y, f (x * y) = f x * f y := fun x y ↦ by
     have h5 := hf x y 0 0

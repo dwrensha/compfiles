@@ -192,7 +192,7 @@ lemma imo_1990_p3_forward
       have hp₆₀: (3 : ℕ) ^ k ∣ n := pow_multiplicity_dvd (3 : ℕ) n
       constructor
       · exact (Nat.div_mul_cancel hp₆₀).symm
-      · by_contra! hh₀
+      · by_contra hh₀
         have hh₁: (3 : ℕ) * (3 : ℕ) ^ k ∣ n := by
           rw [mul_comm]
           exact Nat.mul_dvd_of_dvd_div hp₆₀ hh₀
@@ -245,7 +245,7 @@ lemma imo_1990_p3_forward
           exact Ne.symm (Nat.zero_ne_add_one ((2 : ℕ) ^ n))
         · exact fun _ h ↦ h.trans h₁
       have hk₄: multiplicity 3 (n ^ 2) = 2 * k := by
-        exact FiniteMultiplicity.multiplicity_pow hp₄ hn₂
+        exact multiplicity_pow hp₄
       rw [one_pow] at hk₂
       rw [hk₄, hk₂] at hk₃
       have hk₅: k ≤ 1 := by bound
@@ -387,15 +387,15 @@ lemma imo_1990_p3_forward
         have hq₁₁: ¬ 2 ^ n ≡ 6 [MOD 7] := by
           clear hq₁₀
           obtain hq₁₂ | hq₁₂ | hq₁₂ := aux_1 n
-          · by_contra! hh₀
+          · by_contra hh₀
             have hh₁: 1 ≡ (6 : ℕ) [MOD (7 : ℕ)] := Nat.ModEq.trans hq₁₂.symm hh₀
             have hh₂: ¬ 1 ≡ (6 : ℕ) [MOD (7 : ℕ)] := by decide
             exact hh₂ hh₁
-          · by_contra! hh₀
+          · by_contra hh₀
             have hh₁: 2 ≡ (6 : ℕ) [MOD (7 : ℕ)] := Nat.ModEq.trans hq₁₂.symm hh₀
             have hh₂: ¬ 2 ≡ (6 : ℕ) [MOD (7 : ℕ)] := by decide
             exact hh₂ hh₁
-          · by_contra! hh₀
+          · by_contra hh₀
             have hh₁: 4 ≡ (6 : ℕ) [MOD (7 : ℕ)] := Nat.ModEq.trans hq₁₂.symm hh₀
             have hh₂: ¬ 4 ≡ (6 : ℕ) [MOD (7 : ℕ)] := by decide
             exact hh₂ hh₁

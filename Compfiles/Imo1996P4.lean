@@ -39,7 +39,7 @@ lemma coprime {n : ℤ} {p : ℕ} (hp : p.Prime) (h_not_dvd : ¬(p : ℤ) ∣ n)
   rw [Int.isCoprime_iff_nat_coprime]
   simp only [Int.natAbs_natCast]
   apply hp.coprime_iff_not_dvd.mpr
-  contrapose! h_not_dvd
+  contrapose h_not_dvd
   exact Int.ofNat_dvd_left.mpr h_not_dvd
 
 lemma false_of_zero_eqMod_pos {p a : ℕ} (h₁ : 0 ≡ a [ZMOD p]) (h₂ : 0 < a) (h₃ : a < p) : False := by

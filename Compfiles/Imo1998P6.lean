@@ -132,7 +132,7 @@ lemma gf_prime (p : ℕ+) (hp : Nat.Prime (p : ℕ)) : Nat.Prime (gf f p) := by
     · exact absurd this ( by erw [ gf_one f ] ; exact ne_of_lt hp.one_lt )
   · have h_gmn : gf f ⟨m, by linarith⟩ * gf f ⟨gf f p / m, by
       exact Nat.div_pos ( Nat.le_of_dvd ( pos_of_gt hm₂ ) h ) ( pos_of_gt hm₁ )⟩ = p := by
-      all_goals generalize_proofs at *
+      generalize_proofs at *
       convert gf_invol f hf p using 1
       convert gf_mul f hf ⟨ m, by linarith ⟩ ⟨ gf f p / m, by linarith ⟩ |> Eq.symm using 1
       exact congr_arg _ ( PNat.eq ( Eq.symm ( Nat.mul_div_cancel' h ) ) )
@@ -184,7 +184,7 @@ def g (n : ℕ) : ℕ := (n.primeFactorsList.map primeSwap).prod
 lemma primeSwap_invol (n : ℕ) : primeSwap (primeSwap n) = n := by
   by_cases h2 : n = 2 <;> by_cases h3 : n = 3 <;> by_cases h5 : n = 5 <;> by_cases h37 : n = 37
   all_goals (try subst_vars; try rfl)
-  all_goals simp only [primeSwap, *]
+  simp only [primeSwap, *]
 
 lemma primeSwap_prime {p : ℕ} (hp : Nat.Prime p) : Nat.Prime (primeSwap p) := by
   by_cases! h2 : p = 2 ∨ p = 3 ∨ p = 5 ∨ p = 37

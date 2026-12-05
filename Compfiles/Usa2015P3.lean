@@ -222,7 +222,7 @@ lemma blueCard_prod (U : Finset (Fin n)) (hne : ∃ T, c T = true) :
   induction U using Finset.induction with
   | empty =>
       intro hU
-      simp [Finset.union_empty, blueCard_X hv hne]
+      simp [blueCard_X hv hne]
   | insert i U hi ih =>
       intro hU
       have hU' : Disjoint (X c) U := hU.mono_right (Finset.subset_insert i U)

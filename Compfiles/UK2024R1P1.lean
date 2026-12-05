@@ -55,7 +55,7 @@ def S' (k : ℕ) (m : Fin (k + 2)) := {f | f ∈ S (k + 2) ∧ f 0 = m}
 
 lemma g_nonzero_ne_m {g : Equiv.Perm (Fin (k + 2))}
     (hg : g ∈ (S' k m)) (n : Fin (k + 2)) (hn : n ≠ 0) : g n ≠ m := by
-  contrapose! hn
+  contrapose hn
   rwa [← Equiv.apply_eq_iff_eq g, hg.2]
 
 def f_toFun (g : Equiv.Perm (Fin (k + 2))) (hg : g ∈ (S' k m)) (n : Fin (k + 1)) : Fin (k + 1) :=
@@ -80,7 +80,7 @@ def f_invFun (g : Equiv.Perm (Fin (k + 2))) (hg : g ∈ (S' k m)) (n : Fin (k + 
     )
   else
     (g.symm n.succ).pred (by
-      contrapose! hg'
+      contrapose hg'
       rw [Equiv.symm_apply_eq, hg.2] at hg'
       simp only [← hg', Fin.castSucc_lt_succ_iff, le_refl]
     )
@@ -205,7 +205,7 @@ lemma f_f'_right_inv (hm : m ≤ 1) {g : Equiv.Perm (Fin (k + 1))} (hg : g ∈ S
     exact dite_eq_left (le_of_lt hx)
   · simp_rw [hx, reduceIte, Fin.pred_succ]
     apply dite_eq_right
-    contrapose! hx
+    contrapose hx
     rwa [Fin.castSucc_lt_iff_succ_le]
 
 lemma S'_k_card_eq_S_succ_k_card (hm : m ≤ 1) : (S' k m).ncard = (S (k + 1)).ncard := by

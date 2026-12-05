@@ -107,13 +107,13 @@ problem usa1975_p1b (m n : ℕ) : (m ! * n ! * (3*m+n) ! * (3*n+m) !) ∣ ((5*m)
   intro p k hp h_dvd
   have h_p_ne_one := Nat.Prime.ne_one hp
   have : Fact p.Prime := ⟨hp⟩
-  rw [Nat.pow_dvd_iff_le_padicValNat h_p_ne_one <| by simp [Nat.factorial_ne_zero] ] at h_dvd ⊢
+  rw [Nat.pow_dvd_iff_le_multiplicity h_p_ne_one <| by simp [Nat.factorial_ne_zero] ] at h_dvd ⊢
 
   refine h_dvd.trans ?_
-  repeat' rw [padicValNat.mul (by simp [Nat.factorial_ne_zero]) (by simp [Nat.factorial_ne_zero])]
+  repeat' rw [Nat.multiplicity_mul (by simp [Nat.factorial_ne_zero]) (by simp [Nat.factorial_ne_zero])]
 
   let b := Finset.sup' {5 * n, 5 * m, 3 * n + m, 3 * m + n, n, m} (by simp) (Nat.log p ·) + 1
-  repeat' rw [@padicValNat_factorial p _ b _ <| Nat.lt_add_one_iff.mpr <| Finset.le_sup' _ (by simp)]
+  repeat' rw [@multiplicity_factorial p _ b _ <| Nat.lt_add_one_iff.mpr <| Finset.le_sup' _ (by simp)]
 
   apply @Nat.cast_le ℤ _ _ _ _ _ _ _ |>.mp
   simp only [Nat.cast_add, Nat.cast_sum, ↓Int.div_eq_floor]

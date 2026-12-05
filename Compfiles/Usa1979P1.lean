@@ -52,6 +52,6 @@ problem usa1979_p1 : ∀ e, e ∈ SolutionSet ↔ (e.s.map (fun x ↦ x ^ 4)).su
     intro ⟨i, ⟨_, h⟩⟩
     rw [← h, Nat.pow_mod]
     mod_cases i % 16
-    all_goals rw [H]; try norm_num
+    all_goals (change i % 16 = _ at H; norm_num [H])
 
 end Usa1979P1

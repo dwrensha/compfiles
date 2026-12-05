@@ -260,7 +260,7 @@ problem imo2020_p6 : ∃ c : ℝ, 0 < c ∧ ∀ {n : ℕ}, 1 < n → ∀ {S : Fi
   use c, by norm_num
   intro n hn S hS one_le_dist
   -- There are two main cases: either there is or there isn't a large distance between two points.
-  by_cases h_dist : ∃ᵉ (a ∈ S) (b ∈ S), (n : ℝ) ^ (2 / 3 : ℝ) ≤ dist a b
+  by_cases h_dist : ∃ a ∈ S, ∃ b ∈ S, (n : ℝ) ^ (2 / 3 : ℝ) ≤ dist a b
   · -- If there are points with distance at least `n^(2/3)`, then we can solve the problem by
     -- choosing the best perpendicular line though this segment.
     obtain ⟨a, ha, b, hb, hab⟩ := h_dist
@@ -286,7 +286,7 @@ problem imo2020_p6 : ∃ c : ℝ, 0 < c ∧ ∀ {n : ℕ}, 1 < n → ∀ {S : Fi
   -- If the points are closer than `n^(2/3)` together, then we can solve the problem by
   -- picking the furthest such points `a` and `b`, and choosing the best perpendiculer line
   -- through the segment of width `1/2` at the edge.
-  obtain ⟨a, ha, b, hb, h_max⟩ : ∃ᵉ (a ∈ S) (b ∈ S), ∀ᵉ (x ∈ S) (y ∈ S), dist x y ≤ dist a b := by
+  obtain ⟨a, ha, b, hb, h_max⟩ : ∃ a ∈ S, ∃ b ∈ S, ∀ x ∈ S, ∀ y ∈ S, dist x y ≤ dist a b := by
     have : Nonempty S := Nonempty.to_subtype (Finset.card_pos.mp (by lia))
     obtain ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, _, hab⟩ :=
       Set.finite_univ.exists_maximalFor (fun xy : S × S => dist xy.1.val xy.2.val)

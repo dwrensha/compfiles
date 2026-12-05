@@ -90,7 +90,7 @@ problem usa1991_p4 (m n : ℕ) (a: ℝ) (hm: 0 < m) (hn: 0 < n)
         · have : (m: ℝ) - n > 0 := by norm_cast at h ⊢; lia
           let : ℝ ≃o ℝ := by
             refine ⟨⟨(· / (m-n) * (m^m+n^n)), (· * (m-n) / (m^m+n^n)), ?_, ?_⟩, ?_⟩
-            any_goals intro _; dsimp; field_simp
+            all_goals intro _; dsimp; field_simp
             simp
           apply_fun this
           simp_rw [h_sum hm, h_sum hn]

@@ -57,7 +57,7 @@ problem usa2005_p2 :
   have h4 : (x^3 + 1) * (x^3 + y) = 147^157 := by linear_combination h1
   reduce_mod_char at h3 h4
   have h7 : x^3 ≠ -1 := by
-    by_contra! H
+    by_contra H
     rw [H] at h4
     norm_num at h4
     simp +arith +decide at h4

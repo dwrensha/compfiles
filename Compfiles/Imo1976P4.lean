@@ -138,7 +138,7 @@ lemma exists_le_of_mem_of_lt_sum {n : ℕ} {s : Multiset ℕ}
 
 lemma zero_not_in_max_prod_set {s : Multiset ℕ}
   (hs: IsMaxProdSet s) : 0 ∉ s := by
-  contrapose! hs
+  contrapose hs
   have ha : s.sum = (Multiset.replicate s.sum 1).sum := by
     rw [Multiset.sum_replicate, Nat.nsmul_eq_mul, mul_one (M := ℕ)]
   apply not_max_prod_set_of_prod_lt_prod ha
@@ -200,11 +200,11 @@ lemma not_in_max_prod_set_of_five_le {s : Multiset ℕ} {n : ℕ}
 lemma lt_and_gt_of_in_max_prod_set_of_four_lt_sum {s : Multiset ℕ} {n : ℕ}
   (hn : n ∈ s) (hs' : 4 < s.sum) (hs: IsMaxProdSet s) : 1 < n ∧  n < 5 := by
   have hn_ne_0 : n ≠ 0 := by
-      contrapose! hn
+      contrapose hn
       rw [hn]
       exact zero_not_in_max_prod_set hs
   have hn_ne_1 : n ≠ 1 := by
-    contrapose! hn
+    contrapose hn
     rw [hn]
     apply one_not_in_max_prod_set_of_one_lt_sum _ hs
     lia

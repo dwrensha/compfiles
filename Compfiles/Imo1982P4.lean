@@ -92,9 +92,9 @@ problem imo1982_p4 (n : ℕ)
               (x : ℤ)^3 - 3 * x * (y : ℤ)^2 + (y : ℤ)^3 := by
       ring_nf
     refine' ⟨x, y - x, -y, y, -x, x - y, _, _, _, _, _, _⟩ <;>
-    (try simp_all [pow_three]) <;>
-    (try ring_nf at * ; simp_all) <;>
-    (try {
+    (simp_all [pow_three]) <;>
+    (ring_nf at * ; simp_all) <;>
+    ({
       by_contra! h
       have h₃ : x = 0 := by grind
       have h₄ : y = 0 := by grind

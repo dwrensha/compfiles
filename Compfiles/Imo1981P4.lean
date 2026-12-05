@@ -64,7 +64,7 @@ theorem dvd_factorial {n k : ℕ} (h : last_divides_lcm_remaining n k) : k+n ∣
     · grind only [= mem_Icc]
 
 theorem not_3 : ¬ ∃ k, last_divides_lcm_remaining 3 k := by
-  by_contra! c
+  by_contra c
   let ⟨k, h⟩ := c
   have := dvd_factorial h
   clear h c

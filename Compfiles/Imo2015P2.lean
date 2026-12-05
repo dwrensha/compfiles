@@ -82,7 +82,7 @@ lemma odd_dvd_pow_of_two {m : ℕ} {a : ℤ}
   rw [hk] at ha ⊢
   contrapose! ha
   apply dvd_pow_self
-  contrapose! ha
+  contrapose ha
   rw [ha]
   norm_num
 
@@ -248,7 +248,7 @@ problem imo2015_p2 (a b c : ℤ) :
           _ ≤ c * a := (mul_le_mul_iff_left₀ ha).mpr (by lia)
       by_cases! hb' : ¬2 ∣ b
       · have hc' : ¬2 ∣ c := by
-          contrapose! h_abc_even with hc'
+          contrapose h_abc_even with hc'
           rw [dvd_sub_left hc', Prime.dvd_mul Int.prime_two]
           push Not
           exact ⟨ha', hb'⟩
@@ -259,7 +259,7 @@ problem imo2015_p2 (a b c : ℤ) :
         rw [hcab] at h₂
         apply pow_of_two_dvd_odd_mul_self_sub_1 ha' (by lia) at h₂
         have hc_ne_2 : c ≠ 2 := by
-          contrapose! hc'
+          contrapose hc'
           rw [hc']
         have hb_ne_a : b ≠ a := by
           intro h'
@@ -268,7 +268,7 @@ problem imo2015_p2 (a b c : ℤ) :
           apply odd_dvd_pow_of_two ha' (by lia) at hbca
           lia
         have hb_add_1_ne_a : b + 1 ≠ a := by
-          contrapose! ha'
+          contrapose ha'
           rw [← ha']
           rw [← even_iff_two_dvd] at hb' ⊢
           exact Int.even_add_one.mpr hb'
@@ -297,7 +297,7 @@ problem imo2015_p2 (a b c : ℤ) :
         rw [(by ring : 3 * (b + 2) - b - (b * 3 - (b + 2)) * 2 = 2 * (5 - b))] at h₃
         rw [mul_nonneg_iff_of_pos_left (by norm_num)] at h₃
         have hc_ne_4 : b ≠ 4 := by
-          contrapose! hb'
+          contrapose hb'
           rw [hb']
           norm_num
         have hc_ne_b : c ≠ b := by
@@ -313,7 +313,7 @@ problem imo2015_p2 (a b c : ℤ) :
         rw [hc_three, hb_five, ← hb_add_two_a]
         simp
       · have hc' : 2 ∣ c := by
-          contrapose! h_cab_even with hc'
+          contrapose h_cab_even with hc'
           rw [dvd_sub_left hb', Prime.dvd_mul Int.prime_two]
           push Not
           exact ⟨hc', ha'⟩

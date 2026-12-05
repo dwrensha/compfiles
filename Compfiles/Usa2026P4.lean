@@ -154,7 +154,7 @@ lemma solitary_form (k : ℕ) : is_solitary (2 * 10 ^ k - 1) := by
   exact Or.inl <| digit_squeeze ⟨by omega, (Nat.le_sub_one_iff_lt <| pos_of_neZero _).mp this⟩
 
 lemma solitary_extend {n : ℕ} (hn1 : 0 < n) {k : ℕ} (hn2 : n < 10 ^ k) : is_solitary n ↔ is_solitary (2 * 10 ^ k + n) := by
-  contrapose!
+  contrapose
   constructor
   · intro hn hm
     unfold is_solitary at hn
@@ -311,17 +311,17 @@ lemma add_correction_not_has_digit_one {m k : ℕ} (hm : m ∈ Finset.Ico (10 ^ 
     rw [add_assoc, ofDigits_add_ofDigits_eq_ofDigits_zipWith_of_length_eq (by simp),
       ← take_zipWith, zipWith_map_right, zipWith_self]
     rw [add_comm, ← mem_digits_split]
-    constructor
-    · exact one_not_mem_bumped m k
-    · rw [digits_ofDigits]
-      · grind
-      · intro x hx
-        rw [mem_singleton] at hx
-        obtain ⟨a, mem, rfl⟩ := hx
-        rw [Nat.div_lt_iff_lt_mul <| pos_of_neZero _, ← pow_succ']
-        exact h_mem.2
-      · intro h
-        simp_all
+    · constructor
+      · exact one_not_mem_bumped m k
+      · rw [digits_ofDigits]
+        · grind
+        · intro x hx
+          rw [mem_singleton] at hx
+          obtain ⟨a, mem, rfl⟩ := hx
+          rw [Nat.div_lt_iff_lt_mul <| pos_of_neZero _, ← pow_succ']
+          exact h_mem.2
+        · intro h
+          simp_all
     · calc
         _ < 10 ^ _ := by
           refine ofDigits_lt_base_pow_length (by decide) fun x mem => ?_

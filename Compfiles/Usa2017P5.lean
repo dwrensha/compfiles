@@ -140,7 +140,7 @@ lemma exclusion {l : ℤ × ℤ → ℕ} (l_dist : ∀ {p1 p2}, p1 ≠ p2 → (l
   -- otherwise, they violate the distance property of l
   contrapose! l_dist
   refine ⟨p, p + (a.1.val, a.2.val), ?_, l_dist.symm, ha₂⟩
-  contrapose! ha₁
+  contrapose ha₁
   simp only [left_eq_add, Prod.mk_eq_zero] at ha₁
   congr!
   · exact ha₁.1

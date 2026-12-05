@@ -59,7 +59,7 @@ lemma eq_max_of_max_ne_top
     simp_rw [← hA]
     exact Submodule.finrank_mono le_sup_left
   have hAB'' : Module.finrank ℝ ↥(A ⊔ B) ≠ 2 := by
-    contrapose! h
+    contrapose h
     apply Submodule.eq_top_of_finrank_eq
     rw [planeFiniteDim.out, h]
   interval_cases Module.finrank ℝ ↥(A ⊔ B) <;> lia
@@ -219,7 +219,7 @@ lemma sin_angle_in_ABC_pos (i j k : Fin 3) (h : Function.Injective ![i, j, k])
 lemma angle_in_ABC_pos (i j k : Fin 3) (h : Function.Injective ![i, j, k])
   : ∠ (cfg.ABC.points i) (cfg.ABC.points j) (cfg.ABC.points k) ≠ 0 := by
   have h':= sin_angle_in_ABC_pos cfg i j k h
-  contrapose! h'
+  contrapose h'
   rw [h']
   exact Real.sin_zero
 
@@ -301,7 +301,7 @@ lemma oangle_BAM_eq_LCA : ∡ cfg.M cfg.A cfg.B = ∡ cfg.L cfg.C cfg.A := by
 
 lemma M_ne_A : cfg.M ≠ cfg.A := by
   have h' := cfg.P_ne_A
-  contrapose! h'
+  contrapose h'
   rw [← dist_eq_zero, cfg.hPAM, dist_comm, dist_left_midpoint]
   apply mul_eq_zero_of_right
   rw [dist_eq_zero]
@@ -334,7 +334,7 @@ lemma BM_to_AM_eq_LA_to_CA: dist cfg.B cfg.M / dist cfg.A cfg.M = dist cfg.L cfg
 lemma L_ne_A : cfg.L ≠ cfg.A := by
   have h' := wbtw_midpoint ℝ cfg.B cfg.C
   rw [← L] at h'
-  contrapose! h'
+  contrapose h'
   rw [h']
   have h := AffineIndependent.not_wbtw_of_injective (1 : Fin 3) 0 2 (by decide) cfg.ABC.independent
   exact h
@@ -501,7 +501,7 @@ theorem result₂ : cfg.D_set ⊆ Affine.Simplex.circumsphere cfg.ABC := by
       · exact Set.subset_insert D {cfg.C, cfg.B, cfg.A}
     apply Collinear.subset h' at hh
     rw [collinear_iff_not_affineIndependent_set] at hh
-    contrapose! hh
+    contrapose hh
     exact cfg.hABC
 
 end Imo2014q4Cfg

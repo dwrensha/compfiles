@@ -410,7 +410,7 @@ lemma equality_case_of_card_eq {n : ℕ} (hn : 2 ≤ n) (x : Fin n → ℝ)
     linarith [hle, hlam]
   obtain ⟨j₀, hj₀⟩ := hexists_neg
   have hij₀ : i₀ ≠ j₀ := by
-    by_contra! h
+    by_contra h
     rw [← h] at hj₀
     rw [hi₀lam] at hj₀
     linarith [hj₀, hlam]

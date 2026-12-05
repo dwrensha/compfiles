@@ -560,7 +560,7 @@ theorem msos.count_mk (L : List (ℕ × ℕ+)) (a : ℕ+) : Multiset.count a (ms
       simp only [Multiset.empty_eq_zero, List.map_cons, List.foldr_cons, Multiset.count_add,
         Nat.add_eq_right, Multiset.count_eq_zero]
       rw [Multiset.mem_replicate]
-      contrapose! c
+      contrapose c
       exact Eq.symm c.2
 
 

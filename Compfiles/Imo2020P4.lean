@@ -122,7 +122,7 @@ lemma SimpleGraph.sum_card_edgeFinset_toSimpleGraph_connectedComponent_eq_edgeFi
     have h_disjoint : (SetLike.coe Finset.univ).PairwiseDisjoint f := by
       intro a ha b hb hab
       rw [Function.onFun,]
-      contrapose! hab
+      contrapose hab
       rw [Finset.not_disjoint_iff] at hab
       rcases hab with ⟨e, hea, heb⟩
       rw [hf] at hea heb

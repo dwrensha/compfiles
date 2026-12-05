@@ -74,7 +74,7 @@ problem usa1984_p1 (a : ℝ) (P : ℝ[X])
     (monic_X_sub_C x₁).mul (monic_X_sub_C x₂)
   have hcoeff4 : Q.coeff 4 = 1 := by
     rw [hQ]
-    simp [coeff_add, coeff_X_pow]
+    simp [coeff_X_pow]
   have hQdeg : Q.natDegree = 4 := by
     apply le_antisymm
     · rw [natDegree_le_iff_coeff_eq_zero]

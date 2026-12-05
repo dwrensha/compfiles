@@ -216,7 +216,7 @@ def transform_A_to_B [NeZero n] : (A n) → (B n) := fun x ↦ by
       simp
       rw [show x_k = (x.val k) by unfold k; simp]
       have : ⟨k-2+1, by grind⟩ ≠ k := by rw [← Subtype.coe_ne_coe]; grind
-      contrapose! this
+      contrapose this
       apply x.val.injective this
     · intro jlt
       nth_rw 1 [partial_cycle.apply_of_lt _ _ _ _ (by rw [← Subtype.coe_lt_coe]; simp; lia)]

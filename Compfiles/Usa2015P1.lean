@@ -73,7 +73,8 @@ problem usa2015_p1 (x y : ℤ) :
   norm_cast
   rw [(by rw [← ht]; linarith only : (x ^ 2 + x * y + y ^ 2) = (3 * t) ^ 2 + x * (x - 3 * t))]
   trans (2 * x - 3 * t) ^ 2 = (t - 2) ^ 2 * (4 * t + 1)
-  swap; constructor <;> intro h <;> linarith only [h]
+  swap
+  · constructor <;> intro h <;> linarith only [h]
   constructor
   · intro h
     simp at h

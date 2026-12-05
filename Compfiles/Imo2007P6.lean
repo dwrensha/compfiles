@@ -287,7 +287,7 @@ lemma min_total_degree {n : ℕ} {B : MvPolynomial (Fin 3) ℝ}
 
   have ht_grid : ∀ i : Fin 3, t i < (coordSet n).card := fun i ↦ by
     fin_cases i <;> simp [t, coordSet]
-  rcases MvPolynomial.combinatorial_nullstellensatz_exists_eval_nonzero P t
+  rcases MvPolynomial.combinatorial_nullstellensatz_exists_eval_ne_zero P t
     (ne_zero_of_eq_one hP_coeff) hP_degree (fun _ : Fin 3 => coordSet n) ht_grid with
     ⟨s, hs_grid, hP_eval_s_ne_zero⟩
 

@@ -91,7 +91,7 @@ theorem isTerminalWalk_map {V V' : Type} {G : SimpleGraph V} {G' : SimpleGraph V
   intro h
   simp only [RelHom.coeFn_mk, Function.Embedding.toFun_eq_coe,
     RelEmbedding.coe_toEmbedding, Walk.support_map]
-  contrapose! h
+  contrapose h
   rw [List.dropLast_eq_take, List.mem_take_iff_getElem] at h ⊢
   simp only [List.getElem_map, EmbeddingLike.apply_eq_iff_eq] at h
   grind only [= List.length_map]
@@ -102,7 +102,7 @@ theorem isTerminalWalk_of_isSubwalk {V : Type} {G : SimpleGraph V} {u u' t : V} 
   rw [Walk.isSubwalk_iff_support_isInfix, List.IsInfix] at hsub
   let ⟨ru, rv, h⟩ := hsub
   rw [← h, List.append_assoc, List.dropLast_append_of_ne_nil (by simp), List.dropLast_append] at htw
-  contrapose! htw
+  contrapose htw
   split_ifs with h
   · exact List.mem_append_right ru htw
   · apply List.mem_append_right

@@ -360,7 +360,7 @@ lemma eq_max_of_max_ne_top
     rw [← hA]
     exact Submodule.finrank_mono le_sup_left
   have hAB'' : Module.finrank ℝ ↥(A ⊔ B) ≠ 2 := by
-    contrapose! h
+    contrapose h
     apply Submodule.eq_top_of_finrank_eq
     rw [hd2.out, h]
   lia
@@ -591,7 +591,7 @@ lemma P₃_ne_P₄ (h : SphereOrder V Pt P₁ P₂ P₃ P₄) : P₃ ≠ P₄ :=
 
 lemma P₂_ne_P₄ (h : SphereOrder V Pt P₁ P₂ P₃ P₄) : P₂ ≠ P₄ := by
   have h' := h.sign_oangle₁₂₃_ne_zero
-  contrapose! h'
+  contrapose h'
   have h'' := h.sign_oangle₁₂₃_eq_sign_oangle₃₄₁
   rw [← h', EuclideanGeometry.oangle_rev P₁ P₂ P₃, Real.Angle.sign_neg, SignType.self_eq_neg_iff] at h''
   exact h''
@@ -827,7 +827,7 @@ lemma diag_inter_ne_P₁ (h : SphereOrder V Pt P₁ P₂ P₃ P₄)
 lemma diag_inter_sbtw (h : SphereOrder V Pt P₁ P₂ P₃ P₄)
   {X : Pt} (hX : X ∈ diag_inter_set V Pt P₁ P₂ P₃ P₄)
   : Sbtw ℝ P₁ X P₃ := by
-  by_contra! h'
+  by_contra h'
   have h_collinear : Collinear ℝ {P₁, X, P₃} := by
     rw [diag_inter_set, Set.mem_inter_iff] at hX
     rw [Set.insert_comm]
@@ -982,7 +982,7 @@ lemma B_ne_C : cfg.B ≠ cfg.C := by
 
 lemma S_ne_B : cfg.S ≠ cfg.B := by
   have h := cfg.B_ne_C
-  contrapose! h
+  contrapose h
   rw [← h]
   rw [← dist_eq_zero] at h ⊢
   rw [cfg.h_S_Ω.left]
@@ -990,7 +990,7 @@ lemma S_ne_B : cfg.S ≠ cfg.B := by
 
 lemma S_ne_C : cfg.S ≠ cfg.C := by
   have h := cfg.B_ne_C
-  contrapose! h
+  contrapose h
   rw [← h]
   rw [← dist_eq_zero] at h ⊢
   rw [cfg.h_S_Ω.left, dist_comm] at h
@@ -1149,7 +1149,7 @@ lemma isDiameter_SM : cfg.Ω.IsDiameter cfg.S cfg.M := by
 
 lemma Ω_radius_ne_zero : cfg.Ω.radius ≠ 0 := by
   have h := cfg.B_ne_A
-  contrapose! h
+  contrapose h
   have h₁ := cfg.B_in_Ω
   have h₂ := cfg.A_in_Ω
   rw [EuclideanGeometry.mem_sphere, h, dist_eq_zero] at h₁ h₂
@@ -1160,7 +1160,7 @@ lemma sbtw_SOM : Sbtw ℝ cfg.S cfg.Ω.center cfg.M := by
 
 lemma O_ne_A : cfg.Ω.center ≠ cfg.A := by
   have h := cfg.Ω_radius_ne_zero
-  contrapose! h
+  contrapose h
   rw [← dist_eq_zero, dist_comm, EuclideanGeometry.mem_sphere.mp cfg.A_in_Ω] at h
   exact h
 
@@ -1188,7 +1188,7 @@ lemma BM_eq_CM : dist cfg.B cfg.M = dist cfg.C cfg.M := by
 
 lemma M_ne_B : cfg.M ≠ cfg.B := by
   have h := cfg.B_ne_C
-  contrapose! h
+  contrapose h
   rw [← h]
   rw [← dist_eq_zero] at h ⊢
   rw [dist_comm, cfg.BM_eq_CM, dist_comm] at h
@@ -1196,7 +1196,7 @@ lemma M_ne_B : cfg.M ≠ cfg.B := by
 
 lemma M_ne_C : cfg.M ≠ cfg.C := by
   have h := cfg.B_ne_C
-  contrapose! h
+  contrapose h
   rw [← h]
   rw [← dist_eq_zero] at h ⊢
   rw [dist_comm, ← cfg.BM_eq_CM] at h
@@ -1395,7 +1395,7 @@ lemma P_in_ω : cfg.P ∈ cfg.ω := by
 
 lemma ω_radius_ne_zero : cfg.ω.radius ≠ 0 := by
   have h := cfg.h_P_ne_B
-  contrapose! h
+  contrapose h
   have h₁ := cfg.B_in_ω
   have h₂ := cfg.P_in_ω
   rw [EuclideanGeometry.mem_sphere, h, dist_eq_zero] at h₁ h₂
@@ -1775,7 +1775,7 @@ lemma L_ne_E : cfg.L ≠ cfg.E := by
   have hD := Collinear.mem_affineSpan_of_mem_of_ne cfg.sbtw_ADE.wbtw.collinear
     (by simp) (by simp) (by simp : cfg.D ∈ _) cfg.h_E_ne_A.symm
   rw [← affineSpan_pair_eq_of_left_mem_of_ne hD cfg.E_ne_D.symm] at h₁
-  by_contra! h
+  by_contra h
   rw [h, Set.pair_comm] at h₂
   apply AffineSubspace.Parallel.direction_eq at h₂
   rw [h₂, Submodule.isOrtho_self, ← Submodule.finrank_eq_zero] at h₁
@@ -1785,7 +1785,7 @@ lemma L_ne_E : cfg.L ≠ cfg.E := by
 
 lemma H_ne_D : cfg.H ≠ cfg.D := by
   have h := cfg.sphereOrder_BASC.sign_oangle₃₄₁_ne_zero
-  contrapose! h
+  contrapose h
   rw [← oangle_rotate_sign]
   rw [← Sbtw.oangle_eq_left cfg.sbtw_BHC, ← Sbtw.oangle_eq_right cfg.sbtw_BDS]
   rw [h, oangle_self_left_right, Real.Angle.sign_zero]
@@ -2817,7 +2817,7 @@ lemma oangle_AXO_eq_oangle_AYF {X : Pt} (hX : X ∈ cfg.X_set)
   : ∡ cfg.A X cfg.Ω.center = ∡ cfg.A Y cfg.F := by
   apply EuclideanGeometry.oangle_eq_of_parallel
   · have h := cfg.not_collinear_AXO V Pt hX
-    contrapose! h
+    contrapose h
     rw [Set.insert_comm]
     exact collinear_insert_of_mem_affineSpan_pair h
   · exact left_mem_affineSpan_pair ℝ cfg.A cfg.Ω.center
@@ -2840,7 +2840,7 @@ lemma oangle_XOA_eq_oangle_YFA {X : Pt} (hX : X ∈ cfg.X_set)
   : ∡ X cfg.Ω.center cfg.A = ∡ Y cfg.F cfg.A := by
   apply EuclideanGeometry.oangle_eq_of_parallel
   · have h := cfg.not_collinear_AXO V Pt hX
-    contrapose! h
+    contrapose h
     rw [Set.pair_comm, Set.insert_comm, Set.pair_comm]
     exact collinear_insert_of_mem_affineSpan_pair h
   · exact Collinear.mem_affineSpan_of_mem_of_ne (cfg.collinear_AXY V Pt hX hY)

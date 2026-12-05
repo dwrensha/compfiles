@@ -482,7 +482,7 @@ problem imo2025_p3 :
             · have g2 : f b = 1 := by grind
               rw [g1,g2,r1]
               simp
-              have y1 : Odd (b:ℤ) := (odd_coe_nat ↑b).mpr t2
+              have y1 : Odd (b:ℤ) := (odd_natCast ↑b).mpr t2
               have y2 := Int.eight_dvd_sq_sub_one_of_odd y1
               have y3 : Even ((b:ℕ)^2+1) := by
                 apply Odd.add_one
@@ -532,7 +532,7 @@ problem imo2025_p3 :
               · have g2 : f b = 1 := by lia
                 rw [g1,g2]
                 simp only [PNat.val_ofNat, Nat.cast_ofNat, Nat.cast_one, one_pow]
-                have y1 : Odd (b:ℤ) := (odd_coe_nat _).mpr t2
+                have y1 : Odd (b:ℤ) := (odd_natCast _).mpr t2
                 rw [← even_iff_two_dvd, Int.even_sub_one, not_even_iff_odd]
                 exact Odd.pow y1
               · have g2 : f b = 2 := by lia

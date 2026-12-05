@@ -243,7 +243,7 @@ theorem good_unique (Q₁ Q₂ : ℤ[X]) (n : ℤ) (h₁ : Good n n Q₁) (h₂ 
   have hDne : D ≠ 0 := sub_ne_zero.mpr hne
   have hDe2 : D.eval (-2) = 0 := by simp [hD, e21, e22]
   have hDe5 : D.eval (-5) = 0 := by simp [hD, e51, e52]
-  have htc : D.trailingCoeff ≠ 0 := trailingCoeff_nonzero_iff_nonzero.mpr hDne
+  have htc : D.trailingCoeff ≠ 0 := trailingCoeff_ne_zero.mpr hDne
   obtain ⟨F, hF⟩ : (X ^ D.natTrailingDegree : ℤ[X]) ∣ D :=
     X_pow_dvd_iff.mpr fun i hi ↦ coeff_eq_zero_of_lt_natTrailingDegree hi
   have hFe2 : F.eval (-2) = 0 := by

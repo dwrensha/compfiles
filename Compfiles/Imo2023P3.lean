@@ -700,8 +700,7 @@ lemma backward_bounded {k : ℕ} (hk : 2 ≤ k) {P : Polynomial ℤ} (hmon : P.M
     exact (mul_eq_zero.1 h5).resolve_right hVpos
   have hP_eq : P = X ^ k := by
     have hnd : P.natDegree = k := natDegree_eq_of_degree_eq_some hdeg
-    apply Polynomial.ext
-    intro n
+    ext n
     by_cases hn : n < k
     · rw [hcoef0 n hn, coeff_X_pow, ite_eq_right (by lia)]
     · by_cases hn' : k < n

@@ -224,20 +224,20 @@ problem imo1961_p1b (a b x y z : ℝ) (h₀ : IsSolution a b x y z) :
         order
     refine ⟨h₈.1, h₈.2, hz₀, ?_, ?_⟩
     · constructor
-      · by_contra! hh₀
+      · by_contra hh₀
         have hh₁: y = z := by
           rw [hh₀, ← pow_two] at h₂
           refine pow_left_inj₀ h₈.right.le hz₀.le two_ne_zero |>.mp h₂
         rw [hh₀, hh₁] at h₇
         linarith
-      · by_contra! hh₀
+      · by_contra hh₀
         have hh₁: z = y := by
           rw [hh₀, pow_two] at h₂
           apply mul_eq_mul_left_iff.mp at h₂
           bound
         rw [hh₀, hh₁] at h₇
         linarith
-    · by_contra! hh₀
+    · by_contra hh₀
       have hh₁: x = z := by
         rw [hh₀, pow_two] at h₂
         apply mul_eq_mul_right_iff.mp at h₂
