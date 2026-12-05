@@ -35,25 +35,20 @@ snip begin
 /-
 # Solution
 
-We provide a direct translation of the solution found in
-https://www.imo-official.org/problems/IMO2013SL.pdf
--/
+The official solution (https://www.imo-official.org/problems/IMO2013SL.pdf) first
+shows `f(x) ≥ x` for `x > 1` by comparing `f(x)^n` with `x^n - 1` for all `n`,
+then gets `f(x) = x` for `x > 1`, and finally scales to reach all `x > 0`.
 
-lemma le_of_all_pow_lt_succ {x y : ℝ} (hx : 1 < x) (hy : 0 < y)
-    (h : ∀ n : ℕ, 0 < n → x^n - 1 < y^n) :
-    x ≤ y := by
-  by_contra! hxy
-  -- Compare x against z = max y 1, which satisfies 1 ≤ z < x and y^n ≤ z^n. Since (x/z)^n is
-  -- unbounded, some x^n exceeds 2 * z^n ≥ z^n + 1 ≥ y^n + 1, contradicting the hypothesis.
-  have hz0 : (0:ℝ) < max y 1 := lt_max_of_lt_right zero_lt_one
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, (2:ℝ) < (x / max y 1) ^ n :=
-    pow_unbounded_of_one_lt 2 ((one_lt_div hz0).mpr (max_lt hxy hx))
-  have hn0 : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; norm_num at hn)
-  have h_mul : 2 * max y 1 ^ n < x ^ n := by
-    rwa [div_pow, lt_div_iff₀ (pow_pos hz0 n)] at hn
-  have hyz : y ^ n ≤ max y 1 ^ n := pow_le_pow_left₀ hy.le (le_max_left y 1) n
-  have h1z : 1 ≤ max y 1 ^ n := one_le_pow₀ (le_max_right y 1)
-  linarith [h n hn0]
+We instead go through the upper bound. As in the official solution, `f(n) ≥ n` for
+positive integers `n`, `f` is positive, and `f(y) > y - 1` for `y ≥ 1`. Then:
+
+  * `f(a^N) ≤ a^N`, by (1) and `f(a) = a`.
+  * `f(x) < x + 1` for all `x > 0`: choose `N` with `a^N > x + 1`; then
+    `a^N ≥ f(a^N) ≥ f(x) + f(a^N - x) > f(x) + a^N - x - 1`.
+  * `f(x) ≤ x` for all `x > 0`: for every positive integer `k` we have
+    `k f(x) ≤ f(k x) < k x + 1`.
+  * `f(x) ≥ x`: writing `x = p / q`, we have `p ≤ f(p) ≤ f(x) f(q) ≤ f(x) q`.
+-/
 
 lemma f_pos_of_pos {f : ℚ → ℝ} {q : ℚ} (hq : 0 < q)
     (H1 : ∀ x y, 0 < x → 0 < y → f (x * y) ≤ f x * f y)
@@ -92,58 +87,6 @@ lemma fx_gt_xm1 {f : ℚ → ℝ} {x : ℚ} (hx : 1 ≤ x)
     _ = f x                   := by rw [sub_add_cancel]
 
 
-lemma pow_f_le_f_pow {f : ℚ → ℝ} {n : ℕ} (hn : 0 < n) {x : ℚ} (hx : 1 < x)
-    (H1 : ∀ x y, 0 < x → 0 < y → f (x * y) ≤ f x * f y)
-    (H4 : ∀ n : ℕ, 0 < n → (n : ℝ) ≤ f n) :
-    f (x^n) ≤ (f x)^n := by
-  have hxp : 0 < x := zero_lt_one.trans hx
-  induction n, hn using Nat.le_induction with
-  | base => simp
-  | succ n hn ih =>
-    rw [pow_succ x n, pow_succ (f x) n]
-    calc f ((x ^ n) * x)
-        ≤ f (x ^ n) * f x := H1 (x ^ n) x (pow_pos hxp n) hxp
-      _ ≤ (f x) ^ n * f x := mul_le_mul_of_nonneg_right ih (f_pos_of_pos hxp H1 H4).le
-
-lemma fixed_point_of_pos_nat_pow {f : ℚ → ℝ} {n : ℕ} (hn : 0 < n)
-    (H1 : ∀ x y, 0 < x → 0 < y → f (x * y) ≤ f x * f y)
-    (H4 : ∀ n : ℕ, 0 < n → (n : ℝ) ≤ f n)
-    (H5 : ∀ x : ℚ, 1 < x → (x : ℝ) ≤ f x)
-    {a : ℚ} (ha1 : 1 < a) (hae : f a = a) :
-    f (a^n) = a^n := by
-  have hh0 : (a : ℝ) ^ n ≤ f (a ^ n) :=
-    mod_cast H5 (a ^ n) (one_lt_pow₀ ha1 hn.ne')
-
-  have hh1 := calc f (a^n) ≤ (f a)^n := pow_f_le_f_pow hn ha1 H1 H4
-                   _ = (a : ℝ)^n     := by rw [← hae]
-  exact mod_cast hh1.antisymm hh0
-
-lemma fixed_point_of_gt_1 {f : ℚ → ℝ} {x : ℚ} (hx : 1 < x)
-    (H1 : ∀ x y, 0 < x → 0 < y → f (x * y) ≤ f x * f y)
-    (H2 : ∀ x y, 0 < x → 0 < y → f x + f y ≤ f (x + y))
-    (H4 : ∀ n : ℕ, 0 < n → (n : ℝ) ≤ f n)
-    (H5 : ∀ x : ℚ, 1 < x → (x : ℝ) ≤ f x)
-    {a : ℚ} (ha1 : 1 < a) (hae : f a = a) :
-    f x = x := by
-  -- Choose n such that 1 + x < a^n.
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (1 + x) ha1
-  have h_big_enough : (1:ℚ) < a^N - x := lt_sub_iff_add_lt.mpr hN
-  have h1 := calc (x : ℝ) + ((a^N - x) : ℚ)
-                ≤ f x + ((a^N - x) : ℚ) := add_le_add_left (H5 x hx) _
-              _ ≤ f x + f (a^N - x)     := add_le_add_right (H5 _ h_big_enough) _
-  have hxp : 0 < x := zero_lt_one.trans hx
-  have hNp : 0 < N :=
-    Nat.pos_of_ne_zero (by rintro rfl; rw [pow_zero] at hN; linarith)
-
-  have h2 := calc f x + f (a^N - x)
-                ≤ f (x + (a^N - x)) := H2 x (a^N - x) hxp (zero_lt_one.trans h_big_enough)
-              _ = f (a^N)           := by ring_nf
-              _ = (a^N : ℝ)         := fixed_point_of_pos_nat_pow hNp H1 H4 H5 ha1 hae
-              _ = (x:ℝ) + ((a^N:ℝ) - (x:ℝ))     := by ring
-
-  have heq := h1.antisymm (mod_cast h2)
-  linarith [H5 x hx, H5 _ h_big_enough]
-
 snip end
 
 problem imo2013_p5
@@ -177,41 +120,59 @@ problem imo2013_p5
          _ ≤ f (n * 1)         := H3 1 zero_lt_one n hn
          _ = f n               := by rw [mul_one]
 
-  have H5 : ∀ x : ℚ, 1 < x → (x : ℝ) ≤ f x := by
+  have ha0 : 0 < a := zero_lt_one.trans ha1
+
+  have H5 : ∀ n : ℕ, 0 < n → f (a ^ n) ≤ (a : ℝ) ^ n := by
+    intro n hn
+    induction n, hn using Nat.le_induction with
+    | base => simp [hae]
+    | succ n hn ih =>
+      rw [pow_succ, pow_succ]
+      calc f (a ^ n * a)
+          ≤ f (a ^ n) * f a := H1 _ _ (pow_pos ha0 n) ha0
+        _ = f (a ^ n) * a   := by rw [hae]
+        _ ≤ (a : ℝ) ^ n * a := mul_le_mul_of_nonneg_right ih (mod_cast ha0.le)
+
+  have H6 : ∀ x : ℚ, 0 < x → f x < x + 1 := by
     intro x hx
-    have hxnm1 : ∀ n : ℕ, 0 < n → (x : ℝ)^n - 1 < (f x)^n := by
-      intro n hn
-      have hxpow : (((x ^ n : ℚ) : ℝ) - 1) < f (x ^ n) :=
-        fx_gt_xm1 (x := x ^ n) (one_le_pow₀ hx.le) H1 H2 H4
-      calc (x : ℝ)^n - 1 < f (x^n) := by simpa using hxpow
-                       _ ≤ (f x)^n := pow_f_le_f_pow hn hx H1 H4
-    exact le_of_all_pow_lt_succ (mod_cast hx)
-      (f_pos_of_pos (zero_lt_one.trans hx) H1 H4) hxnm1
+    -- Choose N such that x + 1 < a^N.
+    obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (x + 1) ha1
+    have hN0 : 0 < N := Nat.pos_of_ne_zero (by rintro rfl; rw [pow_zero] at hN; linarith)
+    have h1 : 1 ≤ a ^ N - x := by linarith
+    have h2 : ((a ^ N - x : ℚ) : ℝ) - 1 < f (a ^ N - x) := fx_gt_xm1 h1 H1 H2 H4
+    have h3 : f x + f (a ^ N - x) ≤ f (a ^ N) := by
+      have h := H2 x (a ^ N - x) hx (by linarith)
+      rwa [add_sub_cancel] at h
+    have h4 := H5 N hN0
+    push_cast at h2
+    linarith
 
-  have h_f_commutes_with_pos_nat_mul : ∀ n : ℕ, 0 < n → ∀ x : ℚ, 0 < x → f (n * x) = n * f x := by
-    intro n hn x hx
-    have h2 : f (n * x) ≤ n * f x := by
-      obtain rfl | hn2 : n = 1 ∨ 2 ≤ n := by lia
-      · simp
-      · have hfneq : f n = n := by
-          have h := fixed_point_of_gt_1 (x := n) (mod_cast hn2) H1 H2 H4 H5 ha1 hae
-          rwa [Rat.cast_natCast] at h
-        rw [← hfneq]
-        exact H1 n x (Nat.cast_pos.mpr hn) hx
-    exact h2.antisymm (H3 x hx n hn)
+  have H7 : ∀ x : ℚ, 0 < x → f x ≤ x := by
+    intro x hx
+    by_contra! h
+    have hd : 0 < f x - x := sub_pos.mpr h
+    -- Choose k such that 1 < k * (f x - x).
+    obtain ⟨k, hk⟩ := exists_nat_gt (1 / (f x - x))
+    have hk0 : 0 < k := Nat.cast_pos.mp ((one_div_pos.mpr hd).trans hk)
+    rw [div_lt_iff₀ hd] at hk
+    have h2 := H3 x hx k hk0
+    have h3 := H6 (k * x) (mul_pos (Nat.cast_pos.mpr hk0) hx)
+    push_cast at h3
+    linarith
 
-  -- For the final calculation, scale x by a natural number n large enough that 1 < n * x,
-  -- so that fixed_point_of_gt_1 applies to n * x; then cancel n.
   intro x hx
-  obtain ⟨n, hn⟩ := exists_nat_gt (1 / x)
-  have hn1 : (1 : ℚ) < n * x := (div_lt_iff₀ hx).mp hn
-  have hn0 : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; norm_num at hn1)
-  have key := h_f_commutes_with_pos_nat_mul n hn0 x hx
-  rw [fixed_point_of_gt_1 hn1 H1 H2 H4 H5 ha1 hae] at key
-  apply mul_left_cancel₀ (Nat.cast_ne_zero.mpr hn0.ne' : (n : ℝ) ≠ 0)
-  rw [← key]
-  push_cast
-  ring
-
+  refine le_antisymm (H7 x hx) ?_
+  have hnum : 0 < x.num := Rat.num_pos.mpr hx
+  have h1 : (x.num : ℝ) ≤ f x.num := by
+    rw [← Int.natAbs_of_nonneg hnum.le]
+    exact H4 x.num.natAbs (Int.natAbs_pos.mpr hnum.ne')
+  have h2 : f x.num ≤ f x * f x.den := by
+    have h := H1 x x.den hx (Nat.cast_pos.mpr x.pos)
+    rwa [Rat.mul_den_eq_num] at h
+  have h3 : f x.den ≤ x.den := by simpa using H7 x.den (Nat.cast_pos.mpr x.pos)
+  have h4 : f x * f x.den ≤ f x * x.den :=
+    mul_le_mul_of_nonneg_left h3 (f_pos_of_pos hx H1 H4).le
+  rw [Rat.cast_def x, div_le_iff₀ (mod_cast x.pos)]
+  linarith
 
 end Imo2013P5
