@@ -207,6 +207,7 @@ public import Compfiles.Imo2008P4
 public import Compfiles.Imo2008P5
 public import Compfiles.Imo2009P1
 public import Compfiles.Imo2009P2
+public import Compfiles.Imo2009P4
 public import Compfiles.Imo2009P3
 public import Compfiles.Imo2009P5
 public import Compfiles.Imo2009P6
