@@ -114,333 +114,6 @@ theorem NordicSquare.valley_of_no_smaller_neighbor {n : ℕ} (ns : NordicSquare 
   apply h
   exact ⟨c', hadj, lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm (ns.value_ne_of_adjacent hadj))⟩
 
-/-- The path from a valley to a given cell, following decreasing values.
-This is defined by well-founded recursion on the value of the cell. -/
-noncomputable def NordicSquare.pathTo {n : ℕ} (ns : NordicSquare n) (c : Cell n) : List (Cell n) :=
-  if h : ∃ c' : Cell n, Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ) then
-    let c' := Classical.choose h
-    pathTo ns c' ++ [c]
-  else [c]
-termination_by (ns c : ℕ)
-decreasing_by
-  simp_wf
-  exact (Classical.choose_spec h).2
-
-theorem NordicSquare.pathTo_ne_nil {n : ℕ} (ns : NordicSquare n) (c : Cell n) :
-    pathTo ns c ≠ [] := by
-  rw [pathTo]
-  split <;> simp
-
-/-- The defining property of `pathTo`: it is an uphill path ending at `c`. -/
-theorem NordicSquare.pathTo_props {n : ℕ} (ns : NordicSquare n) (c : Cell n) :
-    (∀ v, (pathTo ns c).head? = some v → ns.Valley v) ∧
-    (pathTo ns c).IsChain Adjacent ∧
-    (pathTo ns c).IsChain (fun x y ↦ (ns x : ℕ) < (ns y : ℕ)) ∧
-    (pathTo ns c).getLast? = some c := by
-  induction c using NordicSquare.pathTo.induct (ns := ns) with
-  | case1 c h c' ih =>
-    have hc'spec := Classical.choose_spec h
-    obtain ⟨ih1, ih2, ih3, ih4⟩ := ih
-    rw [pathTo.eq_1, dite_eq_left h]
-    dsimp only
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro v hv
-      have hs : (ns.pathTo c').head? = some ((ns.pathTo c').head (pathTo_ne_nil ns c')) :=
-        List.head?_eq_some_head _
-      rw [List.head?_append, hs, Option.some_or, Option.some.injEq] at hv
-      rw [← hv]
-      exact ih1 _ hs
-    · apply List.IsChain.append ih2 (List.isChain_singleton _)
-      intro x hx y hy
-      rw [ih4, Option.mem_some] at hx
-      rw [List.head?_singleton, Option.mem_some] at hy
-      subst hx
-      subst hy
-      exact hc'spec.1.symm
-    · apply List.IsChain.append ih3 (List.isChain_singleton _)
-      intro x hx y hy
-      rw [ih4, Option.mem_some] at hx
-      rw [List.head?_singleton, Option.mem_some] at hy
-      subst hx
-      subst hy
-      exact hc'spec.2
-    · rw [List.getLast?_append]
-      simp
-  | case2 c h =>
-    rw [pathTo.eq_1, dite_eq_right h]
-    refine ⟨?_, List.isChain_singleton _, List.isChain_singleton _, ?_⟩
-    · intro v hv
-      rw [List.head?_singleton, Option.some.injEq] at hv
-      rw [← hv]
-      exact ns.valley_of_no_smaller_neighbor h
-    · rfl
-
-/-- `pathTo` packaged as an uphill path. -/
-noncomputable def NordicSquare.uphillPathTo {n : ℕ} (ns : NordicSquare n) (c : Cell n) :
-    ns.UphillPath where
-  cells := pathTo ns c
-  nonempty := pathTo_ne_nil ns c
-  first_valley := (pathTo_props ns c).1 _ (List.head?_eq_some_head _)
-  adjacent := (pathTo_props ns c).2.1
-  increasing := (pathTo_props ns c).2.2.1
-
-theorem NordicSquare.uphillPathTo_getLast? {n : ℕ} (ns : NordicSquare n) (c : Cell n) :
-    (uphillPathTo ns c).cells.getLast? = some c :=
-  (pathTo_props ns c).2.2.2
-
-/-- The cell with value 1. -/
-noncomputable def NordicSquare.minCell {n : ℕ} (ns : NordicSquare (n + 1)) : Cell (n + 1) :=
-  ns.symm ⟨1, by simp [Finset.mem_Icc, Nat.one_le_pow]⟩
-
-theorem NordicSquare.minCell_value {n : ℕ} (ns : NordicSquare (n + 1)) :
-    (ns (minCell ns) : ℕ) = 1 := by
-  rw [minCell, Equiv.apply_symm_apply]
-
-theorem NordicSquare.minCell_valley {n : ℕ} (ns : NordicSquare (n + 1)) :
-    ns.Valley (minCell ns) := by
-  intro c' hadj
-  rw [minCell_value]
-  have h1 : (1 : ℕ) ≤ (ns c' : ℕ) := (Finset.mem_Icc.1 (ns c').2).1
-  have hne : (ns c' : ℕ) ≠ 1 := by
-    intro heq
-    apply hadj.ne
-    apply ns.injective
-    apply Subtype.ext
-    rw [heq, minCell_value]
-  omega
-
-/-- The trivial uphill path consisting of just the minimum cell. -/
-noncomputable def NordicSquare.trivialPath {n : ℕ} (ns : NordicSquare (n + 1)) : ns.UphillPath where
-  cells := [minCell ns]
-  nonempty := by simp
-  first_valley := by simp [minCell_valley]
-  adjacent := List.isChain_singleton _
-  increasing := List.isChain_singleton _
-
-/-- Given adjacent cells a, b, the uphill path ending with the edge {a,b}
-(obtained by extending the path to the smaller-valued cell by the larger one). -/
-noncomputable def NordicSquare.gapPath {n : ℕ} (ns : NordicSquare n) (a b : Cell n)
-    (hab : Adjacent a b) : ns.UphillPath :=
-  if h : (ns a : ℕ) < (ns b : ℕ) then
-    { cells := pathTo ns a ++ [b]
-      nonempty := by simp [pathTo_ne_nil]
-      first_valley := by
-        rw [List.head_append_of_ne_nil (pathTo_ne_nil ns a)]
-        exact (pathTo_props ns a).1 _ (List.head?_eq_some_head _)
-      adjacent := by
-        apply List.IsChain.append (pathTo_props ns a).2.1 (List.isChain_singleton _)
-        intro x hx y hy
-        rw [(pathTo_props ns a).2.2.2, Option.mem_some] at hx
-        rw [List.head?_singleton, Option.mem_some] at hy
-        rw [← hx, ← hy]
-        exact hab
-      increasing := by
-        apply List.IsChain.append (pathTo_props ns a).2.2.1 (List.isChain_singleton _)
-        intro x hx y hy
-        rw [(pathTo_props ns a).2.2.2, Option.mem_some] at hx
-        rw [List.head?_singleton, Option.mem_some] at hy
-        rw [← hx, ← hy]
-        exact h }
-  else
-    { cells := pathTo ns b ++ [a]
-      nonempty := by simp [pathTo_ne_nil]
-      first_valley := by
-        rw [List.head_append_of_ne_nil (pathTo_ne_nil ns b)]
-        exact (pathTo_props ns b).1 _ (List.head?_eq_some_head _)
-      adjacent := by
-        apply List.IsChain.append (pathTo_props ns b).2.1 (List.isChain_singleton _)
-        intro x hx y hy
-        rw [(pathTo_props ns b).2.2.2, Option.mem_some] at hx
-        rw [List.head?_singleton, Option.mem_some] at hy
-        rw [← hx, ← hy]
-        exact hab.symm
-      increasing := by
-        apply List.IsChain.append (pathTo_props ns b).2.2.1 (List.isChain_singleton _)
-        intro x hx y hy
-        rw [(pathTo_props ns b).2.2.2, Option.mem_some] at hx
-        rw [List.head?_singleton, Option.mem_some] at hy
-        rw [← hx, ← hy]
-        exact lt_of_le_of_ne (not_lt.1 h) (Ne.symm (ns.value_ne_of_adjacent hab)) }
-
-theorem NordicSquare.gapPath_cells {n : ℕ} (ns : NordicSquare n) (a b : Cell n)
-    (hab : Adjacent a b) :
-    (gapPath ns a b hab).cells =
-      if (ns a : ℕ) < (ns b : ℕ) then pathTo ns a ++ [b] else pathTo ns b ++ [a] := by
-  unfold gapPath
-  split <;> rfl
-
-theorem NordicSquare.gapPath_length {n : ℕ} (ns : NordicSquare n) (a b : Cell n)
-    (hab : Adjacent a b) : 2 ≤ (gapPath ns a b hab).cells.length := by
-  rw [gapPath_cells]
-  split
-  · rw [List.length_append, List.length_singleton]
-    have := List.length_pos_iff_ne_nil.2 (pathTo_ne_nil ns a)
-    omega
-  · rw [List.length_append, List.length_singleton]
-    have := List.length_pos_iff_ne_nil.2 (pathTo_ne_nil ns b)
-    omega
-
-/-- The last two cells of an uphill path, as a pair (second-to-last, last),
-with junk value for the second-to-last cell if the path has length 1. -/
-noncomputable def UphillPath.lastTwo {n : ℕ} {ns : NordicSquare (n + 1)} (p : ns.UphillPath) :
-    Cell (n + 1) × Cell (n + 1) :=
-  (p.cells.getD (p.cells.length - 2) (⟨⟨0, by omega⟩, ⟨0, by omega⟩⟩ : Cell (n + 1)),
-   p.cells.getLast p.nonempty)
-
-/-- The last two cells of `gapPath a b` are the two cells, smaller-valued first. -/
-theorem NordicSquare.gapPath_lastTwo {n : ℕ} (ns : NordicSquare (n + 1)) (a b : Cell (n + 1))
-    (hab : Adjacent a b) :
-    UphillPath.lastTwo (gapPath ns a b hab) =
-      if (ns a : ℕ) < (ns b : ℕ) then (a, b) else (b, a) := by
-  unfold UphillPath.lastTwo
-  simp only [NordicSquare.gapPath_cells]
-  split
-  · apply Prod.ext
-    · simp only
-      have hpos : 0 < (pathTo ns a).length := List.length_pos_iff_ne_nil.2 (pathTo_ne_nil ns a)
-      rw [List.getD_eq_getElem?_getD]
-      rw [List.length_append, List.length_singleton]
-      rw [List.getElem?_eq_getElem (by rw [List.length_append, List.length_singleton]; omega)]
-      rw [Option.getD_some]
-      rw [List.getElem_append_left (by omega : (pathTo ns a).length + 1 - 2 < (pathTo ns a).length)]
-      have hgl : (pathTo ns a).getLast (pathTo_ne_nil ns a) = a :=
-        (List.getLast_eq_iff_getLast?_eq_some (pathTo_ne_nil ns a)).mpr (pathTo_props ns a).2.2.2
-      rw [List.getLast_eq_getElem] at hgl
-      have hid : (pathTo ns a).length + 1 - 2 = (pathTo ns a).length - 1 := by omega
-      simpa only [hid] using hgl
-    · exact List.getLast_concat
-  · apply Prod.ext
-    · simp only
-      have hpos : 0 < (pathTo ns b).length := List.length_pos_iff_ne_nil.2 (pathTo_ne_nil ns b)
-      rw [List.getD_eq_getElem?_getD]
-      rw [List.length_append, List.length_singleton]
-      rw [List.getElem?_eq_getElem (by rw [List.length_append, List.length_singleton]; omega)]
-      rw [Option.getD_some]
-      rw [List.getElem_append_left (by omega : (pathTo ns b).length + 1 - 2 < (pathTo ns b).length)]
-      have hgl : (pathTo ns b).getLast (pathTo_ne_nil ns b) = b :=
-        (List.getLast_eq_iff_getLast?_eq_some (pathTo_ne_nil ns b)).mpr (pathTo_props ns b).2.2.2
-      rw [List.getLast_eq_getElem] at hgl
-      have hid : (pathTo ns b).length + 1 - 2 = (pathTo ns b).length - 1 := by omega
-      simpa only [hid] using hgl
-    · exact List.getLast_concat
-
-/-- A direction for a gap between two adjacent cells. -/
-inductive GapDir : Type
-  | horiz : GapDir
-  | vert : GapDir
-
-/-- The ordered pair of cells of a gap: for `horiz`, `(i, j), (i, j+1)`;
-for `vert`, `(j, i), (j+1, i)`. -/
-def gapPair {n : ℕ} (d : GapDir) (g : Fin (n + 1) × Fin n) : Cell (n + 1) × Cell (n + 1) :=
-  match d with
-  | .horiz => ((g.1, ⟨g.2.1, by omega⟩), (g.1, ⟨g.2.1 + 1, by omega⟩))
-  | .vert => ((⟨g.2.1, by omega⟩, g.1), (⟨g.2.1 + 1, by omega⟩, g.1))
-
-theorem gapPair_adjacent {n : ℕ} (d : GapDir) (g : Fin (n + 1) × Fin n) :
-    Adjacent (gapPair d g).1 (gapPair d g).2 := by
-  cases d <;> simp [gapPair, Adjacent, Nat.dist]
-
-/-- The unordered pair of cells of a gap determines the gap. -/
-theorem gapPair_injective {n : ℕ} (d₁ d₂ : GapDir) (g₁ g₂ : Fin (n + 1) × Fin n)
-    (h : gapPair d₁ g₁ = gapPair d₂ g₂ ∨ gapPair d₁ g₁ = (gapPair d₂ g₂).swap) :
-    d₁ = d₂ ∧ g₁ = g₂ := by
-  cases d₁ <;> cases d₂ <;>
-    simp only [gapPair, Prod.mk.injEq, Prod.swap_prod_mk, Fin.ext_iff] at h
-  · refine ⟨rfl, Prod.ext (Fin.ext ?_) (Fin.ext ?_)⟩ <;> rcases h with h | h <;> omega
-  · exfalso; rcases h with h | h <;> omega
-  · exfalso; rcases h with h | h <;> omega
-  · refine ⟨rfl, Prod.ext (Fin.ext ?_) (Fin.ext ?_)⟩ <;> rcases h with h | h <;> omega
-
-/-- The injection from gaps (plus a point for the trivial path) to uphill paths. -/
-noncomputable def gapPathInj {n : ℕ} (ns : NordicSquare (n + 1)) :
-    (GapDir × (Fin (n + 1) × Fin n)) ⊕ Unit → ns.UphillPath
-  | .inl (d, g) => NordicSquare.gapPath ns (gapPair d g).1 (gapPair d g).2 (gapPair_adjacent _ _)
-  | .inr () => NordicSquare.trivialPath ns
-
-theorem gapPathInj_injective {n : ℕ} (ns : NordicSquare (n + 1)) :
-    Function.Injective (gapPathInj ns) := by
-  intro x y h
-  cases x with
-  | inl xd =>
-    obtain ⟨dx, gx⟩ := xd
-    cases y with
-    | inl yd =>
-      obtain ⟨dy, gy⟩ := yd
-      have hlt := congrArg UphillPath.lastTwo h
-      simp only [gapPathInj, NordicSquare.gapPath_lastTwo] at hlt
-      split at hlt <;> split at hlt
-      · obtain ⟨h1, h2⟩ := Prod.ext_iff.1 hlt
-        obtain ⟨rfl, rfl⟩ := gapPair_injective dx dy gx gy (Or.inl (Prod.ext h1 h2))
-        rfl
-      · obtain ⟨h1, h2⟩ := Prod.ext_iff.1 hlt
-        obtain ⟨rfl, rfl⟩ := gapPair_injective dx dy gx gy (Or.inr (Prod.ext h1 h2))
-        rfl
-      · obtain ⟨h1, h2⟩ := Prod.ext_iff.1 hlt
-        obtain ⟨rfl, rfl⟩ := gapPair_injective dx dy gx gy (Or.inr (Prod.ext h2 h1))
-        rfl
-      · obtain ⟨h1, h2⟩ := Prod.ext_iff.1 hlt
-        obtain ⟨rfl, rfl⟩ := gapPair_injective dx dy gx gy (Or.inl (Prod.ext h2 h1))
-        rfl
-    | inr u =>
-      exfalso
-      have hx := congrArg (fun p ↦ p.cells.length) h
-      simp only [gapPathInj, NordicSquare.trivialPath, List.length_singleton] at hx
-      have := NordicSquare.gapPath_length ns (gapPair dx gx).1 (gapPair dx gx).2 (gapPair_adjacent dx gx)
-      omega
-  | inr u =>
-    cases y with
-    | inl yd =>
-      obtain ⟨dy, gy⟩ := yd
-      exfalso
-      have hx := congrArg (fun p ↦ p.cells.length) h
-      simp only [gapPathInj, NordicSquare.trivialPath, List.length_singleton] at hx
-      have := NordicSquare.gapPath_length ns (gapPair dy gy).1 (gapPair dy gy).2 (gapPair_adjacent dy gy)
-      omega
-    | inr v => rfl
-
-/-- `GapDir` is equivalent to `Fin 2`. -/
-def gapDirEquivFin2 : GapDir ≃ Fin 2 where
-  toFun := fun | .horiz => ⟨0, by omega⟩ | .vert => ⟨1, by omega⟩
-  invFun := fun i => if i = 0 then .horiz else .vert
-  left_inv := fun d => by cases d <;> simp
-  right_inv := fun i => by fin_cases i <;> simp
-
-/-- `GapDir` is a finite type. -/
-instance : Fintype GapDir := Fintype.ofEquiv (Fin 2) gapDirEquivFin2.symm
-
-/-- The number of gaps (plus one for the trivial path) as a cardinal. -/
-theorem mk_gaps (n : ℕ) :
-    (#(GapDir × (Fin (n + 1) × Fin n) ⊕ Unit) : Cardinal) =
-      ((2 * ((n + 1) * n) + 1 : ℕ) : Cardinal) := by
-  rw [Cardinal.mk_sum, Cardinal.mk_unit, Cardinal.mk_prod, Cardinal.mk_prod,
-    Cardinal.mk_fin, Cardinal.mk_fin]
-  have hgd : (#GapDir : Cardinal) = ((2 : ℕ) : Cardinal) := by
-    rw [Cardinal.mk_eq_nat_iff]
-    exact ⟨gapDirEquivFin2⟩
-  rw [hgd]
-  simp only [Cardinal.lift_id]
-  norm_cast
-
-/-- The answer expressed as `2 * ((n+1) * n) + 1`. -/
-theorem answer_eq (n : ℕ) : 2 * (n + 1) ^ 2 - 2 * (n + 1) + 1 = 2 * ((n + 1) * n) + 1 := by
-  have hsq : (n + 1) ^ 2 = (n + 1) * n + (n + 1) := by ring
-  omega
-
-/-- **Lower bound**: every Nordic square on an `(n+1) × (n+1)` board has at least
-`2 * ((n+1) * n) + 1` uphill paths. -/
-theorem lower_bound {n : ℕ} (ns : NordicSquare (n + 1)) :
-    ((2 * ((n + 1) * n) + 1 : ℕ) : Cardinal) ≤ #ns.UphillPath := by
-  have h1 : #(GapDir × (Fin (n + 1) × Fin n) ⊕ Unit) ≤ #ns.UphillPath :=
-    Cardinal.mk_le_of_injective (gapPathInj_injective ns)
-  rwa [mk_gaps n] at h1
-
-/-- **Lower bound** (general form): every Nordic square on an `m × m` board has at least
-`2 * (m * (m - 1)) + 1` uphill paths. -/
-theorem lower_bound' {m : ℕ} (hm : 1 ≤ m) (ns : NordicSquare m) :
-    ((2 * ((m - 1) + 1) * (m - 1) + 1 : ℕ) : Cardinal) ≤ #ns.UphillPath := by
-  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, (Nat.sub_add_cancel hm).symm⟩
-  simpa [Nat.add_sub_cancel, Nat.mul_assoc] using lower_bound ns
-
 /-- Two uphill paths with the same cells are equal. -/
 theorem NordicSquare.UphillPath.ext {n : ℕ} {ns : NordicSquare n} {p q : ns.UphillPath}
     (h : p.cells = q.cells) : p = q := by
@@ -512,13 +185,6 @@ def NordicSquare.UphillPath.dropLast {n : ℕ} {ns : NordicSquare n} (p : ns.Uph
   adjacent := p.adjacent.dropLast
   increasing := p.increasing.dropLast
 
-/-- The last cell of the `dropLast` of a path of length ≥ 2 is its second-to-last cell. -/
-theorem NordicSquare.UphillPath.dropLast_getLast {n : ℕ} {ns : NordicSquare n}
-    (p : ns.UphillPath) (h : 2 ≤ p.cells.length) :
-    (p.dropLast h).cells.getLast (p.dropLast h).nonempty =
-      p.cells[p.cells.length - 2]'(by omega) := by
-  exact List.getLast_dropLast _
-
 /-- The penultimate and last cells of a path of length ≥ 2 are adjacent,
 with the value of the penultimate one smaller. -/
 theorem NordicSquare.UphillPath.penultimate_props {n : ℕ} {ns : NordicSquare n}
@@ -543,29 +209,6 @@ instance {n : ℕ} (ns : NordicSquare n) (c : Cell n) : Decidable (ns.Valley c) 
 instance {n : ℕ} (ns : NordicSquare n) (c : Cell n) : Decidable (ns.Hill c) :=
   inferInstanceAs (Decidable (∀ c' : Cell n, Adjacent c c' → (ns c' : ℕ) < (ns c : ℕ)))
 
-/-- A valley has no smaller-valued neighbor. -/
-theorem NordicSquare.no_smaller_of_valley {n : ℕ} (ns : NordicSquare n) {c : Cell n}
-    (h : ns.Valley c) : ¬ ∃ c', Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ) := by
-  rintro ⟨c', hadj, hlt⟩
-  have := h c' hadj
-  omega
-
-/-- A valley is not a hill when it has a neighbor. -/
-theorem NordicSquare.not_hill_of_exists_larger {n : ℕ} (ns : NordicSquare n) {c : Cell n}
-    (h : ∃ c', Adjacent c c' ∧ (ns c : ℕ) < (ns c' : ℕ)) : ¬ ns.Hill c := by
-  obtain ⟨c', hadj, hlt⟩ := h
-  intro hh
-  have := hh c' hadj
-  omega
-
-/-- A cell with a smaller-valued neighbor is not a valley. -/
-theorem NordicSquare.not_valley_of_exists_smaller {n : ℕ} (ns : NordicSquare n) {c : Cell n}
-    (h : ∃ c', Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ)) : ¬ ns.Valley c := by
-  obtain ⟨c', hadj, hlt⟩ := h
-  intro hv
-  have := hv c' hadj
-  omega
-
 /-- The properties of a Nordic square implying the minimal number of uphill paths. -/
 structure NordicSquare.Good {n : ℕ} (ns : NordicSquare n) : Prop where
   /-- there is exactly one valley -/
@@ -576,173 +219,20 @@ structure NordicSquare.Good {n : ℕ} (ns : NordicSquare n) : Prop where
   /-- hills are pairwise non-adjacent -/
   hills_independent : ∀ h₁ h₂ : Cell n, ns.Hill h₁ → ns.Hill h₂ → h₁ ≠ h₂ → ¬ Adjacent h₁ h₂
 
-/-- In a good square, any uphill path ending at a non-hill cell `c` equals `pathTo ns c`. -/
-theorem NordicSquare.cells_eq_pathTo_of_good {n : ℕ} (ns : NordicSquare n) (hg : ns.Good)
-    (c : Cell n) (hc : ¬ ns.Hill c) (p : ns.UphillPath)
-    (hlast : p.cells.getLast p.nonempty = c) : p.cells = pathTo ns c := by
-  have P : ∀ k : ℕ, ∀ c : Cell n, (ns c : ℕ) = k → ¬ ns.Hill c →
-      ∀ p : ns.UphillPath, p.cells.getLast p.nonempty = c → p.cells = pathTo ns c := by
-    intro k
-    induction k using Nat.strong_induction_on with
-    | _ k ih =>
-      intro c hk hc p hlast
-      by_cases hlen : p.cells.length = 1
-      · -- path of length 1: cells = [c], and c is a valley
-        obtain ⟨a, ha⟩ := List.length_eq_one_iff.1 hlen
-        have hac : a = c := by
-          simp only [ha, List.getLast_singleton] at hlast
-          exact hlast
-        rw [hac] at ha
-        have hval : ns.Valley c := by
-          have hfv := p.first_valley
-          simp only [ha, List.head_singleton] at hfv
-          exact hfv
-        have : pathTo ns c = [c] := by
-          rw [NordicSquare.pathTo.eq_1]
-          rw [dite_eq_right (ns.no_smaller_of_valley hval)]
-        rw [ha, this]
-      · -- path of length ≥ 2
-        have h2 : 2 ≤ p.cells.length := by
-          have := p.nonempty
-          rw [List.ne_nil_iff_length_pos] at this
-          omega
-        obtain ⟨hadj, hlt⟩ := p.penultimate_props h2
-        rw [hlast] at hadj hlt
-        generalize hcp : (p.dropLast h2).cells.getLast (p.dropLast h2).nonempty = c' at hadj hlt
-        -- c' is a smaller neighbor of c; c is not a valley
-        have hnv : ¬ ns.Valley c := ns.not_valley_of_exists_smaller ⟨c', hadj.symm, hlt⟩
-        -- the unique smaller neighbor
-        have huniq := hg.one_smaller c hnv hc
-        -- c' is not a hill (c is a larger neighbor)
-        have hc' : ¬ ns.Hill c' := ns.not_hill_of_exists_larger ⟨c, hadj, hlt⟩
-        have hlt' : (ns c' : ℕ) < k := by
-          rw [← hk]
-          exact hlt
-        -- apply IH to the dropLast path
-        have ihp := ih (ns c' : ℕ) hlt' c' rfl hc' (p.dropLast h2) hcp
-        -- pathTo c = pathTo c' ++ [c]
-        have hpt : pathTo ns c = pathTo ns c' ++ [c] := by
-          have hex : ∃ x : Cell n, Adjacent c x ∧ (ns x : ℕ) < (ns c : ℕ) := ⟨c', hadj.symm, hlt⟩
-          rw [NordicSquare.pathTo.eq_1, dite_eq_left hex]
-          have hch := Classical.choose_spec hex
-          have hce : Classical.choose hex = c' :=
-            huniq.unique hch ⟨hadj.symm, hlt⟩
-          rw [hce]
-        -- assemble
-        rw [hpt, ← ihp, ← hlast]
-        exact (List.dropLast_append_getLast p.nonempty).symm
-  exact P (ns c : ℕ) c rfl hc p hlast
+/-- A direction for a gap between two adjacent cells. -/
+inductive GapDir : Type
+  | horiz : GapDir
+  | vert : GapDir
 
-/-- The fiber of uphill paths ending at a non-hill cell has cardinality 1. -/
-theorem NordicSquare.countTo_eq_one_of_not_hill {n : ℕ} (ns : NordicSquare n) (hg : ns.Good)
-    (c : Cell n) (hc : ¬ ns.Hill c) :
-    Nat.card {p : ns.UphillPath // p.cells.getLast p.nonempty = c} = 1 := by
-  have : Subsingleton {p : ns.UphillPath // p.cells.getLast p.nonempty = c} :=
-    ⟨fun p q ↦ by
-      apply Subtype.ext
-      apply NordicSquare.UphillPath.ext
-      rw [ns.cells_eq_pathTo_of_good hg c hc p.1 p.2,
-        ns.cells_eq_pathTo_of_good hg c hc q.1 q.2]⟩
-  have : Nonempty {p : ns.UphillPath // p.cells.getLast p.nonempty = c} :=
-    ⟨⟨ns.uphillPathTo c, (List.getLast_eq_iff_getLast?_eq_some (ns.uphillPathTo c).nonempty).mpr
-      (ns.uphillPathTo_getLast? c)⟩⟩
-  exact Nat.card_unique
+/-- `GapDir` is equivalent to `Fin 2`. -/
+def gapDirEquivFin2 : GapDir ≃ Fin 2 where
+  toFun := fun | .horiz => ⟨0, by omega⟩ | .vert => ⟨1, by omega⟩
+  invFun := fun i => if i = 0 then .horiz else .vert
+  left_inv := fun d => by cases d <;> simp
+  right_inv := fun i => by fin_cases i <;> simp
 
-/-- The degree of a cell: the number of cells adjacent to it. -/
-def cellDegree {n : ℕ} (c : Cell n) : ℕ := (Finset.univ.filter fun c' ↦ Adjacent c' c).card
-
-/-- A path ending at a hill (which has a neighbor) has length at least 2. -/
-theorem NordicSquare.length_ge_two_of_getLast_hill {n : ℕ} (ns : NordicSquare n)
-    (h : Cell n) (hh : ns.Hill h) (hnb : ∃ c', Adjacent h c')
-    (p : {p : ns.UphillPath // p.cells.getLast p.nonempty = h}) : 2 ≤ p.1.cells.length := by
-  have hne := p.1.nonempty
-  rw [List.ne_nil_iff_length_pos] at hne
-  by_contra hle
-  have h1 : p.1.cells.length = 1 := by omega
-  obtain ⟨a, ha⟩ := List.length_eq_one_iff.1 h1
-  have hac : a = h := by
-    have hgl := p.2
-    simp only [ha, List.getLast_singleton] at hgl
-    exact hgl
-  rw [hac] at ha
-  have hval : ns.Valley h := by
-    have hfv := p.1.first_valley
-    simp only [ha, List.head_singleton] at hfv
-    exact hfv
-  obtain ⟨c', hadj⟩ := hnb
-  have h1 := hval c' hadj
-  have h2 := hh c' hadj
-  omega
-
-/-- The fiber of uphill paths ending at a hill is equivalent to its set of neighbors. -/
-noncomputable def NordicSquare.hillFiberEquiv {n : ℕ} (ns : NordicSquare n) (hg : ns.Good)
-    (h : Cell n) (hh : ns.Hill h) (hnb : ∃ c', Adjacent h c') :
-    {p : ns.UphillPath // p.cells.getLast p.nonempty = h} ≃ {c' : Cell n // Adjacent c' h} where
-  toFun := fun p ↦
-    ⟨(p.1.dropLast (ns.length_ge_two_of_getLast_hill h hh hnb p)).cells.getLast
-        (p.1.dropLast (ns.length_ge_two_of_getLast_hill h hh hnb p)).nonempty,
-      by
-        have hp := (p.1.penultimate_props (ns.length_ge_two_of_getLast_hill h hh hnb p)).1
-        rw [p.2] at hp
-        exact hp⟩
-  invFun := fun c' ↦
-    ⟨NordicSquare.gapPath ns c'.1 h c'.2,
-      by
-        have hlt : (ns c'.1 : ℕ) < (ns h : ℕ) := hh c'.1 (c'.2).symm
-        have hc := NordicSquare.gapPath_cells ns c'.1 h c'.2
-        rw [ite_eq_left hlt] at hc
-        simp only [hc]
-        exact List.getLast_append_singleton _⟩
-  left_inv := by
-    intro p
-    apply Subtype.ext
-    apply NordicSquare.UphillPath.ext
-    have h2 : 2 ≤ p.1.cells.length := ns.length_ge_two_of_getLast_hill h hh hnb p
-    set c' := (p.1.dropLast h2).cells.getLast _ with hcp
-    have hadj : Adjacent c' h := by
-      have hp := (p.1.penultimate_props h2).1
-      rw [p.2] at hp
-      exact hp
-    have hlt : (ns c' : ℕ) < (ns h : ℕ) := hh c' hadj.symm
-    have hc := NordicSquare.gapPath_cells ns c' h hadj
-    rw [ite_eq_left hlt] at hc
-    show (NordicSquare.gapPath ns c' h hadj).cells = p.1.cells
-    rw [hc]
-    -- p.cells = pathTo c' ++ [h]
-    have hnh : ¬ ns.Hill c' := by
-      intro hh'
-      exact hg.hills_independent h c' hh hh' (Adjacent.ne hadj.symm) hadj.symm
-    have hpath := ns.cells_eq_pathTo_of_good hg c' hnh (p.1.dropLast h2) rfl
-    rw [← hpath]
-    have e : p.1.cells = p.1.cells.dropLast ++ [p.1.cells.getLast p.1.nonempty] :=
-      (List.dropLast_append_getLast _).symm
-    rw [e, p.2]
-    rfl
-  right_inv := by
-    intro c'
-    apply Subtype.ext
-    have hlt : (ns c'.1 : ℕ) < (ns h : ℕ) := hh c'.1 (c'.2).symm
-    have hc := NordicSquare.gapPath_cells ns c'.1 h c'.2
-    rw [ite_eq_left hlt] at hc
-    have hgl : ((NordicSquare.gapPath ns c'.1 h c'.2).cells.dropLast).getLast? = some c'.1 := by
-      rw [hc, List.dropLast_concat]
-      exact (NordicSquare.pathTo_props ns c'.1).2.2.2
-    have hne : (NordicSquare.gapPath ns c'.1 h c'.2).cells.dropLast ≠ [] := by
-      rw [hc, List.dropLast_concat]
-      exact NordicSquare.pathTo_ne_nil ns c'.1
-    have h2 := List.getLast?_eq_some_getLast hne
-    rw [hgl] at h2
-    exact (Option.some.inj h2).symm
-
-/-- The fiber of uphill paths ending at a hill has cardinality its degree. -/
-theorem NordicSquare.countTo_eq_degree_of_hill {n : ℕ} (ns : NordicSquare n) (hg : ns.Good)
-    (h : Cell n) (hh : ns.Hill h) (hnb : ∃ c', Adjacent h c') :
-    Nat.card {p : ns.UphillPath // p.cells.getLast p.nonempty = h} = cellDegree h := by
-  have h1 : Nat.card {p : ns.UphillPath // p.cells.getLast p.nonempty = h} =
-      Nat.card {c' : Cell n // Adjacent c' h} :=
-    Nat.card_congr (ns.hillFiberEquiv hg h hh hnb)
-  rw [h1, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rfl
+/-- `GapDir` is a finite type. -/
+instance : Fintype GapDir := Fintype.ofEquiv (Fin 2) gapDirEquivFin2.symm
 
 /-- Cells of a gap on an `n × n` board (ordered by position). -/
 def gapCells {n : ℕ} (d : GapDir) (g : Fin n × Fin (n - 1)) : Cell n × Cell n :=
@@ -971,117 +461,288 @@ theorem sum_smaller_eq_gaps {n : ℕ} (ns : NordicSquare n) :
   rw [← Finset.card_filter, Finset.univ_product_univ, ← Fintype.card_subtype]
   exact card_decPair ns
 
-/-- The number of uphill paths as a sum over the last cell. -/
-theorem NordicSquare.card_eq_sum_countTo {n : ℕ} (ns : NordicSquare n) :
-    Nat.card ns.UphillPath =
-      ∑ c : Cell n, Nat.card {p : ns.UphillPath // p.cells.getLast p.nonempty = c} := by
-  have h1 : Nat.card ns.UphillPath = Fintype.card ns.UphillPath := Nat.card_eq_fintype_card
-  have h2 : Fintype.card ns.UphillPath =
-      ∑ c : Cell n, Fintype.card {p : ns.UphillPath // p.cells.getLast p.nonempty = c} := by
-    rw [← Fintype.card_sigma]
-    exact Fintype.card_congr (Equiv.sigmaFiberEquiv
-      (fun p : ns.UphillPath ↦ p.cells.getLast p.nonempty)).symm
-  rw [h1, h2]
-  exact Finset.sum_congr rfl (fun c _ ↦ (Nat.card_eq_fintype_card).symm)
+theorem answer_eq (n : ℕ) : 2 * (n + 1) ^ 2 - 2 * (n + 1) + 1 = 2 * ((n + 1) * n) + 1 := by
+  have hsq : (n + 1) ^ 2 = (n + 1) * n + (n + 1) := by ring
+  omega
 
-/-- **Counting theorem**: a good Nordic square on an `n × n` board (with `n ≥ 2`)
-has exactly `2 * n * (n - 1) + 1` uphill paths. -/
-theorem NordicSquare.good_count {n : ℕ} (hn : 2 ≤ n) (ns : NordicSquare n) (hg : ns.Good) :
-    Nat.card ns.UphillPath = 2 * n * (n - 1) + 1 := by
-  obtain ⟨v, hv, huniq⟩ := hg.valley_unique
-  have hvnot : ¬ ns.Hill v := by
-    obtain ⟨c', hadj⟩ := exists_adjacent hn v
-    intro hh
-    have h1 := hh c' hadj
-    have h2 := hv c' hadj
-    omega
-  -- the smaller-neighbor count of each cell
-  have hs : ∀ c : Cell n, (Finset.univ.filter fun c' ↦ Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ)).card =
-      if ns.Valley c then 0 else if ns.Hill c then cellDegree c else 1 := by
-    intro c
-    by_cases hvc : ns.Valley c
-    · rw [ite_eq_left hvc, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro c' _ ⟨hadj, hlt⟩
-      have := hvc c' hadj
-      omega
-    · by_cases hh : ns.Hill c
-      · rw [ite_eq_right hvc, ite_eq_left hh]
-        apply congrArg Finset.card
-        apply Finset.filter_congr
-        intro c' _
-        exact ⟨fun h ↦ h.1.symm, fun hadj ↦ ⟨hadj.symm, hh c' hadj.symm⟩⟩
-      · rw [ite_eq_right hvc, ite_eq_right hh]
-        obtain ⟨c', hc', hu⟩ := hg.one_smaller c hvc hh
-        rw [Finset.card_eq_one]
-        refine ⟨c', Finset.ext fun x ↦ ?_⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-        exact ⟨fun h ↦ hu x h, fun h ↦ h.symm ▸ hc'⟩
-  -- the path count of each cell
-  have hcnt : ∀ c : Cell n, Nat.card {p : ns.UphillPath // p.cells.getLast p.nonempty = c} =
-      if ns.Hill c then cellDegree c else 1 := by
-    intro c
-    by_cases hh : ns.Hill c
-    · rw [ite_eq_left hh]
-      exact ns.countTo_eq_degree_of_hill hg c hh (exists_adjacent hn c)
-    · rw [ite_eq_right hh]
-      exact ns.countTo_eq_one_of_not_hill hg c hh
-  -- assemble
-  have hsum : (∑ c : Cell n, (if ns.Valley c then (0 : ℕ) else if ns.Hill c then cellDegree c else 1)) =
-      2 * (n * (n - 1)) := by
-    rw [← sum_smaller_eq_gaps ns]
-    exact Finset.sum_congr rfl (fun c _ ↦ (hs c).symm)
-  have hge : 1 ≤ ∑ c : Cell n, (if ns.Hill c then cellDegree c else 1) := by
-    have hle := Finset.single_le_sum (f := fun c ↦ if ns.Hill c then cellDegree c else 1)
-      (fun c _ ↦ by split <;> exact Nat.zero_le _) (Finset.mem_univ v)
-    rw [ite_eq_right hvnot] at hle
-    exact hle
-  have key : (∑ c : Cell n, (if ns.Valley c then (0 : ℕ) else if ns.Hill c then cellDegree c else 1)) =
-      (∑ c : Cell n, (if ns.Hill c then cellDegree c else 1)) - 1 := by
-    have h1 : (∑ c : Cell n, (if ns.Valley c then (0 : ℕ) else if ns.Hill c then cellDegree c else 1)) =
-        (∑ c : Cell n, (if ns.Hill c then cellDegree c else 1)) - (if ns.Valley v then (1 : ℕ) else 0) := by
-      rw [← Finset.add_sum_erase Finset.univ
-        (fun c ↦ if ns.Valley c then (0 : ℕ) else if ns.Hill c then cellDegree c else 1)
-        (Finset.mem_univ v)]
-      rw [ite_eq_left hv, zero_add]
-      rw [Finset.sum_congr rfl (g := fun c ↦ if ns.Hill c then cellDegree c else 1)
-        (fun c hc ↦ ?_)]
-      · rw [← Finset.add_sum_erase Finset.univ
-          (fun c ↦ if ns.Hill c then cellDegree c else 1) (Finset.mem_univ v)]
-        rw [ite_eq_right hvnot, ite_eq_left hv]
-        omega
-      · rw [Finset.mem_erase] at hc
-        rw [ite_eq_right (show ¬ ns.Valley c from fun hvc ↦ hc.1 (huniq c hvc))]
-    rw [h1, ite_eq_left hv]
-  rw [NordicSquare.card_eq_sum_countTo, Finset.sum_congr rfl (fun c _ ↦ hcnt c)]
-  rw [mul_assoc, ← hsum, key, Nat.sub_add_cancel hge]
 
-/-- The number of uphill paths on a 1×1 board is 1. -/
-theorem nat_card_uphillPath_one (ns : NordicSquare 1) : Nat.card ns.UphillPath = 1 := by
-  have : Subsingleton (Cell 1) := ⟨fun a b ↦ by
-    obtain ⟨a1, a2⟩ := a
-    obtain ⟨b1, b2⟩ := b
-    simp [Fin.ext_iff]⟩
-  have : Subsingleton ns.UphillPath := ⟨fun p q ↦ by
+/-!
+### Counting uphill paths by their last cell
+
+Let `N(c)` be the number of uphill paths ending at the cell `c`, and let `s(c)` be the
+number of neighbours of `c` with a smaller value. Removing the last cell of a path
+gives the recurrence
+
+* `N(c) = 1` if `c` is a valley,
+* `N(c) = ∑ N(c')` over the smaller neighbours `c'` of `c` otherwise.
+
+Hence `N(c) ≥ 1` for all `c`, and so `N(c) ≥ s(c) + [c is a valley]`, with equality
+for every cell of a good square. Summing over `c`, and using that `∑ s(c)` is the
+number of pairs of adjacent cells, gives both the lower bound and the exact count
+for good squares.
+-/
+
+/-- The neighbours of a cell with a smaller value. -/
+def NordicSquare.smaller {n : ℕ} (ns : NordicSquare n) (c : Cell n) : Finset (Cell n) :=
+  Finset.univ.filter fun c' ↦ Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ)
+
+theorem NordicSquare.mem_smaller {n : ℕ} {ns : NordicSquare n} {c c' : Cell n} :
+    c' ∈ ns.smaller c ↔ Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ) := by
+  simp [NordicSquare.smaller]
+
+theorem NordicSquare.smaller_eq_empty_of_valley {n : ℕ} {ns : NordicSquare n} {c : Cell n}
+    (h : ns.Valley c) : ns.smaller c = ∅ :=
+  Finset.filter_eq_empty_iff.mpr fun c' _ ⟨hadj, hlt⟩ ↦ absurd (h c' hadj) (lt_asymm hlt)
+
+theorem NordicSquare.smaller_nonempty_of_not_valley {n : ℕ} {ns : NordicSquare n} {c : Cell n}
+    (h : ¬ ns.Valley c) : (ns.smaller c).Nonempty :=
+  let ⟨c', h1, h2⟩ := ns.exists_smaller_neighbor h
+  ⟨c', NordicSquare.mem_smaller.mpr ⟨h1, h2⟩⟩
+
+/-- The last cell of an uphill path. -/
+def NordicSquare.UphillPath.last {n : ℕ} {ns : NordicSquare n} (p : ns.UphillPath) : Cell n :=
+  p.cells.getLast p.nonempty
+
+/-- The uphill paths ending at a given cell. -/
+noncomputable def NordicSquare.pathsTo {n : ℕ} (ns : NordicSquare n) (c : Cell n) :
+    Finset ns.UphillPath :=
+  Finset.univ.filter fun p ↦ p.last = c
+
+theorem NordicSquare.mem_pathsTo {n : ℕ} {ns : NordicSquare n} {c : Cell n}
+    {p : ns.UphillPath} : p ∈ ns.pathsTo c ↔ p.last = c := by
+  simp [NordicSquare.pathsTo]
+
+/-- The uphill path consisting of a single valley. -/
+def NordicSquare.singletonPath {n : ℕ} (ns : NordicSquare n) (c : Cell n) (h : ns.Valley c) :
+    ns.UphillPath where
+  cells := [c]
+  nonempty := by simp
+  first_valley := by simpa using h
+  adjacent := List.isChain_singleton _
+  increasing := List.isChain_singleton _
+
+/-- Extend an uphill path by a larger neighbour of its last cell. -/
+def NordicSquare.UphillPath.snoc {n : ℕ} {ns : NordicSquare n} (p : ns.UphillPath) (c : Cell n)
+    (hadj : Adjacent p.last c) (hlt : (ns p.last : ℕ) < (ns c : ℕ)) : ns.UphillPath where
+  cells := p.cells ++ [c]
+  nonempty := by simp
+  first_valley := by
+    rw [List.head_append_of_ne_nil p.nonempty]
+    exact p.first_valley
+  adjacent := by
+    apply List.IsChain.append p.adjacent (List.isChain_singleton _)
+    intro x hx y hy
+    rw [(List.getLast_eq_iff_getLast?_eq_some p.nonempty).mp rfl, Option.mem_some] at hx
+    rw [List.head?_singleton, Option.mem_some] at hy
+    rw [← hx, ← hy]
+    exact hadj
+  increasing := by
+    apply List.IsChain.append p.increasing (List.isChain_singleton _)
+    intro x hx y hy
+    rw [(List.getLast_eq_iff_getLast?_eq_some p.nonempty).mp rfl, Option.mem_some] at hx
+    rw [List.head?_singleton, Option.mem_some] at hy
+    rw [← hx, ← hy]
+    exact hlt
+
+/-- A path that does not end at a valley has at least two cells. -/
+theorem NordicSquare.UphillPath.two_le_length {n : ℕ} {ns : NordicSquare n} (p : ns.UphillPath)
+    (h : ¬ ns.Valley p.last) : 2 ≤ p.cells.length := by
+  by_contra hle
+  have hpos := List.length_pos_iff_ne_nil.2 p.nonempty
+  obtain ⟨a, ha⟩ := List.length_eq_one_iff.1 (by omega : p.cells.length = 1)
+  apply h
+  have hfv := p.first_valley
+  simp only [NordicSquare.UphillPath.last, ha, List.head_singleton,
+    List.getLast_singleton] at hfv ⊢
+  exact hfv
+
+/-- Exactly one uphill path ends at a valley. -/
+theorem NordicSquare.card_pathsTo_of_valley {n : ℕ} {ns : NordicSquare n} {c : Cell n}
+    (h : ns.Valley c) : (ns.pathsTo c).card = 1 := by
+  rw [Finset.card_eq_one]
+  refine ⟨ns.singletonPath c h, Finset.eq_singleton_iff_unique_mem.mpr ⟨?_, fun p hp ↦ ?_⟩⟩
+  · simp [NordicSquare.mem_pathsTo, NordicSquare.UphillPath.last, NordicSquare.singletonPath]
+  · have hp' : p.cells.getLast p.nonempty = c := NordicSquare.mem_pathsTo.mp hp
     apply NordicSquare.UphillPath.ext
-    have hp : p.cells.length = 1 := by
-      have hnd := ns.isChain_nodup p.cells p.increasing
-      have h1 := hnd.length_le_card
-      rw [Fintype.card_prod, Fintype.card_fin] at h1
-      have hne := p.nonempty
-      rw [List.ne_nil_iff_length_pos] at hne
-      omega
-    have hq : q.cells.length = 1 := by
-      have hnd := ns.isChain_nodup q.cells q.increasing
-      have h1 := hnd.length_le_card
-      rw [Fintype.card_prod, Fintype.card_fin] at h1
-      have hne := q.nonempty
-      rw [List.ne_nil_iff_length_pos] at hne
-      omega
-    obtain ⟨a, ha⟩ := List.length_eq_one_iff.1 hp
-    obtain ⟨b, hb⟩ := List.length_eq_one_iff.1 hq
-    rw [ha, hb, Subsingleton.elim a b]⟩
-  have : Nonempty ns.UphillPath := ⟨NordicSquare.trivialPath ns⟩
-  exact Nat.card_unique
+    have hlen : p.cells.length = 1 := by
+      by_contra hne
+      have hpos := List.length_pos_iff_ne_nil.2 p.nonempty
+      obtain ⟨hadj, hlt⟩ := p.penultimate_props (by omega)
+      rw [hp'] at hadj hlt
+      exact absurd (h _ hadj.symm) (lt_asymm hlt)
+    obtain ⟨a, ha⟩ := List.length_eq_one_iff.1 hlen
+    simp only [ha, List.getLast_singleton] at hp'
+    change p.cells = [c]
+    rw [ha, hp']
+
+/-- The paths ending at a non-valley are the paths ending at one of its smaller
+neighbours, extended by one cell. -/
+theorem NordicSquare.card_pathsTo_of_not_valley {n : ℕ} {ns : NordicSquare n} {c : Cell n}
+    (h : ¬ ns.Valley c) :
+    (ns.pathsTo c).card = ∑ c' ∈ ns.smaller c, (ns.pathsTo c').card := by
+  have hlen : ∀ p ∈ ns.pathsTo c, 2 ≤ p.cells.length := fun p hp ↦
+    p.two_le_length (by rwa [NordicSquare.mem_pathsTo.mp hp])
+  have hsm : ∀ q ∈ Finset.univ.filter fun q : ns.UphillPath ↦ q.last ∈ ns.smaller c,
+      Adjacent q.last c ∧ (ns q.last : ℕ) < (ns c : ℕ) := fun q hq ↦
+    let h' := NordicSquare.mem_smaller.mp (Finset.mem_filter.mp hq).2
+    ⟨h'.1.symm, h'.2⟩
+  have h1 : (ns.pathsTo c).card =
+      (Finset.univ.filter fun q : ns.UphillPath ↦ q.last ∈ ns.smaller c).card := by
+    refine Finset.card_bij' (fun p hp ↦ p.dropLast (hlen p hp))
+      (fun q hq ↦ q.snoc c (hsm q hq).1 (hsm q hq).2) ?_ ?_ ?_ ?_
+    · intro p hp
+      have hp' : p.cells.getLast p.nonempty = c := NordicSquare.mem_pathsTo.mp hp
+      obtain ⟨hadj, hlt⟩ := p.penultimate_props (hlen p hp)
+      rw [hp'] at hadj hlt
+      exact Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, NordicSquare.mem_smaller.mpr ⟨hadj.symm, hlt⟩⟩
+    · intro q hq
+      rw [NordicSquare.mem_pathsTo]
+      exact List.getLast_append_singleton _
+    · intro p hp
+      have hp' : p.cells.getLast p.nonempty = c := NordicSquare.mem_pathsTo.mp hp
+      apply NordicSquare.UphillPath.ext
+      change p.cells.dropLast ++ [c] = p.cells
+      rw [← hp']
+      exact List.dropLast_append_getLast p.nonempty
+    · intro q hq
+      apply NordicSquare.UphillPath.ext
+      change (q.cells ++ [c]).dropLast = q.cells
+      exact List.dropLast_concat
+  have h2 : (Finset.univ.filter fun q : ns.UphillPath ↦ q.last ∈ ns.smaller c).card =
+      ∑ c' ∈ ns.smaller c, (ns.pathsTo c').card := by
+    refine (Finset.card_eq_sum_card_fiberwise (f := fun q : ns.UphillPath ↦ q.last)
+      (s := Finset.univ.filter fun q : ns.UphillPath ↦ q.last ∈ ns.smaller c)
+      (t := ns.smaller c) (fun q hq ↦ (Finset.mem_filter.mp hq).2)).trans ?_
+    refine Finset.sum_congr rfl fun c' hc' ↦ ?_
+    congr 1
+    ext q
+    simp only [NordicSquare.pathsTo, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨fun hq ↦ hq.2, fun hq ↦ ⟨hq ▸ hc', hq⟩⟩
+  rw [h1, h2]
+
+/-- The number of uphill paths, counted by last cell. -/
+theorem NordicSquare.card_uphillPath {n : ℕ} (ns : NordicSquare n) :
+    Nat.card ns.UphillPath = ∑ c : Cell n, (ns.pathsTo c).card := by
+  rw [Nat.card_eq_fintype_card, ← Finset.card_univ,
+    Finset.card_eq_sum_card_fiberwise (f := fun p : ns.UphillPath ↦ p.last)
+      (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)]
+  rfl
+
+/-- Every cell is the end of at least one uphill path. -/
+theorem NordicSquare.one_le_card_pathsTo {n : ℕ} (ns : NordicSquare n) (c : Cell n) :
+    1 ≤ (ns.pathsTo c).card := by
+  suffices H : ∀ k (c : Cell n), (ns c : ℕ) = k → 1 ≤ (ns.pathsTo c).card from H _ c rfl
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    intro c hk
+    by_cases hv : ns.Valley c
+    · rw [NordicSquare.card_pathsTo_of_valley hv]
+    · rw [NordicSquare.card_pathsTo_of_not_valley hv]
+      obtain ⟨c', hc'⟩ := NordicSquare.smaller_nonempty_of_not_valley hv
+      calc 1 ≤ (ns.pathsTo c').card :=
+            ih _ (hk ▸ (NordicSquare.mem_smaller.mp hc').2) c' rfl
+        _ ≤ _ := Finset.single_le_sum (f := fun c' ↦ (ns.pathsTo c').card)
+            (fun _ _ ↦ Nat.zero_le _) hc'
+
+/-- The key inequality: `N(c) ≥ s(c) + [c is a valley]`. -/
+theorem NordicSquare.le_card_pathsTo {n : ℕ} (ns : NordicSquare n) (c : Cell n) :
+    (ns.smaller c).card + (if ns.Valley c then 1 else 0) ≤ (ns.pathsTo c).card := by
+  by_cases hv : ns.Valley c
+  · simp [NordicSquare.smaller_eq_empty_of_valley hv, hv, NordicSquare.card_pathsTo_of_valley hv]
+  · rw [ite_eq_right hv, add_zero, NordicSquare.card_pathsTo_of_not_valley hv, Finset.card_eq_sum_ones]
+    exact Finset.sum_le_sum fun c' _ ↦ ns.one_le_card_pathsTo c'
+
+/-- `∑ s(c)` is the number of pairs of adjacent cells. -/
+theorem NordicSquare.sum_card_smaller {n : ℕ} (ns : NordicSquare n) :
+    ∑ c : Cell n, (ns.smaller c).card = 2 * (n * (n - 1)) :=
+  sum_smaller_eq_gaps ns
+
+/-- **Lower bound**: every Nordic square on an `n × n` board has at least
+`2 * n * (n - 1) + 1` uphill paths. -/
+theorem lower_bound {n : ℕ} (hn : 1 ≤ n) (ns : NordicSquare n) :
+    2 * n * (n - 1) + 1 ≤ Nat.card ns.UphillPath := by
+  -- The cell with the smallest value is a valley.
+  have : Nonempty (Cell n) := ⟨(⟨0, hn⟩, ⟨0, hn⟩)⟩
+  obtain ⟨v, -, hmin⟩ := Finset.exists_min_image Finset.univ (fun c : Cell n ↦ (ns c : ℕ))
+    Finset.univ_nonempty
+  have hv : ns.Valley v := ns.valley_of_no_smaller_neighbor fun ⟨c', _, hlt⟩ ↦
+    absurd (hmin c' (Finset.mem_univ _)) (not_le.mpr hlt)
+  have h1 : 1 ≤ ∑ c : Cell n, (if ns.Valley c then 1 else 0) := by
+    have h := Finset.single_le_sum (f := fun c : Cell n ↦ if ns.Valley c then 1 else 0)
+      (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ v)
+    rwa [ite_eq_left hv] at h
+  calc 2 * n * (n - 1) + 1
+      ≤ ∑ c : Cell n, (ns.smaller c).card + ∑ c : Cell n, (if ns.Valley c then 1 else 0) := by
+        rw [ns.sum_card_smaller, mul_assoc]
+        exact Nat.add_le_add_left h1 _
+    _ = ∑ c : Cell n, ((ns.smaller c).card + (if ns.Valley c then 1 else 0)) :=
+        Finset.sum_add_distrib.symm
+    _ ≤ ∑ c : Cell n, (ns.pathsTo c).card := Finset.sum_le_sum fun c _ ↦ ns.le_card_pathsTo c
+    _ = Nat.card ns.UphillPath := ns.card_uphillPath.symm
+
+/-- In a good square, a cell that is neither a valley nor a hill has exactly one
+smaller neighbour. -/
+theorem NordicSquare.Good.exists_smaller_eq_singleton {n : ℕ} {ns : NordicSquare n}
+    (hg : ns.Good) {c : Cell n} (hv : ¬ ns.Valley c) (hh : ¬ ns.Hill c) :
+    ∃ c', ns.smaller c = {c'} ∧ ¬ ns.Hill c' := by
+  obtain ⟨c', ⟨hadj, hlt⟩, hu⟩ := hg.one_smaller c hv hh
+  refine ⟨c', Finset.eq_singleton_iff_unique_mem.mpr
+    ⟨NordicSquare.mem_smaller.mpr ⟨hadj, hlt⟩, fun x hx ↦ hu x (NordicSquare.mem_smaller.mp hx)⟩,
+    fun hh' ↦ absurd (hh' c hadj.symm) (lt_asymm hlt)⟩
+
+/-- In a good square, exactly one uphill path ends at each cell that is not a hill. -/
+theorem NordicSquare.Good.card_pathsTo_of_not_hill {n : ℕ} {ns : NordicSquare n}
+    (hg : ns.Good) (c : Cell n) (hh : ¬ ns.Hill c) : (ns.pathsTo c).card = 1 := by
+  suffices H : ∀ k (c : Cell n), (ns c : ℕ) = k → ¬ ns.Hill c → (ns.pathsTo c).card = 1 from
+    H _ c rfl hh
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    intro c hk hh
+    by_cases hv : ns.Valley c
+    · exact NordicSquare.card_pathsTo_of_valley hv
+    · obtain ⟨c', hc', hh'⟩ := hg.exists_smaller_eq_singleton hv hh
+      have hlt : (ns c' : ℕ) < (ns c : ℕ) :=
+        (NordicSquare.mem_smaller.mp (hc' ▸ Finset.mem_singleton_self c')).2
+      rw [NordicSquare.card_pathsTo_of_not_valley hv, hc', Finset.sum_singleton]
+      exact ih _ (hk ▸ hlt) c' rfl hh'
+
+/-- In a good square, the key inequality is an equality. -/
+theorem NordicSquare.Good.card_pathsTo {n : ℕ} {ns : NordicSquare n} (hg : ns.Good)
+    (c : Cell n) :
+    (ns.pathsTo c).card = (ns.smaller c).card + (if ns.Valley c then 1 else 0) := by
+  by_cases hv : ns.Valley c
+  · simp [NordicSquare.smaller_eq_empty_of_valley hv, hv, NordicSquare.card_pathsTo_of_valley hv]
+  rw [ite_eq_right hv, add_zero]
+  by_cases hh : ns.Hill c
+  · -- The neighbours of a hill are not hills.
+    rw [NordicSquare.card_pathsTo_of_not_valley hv, Finset.card_eq_sum_ones]
+    refine Finset.sum_congr rfl fun c' hc' ↦ hg.card_pathsTo_of_not_hill c' fun hh' ↦ ?_
+    have hadj := (NordicSquare.mem_smaller.mp hc').1
+    exact hg.hills_independent c c' hh hh' hadj.ne hadj
+  · obtain ⟨c', hc', -⟩ := hg.exists_smaller_eq_singleton hv hh
+    rw [hg.card_pathsTo_of_not_hill c hh, hc', Finset.card_singleton]
+
+/-- **Counting theorem**: a good Nordic square on an `n × n` board
+has exactly `2 * n * (n - 1) + 1` uphill paths. -/
+theorem NordicSquare.good_count {n : ℕ} (ns : NordicSquare n) (hg : ns.Good) :
+    Nat.card ns.UphillPath = 2 * n * (n - 1) + 1 := by
+  obtain ⟨v, hv, hu⟩ := hg.valley_unique
+  have h1 : ∑ c : Cell n, (if ns.Valley c then 1 else 0) = 1 := by
+    rw [Finset.sum_eq_single v (fun c _ hc ↦ ite_eq_right fun h ↦ hc (hu c h))
+      (fun h ↦ absurd (Finset.mem_univ v) h), ite_eq_left hv]
+  rw [ns.card_uphillPath, Finset.sum_congr rfl (fun c _ ↦ hg.card_pathsTo c),
+    Finset.sum_add_distrib, ns.sum_card_smaller, h1, mul_assoc]
+
+/-- Every Nordic square on the `1 × 1` board is good. -/
+theorem good_of_one (ns : NordicSquare 1) : ns.Good := by
+  have hna : ∀ c c' : Cell 1, ¬ Adjacent c c' := fun c c' h ↦ h.ne (Subsingleton.elim _ _)
+  exact
+    { valley_unique := ⟨(0, 0), fun c' h ↦ absurd h (hna _ _), fun _ _ ↦ Subsingleton.elim _ _⟩
+      one_smaller := fun c hv ↦ absurd (fun c' h ↦ absurd h (hna _ _)) hv
+      hills_independent := fun _ _ _ _ _ h ↦ hna _ _ h }
 
 /-- The column offset of the construction (handles the case `m % 3 = 1`). -/
 def pOffset (m : ℕ) : ℕ := if m % 3 = 1 then 1 else 0
@@ -2738,11 +2399,15 @@ snip end
 
 determine answer : ℕ+ → ℕ := fun n ↦ 2 * n.val ^ 2 - 2 * n.val + 1
 
+snip begin
+
 /-- The answer expressed as `2 * n * (n - 1) + 1`. -/
 theorem answer_val (n : ℕ+) : answer n = 2 * (n : ℕ) * ((n : ℕ) - 1) + 1 := by
   have hn : (n : ℕ) = ((n : ℕ) - 1) + 1 := (Nat.sub_add_cancel n.pos).symm
   conv_lhs => rw [answer, hn]
   rw [answer_eq, ← hn, Nat.mul_assoc]
+
+snip end
 
 problem imo2022_p6 {n : ℕ+} :
     IsLeast {k : ℕ | ∃ ns : NordicSquare n, #ns.UphillPath = k} (answer n) := by
@@ -2763,17 +2428,17 @@ problem imo2022_p6 {n : ℕ+} :
           apply Subtype.ext
           change 1 = a
           omega⟩, ?_⟩
-      rw [mk_uphillPath, nat_card_uphillPath_one]
+      rw [mk_uphillPath, NordicSquare.good_count _ (good_of_one _)]
       simp [answer]
     · -- board of side ≥ 2: the strip construction
       obtain ⟨ns, hg⟩ := nordicSquare_good (n : ℕ) (by have := n.pos; omega)
       refine ⟨ns, ?_⟩
-      rw [mk_uphillPath, NordicSquare.good_count (by have := n.pos; omega) ns hg, answer_val]
+      rw [mk_uphillPath, NordicSquare.good_count ns hg, answer_val]
   · intro k hk
     obtain ⟨ns, hns⟩ := hk
-    have hb := lower_bound' n.pos ns
-    rw [Nat.sub_add_cancel n.pos, hns] at hb
-    rw [answer_val]
-    exact_mod_cast hb
+    rw [mk_uphillPath] at hns
+    have hk : Nat.card ns.UphillPath = k := mod_cast hns
+    rw [answer_val, ← hk]
+    exact lower_bound n.pos ns
 
 end Imo2022P6
