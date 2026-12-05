@@ -264,10 +264,10 @@ lemma line_para (a b c a' b' c' : ℝ) (h : a ≠ 0 ∨ b ≠ 0) (h' : a' ≠ 0 
       · exact line_para' a' b' a b h hab.symm w
     · rw [← AffineSubspace.coe_eq_bot_iff, ← AffineSubspace.coe_eq_bot_iff]
       have : SetLike.coe (line a b c) ≠ ∅ := by
-        rw [← Set.nonempty_iff_ne_empty]
+        rw [Set.ne_empty_iff_nonempty]
         exact line_nonempty a b c h
       have : SetLike.coe (line a' b' c') ≠ ∅ := by
-        rw [← Set.nonempty_iff_ne_empty]
+        rw [Set.ne_empty_iff_nonempty]
         exact line_nonempty a' b' c' h'
       tauto
 

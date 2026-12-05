@@ -11,6 +11,7 @@ public import Mathlib.Analysis.MeanInequalities
 public import Mathlib.Algebra.Order.Star.Rat
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Tactic.NormNum.Prime
+public import Mathlib.Tactic.IntervalCases
 public import ProblemExtraction
 
 @[expose] public section

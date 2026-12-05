@@ -526,7 +526,7 @@ def constructCompanyA (n : Set.Ioi 1) : Company ↑n (↑n * ↑n - ↑n) where
     finish := Fin.cast (aux_pow n) (Fin.mkDivMod (Fin.cast (aux_succ n) (Fin.cast (aux_A n) i).divNat.succ) (Fin.cast (aux_A n) i).modNat)
     start_lt_finish := by
       rw [← Fin.val_fin_lt, Fin.val_cast, Fin.val_cast]
-      rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Fin.val_cast, Fin.val_cast]
+      rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Nat.mkDivMod_def, Nat.mkDivMod_def, Fin.val_cast, Fin.val_cast]
       rw [Fin.val_succ, Fin.val_castSucc]
       lia
   }
@@ -534,7 +534,7 @@ def constructCompanyA (n : Set.Ioi 1) : Company ↑n (↑n * ↑n - ↑n) where
     intro x y hxy
     dsimp at hxy
     rw [← Fin.cast_inj (aux_A n), ← Fin.val_inj]
-    rw [← Fin.divNat_mkDivMod_modNat (Fin.cast _ x), ← Fin.divNat_mkDivMod_modNat (Fin.cast _ y)]
+    rw [← Fin.mkDivMod_divNat_modNat (Fin.cast _ x), ← Fin.mkDivMod_divNat_modNat (Fin.cast _ y)]
     rw [← Fin.val_inj, Fin.val_cast, Fin.val_cast, Fin.val_inj] at hxy
     have h_div : (Fin.cast (aux_A n) x).divNat = (Fin.cast (aux_A n) y).divNat := by
       rw [← Fin.castSucc_inj, ← Fin.cast_inj (aux_succ n)]
@@ -550,7 +550,7 @@ def constructCompanyA (n : Set.Ioi 1) : Company ↑n (↑n * ↑n - ↑n) where
     intro x y hxy
     dsimp at hxy
     rw [← Fin.cast_inj (aux_A n), ← Fin.val_inj]
-    rw [← Fin.divNat_mkDivMod_modNat (Fin.cast _ x), ← Fin.divNat_mkDivMod_modNat (Fin.cast _ y)]
+    rw [← Fin.mkDivMod_divNat_modNat (Fin.cast _ x), ← Fin.mkDivMod_divNat_modNat (Fin.cast _ y)]
     rw [← Fin.val_inj, Fin.val_cast, Fin.val_cast, Fin.val_inj] at hxy
     have h_div : (Fin.cast (aux_A n) x).divNat = (Fin.cast (aux_A n) y).divNat := by
       rw [← Fin.succ_inj, ← Fin.cast_inj (aux_succ n)]
@@ -566,10 +566,10 @@ def constructCompanyA (n : Set.Ioi 1) : Company ↑n (↑n * ↑n - ↑n) where
     intro x y hxy
     dsimp at hxy ⊢
     rw [Fin.le_iff_val_le_val, Fin.val_cast, Fin.val_cast]
-    rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Fin.val_cast, Fin.val_cast]
+    rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Nat.mkDivMod_def, Nat.mkDivMod_def, Fin.val_cast, Fin.val_cast]
     rw [Fin.val_castSucc, Fin.val_castSucc]
     rw [Fin.lt_def, Fin.val_cast, Fin.val_cast] at hxy
-    rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Fin.val_cast, Fin.val_cast] at hxy
+    rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Nat.mkDivMod_def, Nat.mkDivMod_def, Fin.val_cast, Fin.val_cast] at hxy
     rw [Fin.val_succ, Fin.val_succ, mul_add, mul_add] at hxy
     rw [mul_one, add_right_comm _ n.val _, add_right_comm _ n.val _] at hxy
     rw [add_lt_add_iff_right] at hxy
@@ -581,7 +581,7 @@ def constructCompanyB (n : Set.Ioi 1) : Company ↑n (↑n * ↑n - ↑n) where
     finish := Fin.cast (aux_pow n) (Fin.mkDivMod (Fin.cast (aux_B n) i).divNat (Fin.cast (aux_succ n) (Fin.cast (aux_B n) i).modNat.succ))
     start_lt_finish := by
       rw [← Fin.val_fin_lt, Fin.val_cast, Fin.val_cast]
-      rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Fin.val_cast, Fin.val_cast]
+      rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Nat.mkDivMod_def, Nat.mkDivMod_def, Fin.val_cast, Fin.val_cast]
       rw [Fin.val_succ, Fin.val_castSucc]
       lia
   }
@@ -589,7 +589,7 @@ def constructCompanyB (n : Set.Ioi 1) : Company ↑n (↑n * ↑n - ↑n) where
     intro x y hxy
     dsimp at hxy
     rw [← Fin.cast_inj (aux_B n), ← Fin.val_inj]
-    rw [← Fin.divNat_mkDivMod_modNat (Fin.cast _ x), ← Fin.divNat_mkDivMod_modNat (Fin.cast _ y)]
+    rw [← Fin.mkDivMod_divNat_modNat (Fin.cast _ x), ← Fin.mkDivMod_divNat_modNat (Fin.cast _ y)]
     rw [← Fin.val_inj, Fin.val_cast, Fin.val_cast, Fin.val_inj] at hxy
     have h_div : (Fin.cast (aux_B n) x).divNat = (Fin.cast (aux_B n) y).divNat := by
       rw [← Fin.divNat_mkDivMod (Fin.cast (aux_B n) x).divNat (Fin.cast (aux_succ n) (Fin.cast (aux_B n) x).modNat.castSucc)]
@@ -605,7 +605,7 @@ def constructCompanyB (n : Set.Ioi 1) : Company ↑n (↑n * ↑n - ↑n) where
     intro x y hxy
     dsimp at hxy
     rw [← Fin.cast_inj (aux_B n), ← Fin.val_inj]
-    rw [← Fin.divNat_mkDivMod_modNat (Fin.cast _ x), ← Fin.divNat_mkDivMod_modNat (Fin.cast _ y)]
+    rw [← Fin.mkDivMod_divNat_modNat (Fin.cast _ x), ← Fin.mkDivMod_divNat_modNat (Fin.cast _ y)]
     rw [← Fin.val_inj, Fin.val_cast, Fin.val_cast, Fin.val_inj] at hxy
     have h_div : (Fin.cast (aux_B n) x).divNat = (Fin.cast (aux_B n) y).divNat := by
       rw [← Fin.divNat_mkDivMod (Fin.cast (aux_B n) x).divNat (Fin.cast (aux_succ n) (Fin.cast (aux_B n) x).modNat.succ)]
@@ -621,10 +621,10 @@ def constructCompanyB (n : Set.Ioi 1) : Company ↑n (↑n * ↑n - ↑n) where
     intro x y hxy
     dsimp at hxy ⊢
     rw [Fin.le_iff_val_le_val, Fin.val_cast, Fin.val_cast]
-    rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Fin.val_cast, Fin.val_cast]
+    rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Nat.mkDivMod_def, Nat.mkDivMod_def, Fin.val_cast, Fin.val_cast]
     rw [Fin.val_castSucc, Fin.val_castSucc]
     rw [Fin.lt_def, Fin.val_cast, Fin.val_cast] at hxy
-    rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Fin.val_cast, Fin.val_cast] at hxy
+    rw [Fin.coe_mkDivMod, Fin.coe_mkDivMod, Nat.mkDivMod_def, Nat.mkDivMod_def, Fin.val_cast, Fin.val_cast] at hxy
     rw [Fin.val_succ, Fin.val_succ, ] at hxy
     rw [← add_assoc _ _ 1, ← add_assoc _ _ 1] at hxy
     rw [add_lt_add_iff_right] at hxy
@@ -823,7 +823,7 @@ problem imo2020_p4 (n : Set.Ioi 1) :
     contrapose! h
     apply le_of_eq
     rw [← Fin.cast_inj (aux_pow n).symm]
-    rw [← Fin.divNat_mkDivMod_modNat (Fin.cast _ x), ← Fin.divNat_mkDivMod_modNat (Fin.cast _ y)]
+    rw [← Fin.mkDivMod_divNat_modNat (Fin.cast _ x), ← Fin.mkDivMod_divNat_modNat (Fin.cast _ y)]
     rw [cast_modNat_eq_of_linked_constructCompanyA hA]
     rw [cast_divNat_eq_of_linked_constructCompanyB hB]
 

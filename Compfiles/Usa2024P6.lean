@@ -292,7 +292,7 @@ lemma card_pairs {n : ℕ} (B : Finset (Fin n)) :
   · subst hB
     simp
   · have hpos : 1 ≤ B.card :=
-      Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hB)
+      Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hB)
     have h1 : ∀ p ∈ B, ((B.erase p).card : ℝ) = (B.card : ℝ) - 1 := by
       intro p hp
       rw [Finset.card_erase_of_mem hp, Nat.cast_sub hpos, Nat.cast_one]

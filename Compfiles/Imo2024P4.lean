@@ -82,89 +82,6 @@ structure Imo2024q4Cfg where
 
 variable {V Pt}
 
-/-! ### Lemmas backported from Mathlib
-
-These are in `Mathlib.Geometry.Euclidean.Incenter.Touchpoint` in newer versions of Mathlib
-and can be deleted once Compfiles is updated to a version that has them. -/
-
-section Backport
-
-open Affine.Simplex
-
-/-- The affine span of a face lies in the tangent set of an exsphere. -/
-lemma _root_.Affine.Simplex.ExcenterExists.affineSpan_faceOpposite_mem_tangentSet {n : ℕ}
-    [NeZero n] {s : Simplex ℝ Pt n} [Fact (Module.finrank ℝ V = n)]
-    {signs : Finset (Fin (n + 1))} (h : s.ExcenterExists signs) (i : Fin (n + 1)) :
-    affineSpan ℝ (Set.range (s.faceOpposite i).points) ∈ (s.exsphere signs).tangentSet := by
-  rw [h.affineSpan_faceOpposite_eq_orthRadius]
-  exact Set.mem_image_of_mem _ (h.touchpoint_mem_exsphere _)
-
-/-- The affine span of a face is a tangent to an exsphere from a vertex. -/
-lemma _root_.Affine.Simplex.ExcenterExists.affineSpan_faceOpposite_mem_tangentsFrom {n : ℕ}
-    [NeZero n] {s : Simplex ℝ Pt n} [Fact (Module.finrank ℝ V = n)]
-    {signs : Finset (Fin (n + 1))} (h : s.ExcenterExists signs) {i j : Fin (n + 1)}
-    (hij : i ≠ j) :
-    affineSpan ℝ (Set.range (s.faceOpposite i).points) ∈
-      (s.exsphere signs).tangentsFrom (s.points j) := by
-  refine ⟨h.affineSpan_faceOpposite_mem_tangentSet _, mem_affineSpan _ ?_⟩
-  simp only [range_faceOpposite_points, Set.mem_image, Set.mem_compl_iff, Set.mem_singleton_iff]
-  exact ⟨j, hij.symm, rfl⟩
-
-lemma _root_.Affine.Simplex.ExcenterExists.exradius_lt_dist_point_excenter {n : ℕ} [NeZero n]
-    {s : Simplex ℝ Pt n} [Nat.AtLeastTwo n]
-    {signs : Finset (Fin (n + 1))} (h : s.ExcenterExists signs) (i : Fin (n + 1)) :
-    s.exradius signs < dist (s.points i) (s.excenter signs) := by
-  obtain ⟨j, hj⟩ : ∃ j, j ≠ i := exists_ne _
-  refine (h.isTangentAt_touchpoint j).radius_lt_dist_center ?_ (h.touchpoint_ne_point _ _).symm
-  simp [hj.symm]
-
-variable (t : Triangle ℝ Pt)
-
-/-- A side line of a triangle is a tangent to an excircle from a vertex. -/
-lemma _root_.Affine.Triangle.affineSpan_pair_mem_tangentsFrom [Fact (Module.finrank ℝ V = 2)]
-    (signs : Finset (Fin 3)) {i j : Fin 3} (hij : i ≠ j) :
-    line[ℝ, t.points i, t.points j] ∈ (t.exsphere signs).tangentsFrom (t.points i) := by
-  obtain ⟨i', hi'i, hc⟩ : ∃ i' : Fin 3, i' ≠ i ∧ {i'}ᶜ = ({i, j} : Finset (Fin 3)) := by
-    decide +revert
-  simp only [← Finset.coe_inj, Finset.coe_compl, Finset.coe_singleton, Finset.coe_insert] at hc
-  convert (t.excenterExists signs).affineSpan_faceOpposite_mem_tangentsFrom hi'i
-  simp [Simplex.range_faceOpposite_points, hc, Set.image_insert_eq]
-
-/-- There are exactly two tangents from a vertex to an excircle. -/
-lemma _root_.Affine.Triangle.ncard_tangentsFrom [Fact (Module.finrank ℝ V = 2)]
-    (signs : Finset (Fin 3)) (i : Fin 3) :
-    ((t.exsphere signs).tangentsFrom (t.points i)).ncard = 2 :=
-  (t.exsphere signs).ncard_tangentsFrom_eq_two_of_radius_lt_dist
-    (t.excenterExists signs).exradius_pos
-    ((t.excenterExists signs).exradius_lt_dist_point_excenter _)
-
-/-- The tangents from a vertex to an excircle are the side lines through that vertex. -/
-lemma _root_.Affine.Triangle.tangentsFrom_eq_pair_affineSpan_pair
-    [Fact (Module.finrank ℝ V = 2)] (signs : Finset (Fin 3)) {i₁ i₂ i₃ : Fin 3}
-    (h₁₂ : i₁ ≠ i₂) (h₁₃ : i₁ ≠ i₃) (h₂₃ : i₂ ≠ i₃) :
-    (t.exsphere signs).tangentsFrom (t.points i₁) =
-      {line[ℝ, t.points i₁, t.points i₂], line[ℝ, t.points i₁, t.points i₃]} := by
-  rw [eq_comm]
-  refine Set.eq_of_subset_of_ncard_le ?_ ?_
-    (Set.finite_of_ncard_ne_zero (by simp [t.ncard_tangentsFrom]))
-  · rw [Set.insert_subset_iff, Set.singleton_subset_iff]
-    exact ⟨t.affineSpan_pair_mem_tangentsFrom _ h₁₂, t.affineSpan_pair_mem_tangentsFrom _ h₁₃⟩
-  · rw [t.ncard_tangentsFrom]
-    refine (Set.ncard_pair ?_).ge
-    simp_rw [← Set.image_pair]
-    apply t.independent.injective_affineSpan_image.ne
-    grind
-
-/-- The tangents from a vertex to the incircle are the side lines through that vertex. -/
-lemma _root_.Affine.Triangle.tangentsFrom_insphere_eq_pair_affineSpan_pair
-    [Fact (Module.finrank ℝ V = 2)] {i₁ i₂ i₃ : Fin 3}
-    (h₁₂ : i₁ ≠ i₂) (h₁₃ : i₁ ≠ i₃) (h₂₃ : i₂ ≠ i₃) :
-    t.insphere.tangentsFrom (t.points i₁) =
-      {line[ℝ, t.points i₁, t.points i₂], line[ℝ, t.points i₁, t.points i₃]} :=
-  t.tangentsFrom_eq_pair_affineSpan_pair ∅ h₁₂ h₁₃ h₂₃
-
-end Backport
-
 namespace Imo2024q4Cfg
 
 variable (cfg : Imo2024q4Cfg V Pt)
@@ -534,8 +451,7 @@ lemma A'X_eq_mk' :
     have hpar : AffineSubspace.mk' cfg.X line[ℝ, cfg.A, cfg.C].direction ∥
         cfg.triangleABC.insphere.orthRadius (cfg.triangleABC.touchpoint ∅ 1) := by
       rw [← hAC, AffineSubspace.parallel_iff_direction_eq_and_eq_bot_iff_eq_bot]
-      simp [← AffineSubspace.coe_eq_bot_iff, (AffineSubspace.mk'_nonempty _ _).ne_empty,
-      ((affineSpan_nonempty ℝ).2 (Set.insert_nonempty _ _)).ne_empty]
+      simp [← AffineSubspace.coe_eq_bot_iff, AffineSubspace.mk'_nonempty, affineSpan_nonempty]
     have ht' := cfg.ω_eq_insphere ▸ cfg.isTangent_mk'_X_parallel_AC
     have ht := ht'.eq_orthRadius_or_eq_orthRadius_pointReflection_of_parallel_orthRadius hpar
       (cfg.triangleABC.touchpoint_mem_insphere _)
@@ -565,8 +481,7 @@ lemma A'X_eq_mk' :
 
 lemma AC_parallel_A'X : line[ℝ, cfg.A, cfg.C] ∥ line[ℝ, cfg.A', cfg.X] := by
   rw [A'X_eq_mk', AffineSubspace.parallel_iff_direction_eq_and_eq_bot_iff_eq_bot]
-  simp [← AffineSubspace.coe_eq_bot_iff, (AffineSubspace.mk'_nonempty _ _).ne_empty,
-      ((affineSpan_nonempty ℝ).2 (Set.insert_nonempty _ _)).ne_empty]
+  simp [← AffineSubspace.coe_eq_bot_iff, AffineSubspace.mk'_nonempty, affineSpan_nonempty]
 
 lemma AB_parallel_A'Y : line[ℝ, cfg.A, cfg.B] ∥ line[ℝ, cfg.A', cfg.Y] :=
   cfg.symm.AC_parallel_A'X

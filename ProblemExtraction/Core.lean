@@ -151,9 +151,11 @@ def findModuleImports
 /-- Gets the declarations that originate in modules beneath `package`. -/
 def getDeclsInPackage (package : Name) : CoreM (Array Name) := do
   let env ← getEnv
-  let decls := env.constants.map₂.toArray
-  let modules := env.header.moduleNames.map (package.isPrefixOf ·)
-  return decls ++ (env.constants.map₁.filter fun name _ => modules[env.const2ModIdx[name]!]!).toArray |>.map (·.1)
+  let mut decls := env.constants.map₂.toArray.map (·.1)
+  for name in env.header.moduleNames, data in env.header.moduleData do
+    if package.isPrefixOf name then
+      decls := decls ++ data.constNames
+  return decls
 
 def extractFromExt {m : Type → Type} [Monad m] [MonadEnv m] [MonadError m]
     (ext : ExtractionExtension) : m (NameMap String) := do

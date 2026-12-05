@@ -1,7 +1,7 @@
 module
 
 public import Batteries.Data.String.Basic
-public import Batteries.Tactic.Lint
+public import Batteries.Linter
 public import Lean.Environment
 public import Mathlib.Data.String.Defs
 public import Lean.Meta.Basic

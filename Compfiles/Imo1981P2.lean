@@ -199,14 +199,13 @@ problem imo1981_p2 (rpos : 1 ≤ r) (hrn : r ≤ n) : F n r = (n+1)/(r+1) := by
   conv =>
     enter [1, 1, 1]
     rw [← Finset.sum_map _ Function.Embedding.inr (fun v => (G n r).degree v)]
-    rw [isBipartiteWith_sum_degrees_eq_card_edges' (s:=Finset.univ.map Function.Embedding.inl) ?bip]
-    case bip => tactic =>
+    rw [isBipartiteWith_sum_degrees_eq_card_edges' (s:=Finset.univ.map Function.Embedding.inl) (by
       unfold G
       constructor
       · simp [Set.disjoint_range_iff]
       · intro u v adj
         simp
-        grind
+        grind)]
   rw [G.card_edgeFinset]
   rw [← mul_div_mul_left (c:=↑(n+1)) _ _ (by grind only), ← Nat.cast_mul, ← Nat.cast_mul, Nat.add_one_mul_choose_eq]
   qify

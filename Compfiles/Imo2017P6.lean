@@ -967,7 +967,7 @@ problem imo2017_p6 (S : Finset (ℤ × ℤ)) (hS : ∀ s ∈ S, gcd s.1 s.2 = 1)
   · -- if `T S` is empty then `S` is empty and the claim is vacuous
     have hSe : S = ∅ := by
       by_contra hSne
-      have hne2 : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hSne
+      have hne2 : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hSne
       obtain ⟨s, hs⟩ := hne2
       exact hTne ⟨rep S s, rep_mem_T hs⟩
     subst hSe

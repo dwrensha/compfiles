@@ -702,7 +702,7 @@ theorem imo2009_p6_aux1 (n : ℕ) (hn : 0 < n)
       intro i
       rw [hMempty]
       exact Finset.notMem_empty _
-    · have hnonempty : M.Nonempty := Finset.nonempty_iff_ne_empty.mpr hMempty
+    · have hnonempty : M.Nonempty := Finset.ne_empty_iff_nonempty.mp hMempty
       let z : ℤ := M.max' hnonempty
       have hzM : z ∈ M := Finset.max'_mem M hnonempty
       have hzmax : ∀ w ∈ M, w ≤ z := Finset.le_max' M

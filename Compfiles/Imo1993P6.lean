@@ -145,7 +145,7 @@ lemma all_on_of_last_only {n : ℕ} [NeZero n] (hn : 1 < n)
     ∀ i : Fin n, lampsAfter n (n ^ 2 - 1) i = true := by
   have hT0 : ((n * (n - 1) : ℕ) : Fin n) = 0 := by
     ext
-    rw [Fin.coe_natCast_eq_mod, Nat.mul_mod_right]
+    rw [Fin.val_natCast, Nat.mul_mod_right]
     simp
   have h' : ∀ i : Fin n, (step^[n * (n - 1)] (initial n)).1 i = decide (i.val = n - 1) :=
     h
@@ -255,7 +255,7 @@ lemma all_on_of_lamp1_only {n : ℕ} [NeZero n] (hn : 2 < n)
   have h' : ∀ i : Fin n, (step^[n * (n - 2)] (initial n)).1 i = decide (i.val = 1) := h
   have hT0 : ((n * (n - 2) : ℕ) : Fin n) = 0 := by
     ext
-    rw [Fin.coe_natCast_eq_mod, Nat.mul_mod_right]
+    rw [Fin.val_natCast, Nat.mul_mod_right]
     simp
   -- First idle step: the position is `0` and lamp `n - 1` is off.
   have hidle1 : (step^[n * (n - 2) + 1] (initial n)).1 =

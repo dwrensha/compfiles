@@ -48,7 +48,7 @@ problem imo1972_p4 (a b c d e : ℝ)
       (d * e - d * b) ^ 2 + (e * a - e * c) ^ 2 + (a * c - a * e) ^ 2 +
       (b * d - b * a) ^ 2 + (c * e - c * b) ^ 2 + (d * a - d * c) ^ 2 +
       (e * b - e * d) ^ 2 ≤ 0 := by linarith
-    grind (splits := 10) [eq_zero_of_add_nonpos_left, sq_nonneg, sq_eq_zero_iff]
+    grind (branches := 40) [eq_zero_of_add_nonpos_left, sq_nonneg, sq_eq_zero_iff]
   · simp +contextual [sq]
 
 end Imo1972P4

@@ -201,7 +201,7 @@ def initialCover (G : SimpleGraph V) [DecidableRel G.Adj] : Cover G G where
     simp only [Finset.mem_image, SimpleGraph.mem_edgeFinset] at hK
     obtain ⟨e, he, rfl⟩ := hK
     induction e using Sym2.ind with
-    | h a b =>
+    | mk a b =>
       rw [Sym2.toFinsetV_mk, Finset.mem_insert, Finset.mem_singleton] at hu hw
       rw [SimpleGraph.mem_edgeSet] at he
       rcases hu with rfl | rfl <;> rcases hw with rfl | rfl
@@ -221,7 +221,7 @@ def initialCover (G : SimpleGraph V) [DecidableRel G.Adj] : Cover G G where
     simp only [Finset.mem_image, SimpleGraph.mem_edgeFinset] at hK
     obtain ⟨e, he, rfl⟩ := hK
     induction e using Sym2.ind with
-    | h a b =>
+    | mk a b =>
       rw [SimpleGraph.mem_edgeSet] at he
       have hab : a ≠ b := he.ne
       rw [Sym2.toFinsetV_mk, Finset.card_pair hab]
@@ -533,11 +533,11 @@ lemma Cover.merge {G G' : SimpleGraph V} [DecidableRel G.Adj] (cov : Cover G G')
   have hedge_mono : ∀ e ∈ G.edgeSet, e ∈ G'.edgeSet := by
     intro e he
     induction e using Sym2.ind with
-    | h x y => exact cov.le he
+    | mk x y => exact cov.le he
   have hedge_sup : ∀ e ∈ G'.edgeSet, e ∈ (G' ⊔ completeOn V').edgeSet := by
     intro e he
     induction e using Sym2.ind with
-    | h x y => exact Or.inl he
+    | mk x y => exact Or.inl he
   -- the families of cycle edges labeled by the cliques of `S` partition `E4`
   have hfib : ∑ K' ∈ S, (E4.filter (fun e => cov.ℓ e = K')).card = E4.card := by
     rw [← Finset.card_eq_sum_card_fiberwise (f := cov.ℓ) (s := E4) (t := S) (by
@@ -950,7 +950,7 @@ lemma lower_bound_of_terminal {G G' : SimpleGraph V} [DecidableRel G.Adj]
     · intro hK
       obtain ⟨e, he, hℓe⟩ := cov.assigned K hK
       induction e using Sym2.ind with
-      | h x y =>
+      | mk x y =>
         have hadj : G'.Adj x y := he
         exact hℓe.symm.trans (hall x y hadj.ne)
     · intro rfl
@@ -974,7 +974,7 @@ lemma lower_bound_of_terminal {G G' : SimpleGraph V} [DecidableRel G.Adj]
     apply Finset.filter_eq_self.mpr
     intro e he
     induction e using Sym2.ind with
-    | h x y =>
+    | mk x y =>
       rw [SimpleGraph.mem_edgeFinset] at he
       have hadj : G.Adj x y := he
       exact hall x y hadj.ne

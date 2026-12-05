@@ -94,7 +94,7 @@ problem usa1999_p4 (n : ℕ) (hn : 3 < n) (a : Fin n → ℝ)
         _ = (n : ℝ) ^ 2 := by ring
     linarith
   · -- Some entry is negative.
-    have hNne : N.Nonempty := Finset.nonempty_iff_ne_empty.mpr hNe
+    have hNne : N.Nonempty := Finset.ne_empty_iff_nonempty.mp hNe
     set S := ∑ i ∈ P, a i with hSdef
     set M := -∑ i ∈ N, a i with hMdef
     have hMpos : 0 < M := by

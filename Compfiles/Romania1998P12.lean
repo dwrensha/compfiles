@@ -249,7 +249,7 @@ lemma exp_characterization
     rw [← hk, mul_one] at h10
     norm_cast at h10
     rw [h10, mul_comm]
-    exact (Real.exp_nat_mul _ _).symm
+    exact (Real.exp_natCast_mul _ _).symm
 
   -- and u(p/q) = (u(p))^(1/q) = e^(k(p/q))
   -- for all p ∈ ℤ, q ∈ ℕ, so u(x) = e^(kx) for all x ∈ ℚ.

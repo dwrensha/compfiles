@@ -69,7 +69,7 @@ theorem final_solution_nat (f : ℕ → ℕ) :
   ---- For the harder case, first prove that `f(0) = 0`
   rintro ⟨h, h0, h1⟩
   replace h1 : f 0 = 0 := by
-    contrapose! h0; rw [← zero_lt_iff] at h0
+    contrapose! h0; rw [← pos_iff_ne_zero] at h0
     obtain ⟨K, h2⟩ := exists_sup_fn_fin f (f 0)
     refine ⟨K + K + 1, 0, Nat.lt_succ_of_le (add_le_add (h2 0 h0) ?_)⟩
     rw [zero_add, ← Function.Periodic.map_mod_nat (λ y ↦ le_antisymm (h 0 y) (h1 0 y))]

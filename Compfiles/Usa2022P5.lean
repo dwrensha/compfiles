@@ -138,7 +138,7 @@ lemma not_good_ten : ¬ Good 10 := by
       (f := S)
       (fun n _ => Finset.mem_sdiff.mpr
         ⟨Finset.mem_univ _, fun hc =>
-          (Finset.nonempty_iff_ne_empty.mp (hne n)) (Finset.mem_singleton.mp hc)⟩)
+          (Finset.ne_empty_iff_nonempty.mpr (hne n)) (Finset.mem_singleton.mp hc)⟩)
   have key : ∀ a b : Fin 2022, a < b → S a = S b → False := by
     intro a b hablt hSab
     have hle : ∀ i : Fin 10, f i (a.val + 1) ≤ f i (b.val + 1) := by

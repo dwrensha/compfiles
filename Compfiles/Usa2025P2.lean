@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.RingTheory.SimpleRing.Principal
+public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 public import ProblemExtraction
 
 @[expose] public section

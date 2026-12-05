@@ -1793,7 +1793,7 @@ theorem usa2025_p6_main (N : ℕ) (hN : 0 < N) : ∀ (m : ℕ) [NeZero m] (_hmn 
           exact (fprop q hqM).2
         · rw [hM] at hqM
           exact absurd (Finset.mem_univ q) hqM
-      · have hBne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr hB
+      · have hBne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp hB
         have hBcard : B.card = N - t := by
           rw [hB_def, Finset.card_sdiff, Finset.card_univ, Fintype.card_fin,
             Finset.inter_univ, ht_def]
@@ -1827,7 +1827,7 @@ theorem usa2025_p6_main (N : ℕ) (hN : 0 < N) : ∀ (m : ℕ) [NeZero m] (_hmn 
         have hD : D ≠ Finset.univ := by
           intro huniv
           have hNT : (Finset.univ \ T).Nonempty := by
-            apply Finset.nonempty_iff_ne_empty.mpr
+            apply Finset.ne_empty_iff_nonempty.mp
             intro hempty
             rw [Finset.sdiff_eq_empty_iff_subset] at hempty
             have h2 : T.card = N := by

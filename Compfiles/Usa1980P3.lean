@@ -62,7 +62,7 @@ lemma prod_f_im (habc: ∃ k : ℤ, α + β + γ = k * π) : (∏ i, f x y z α 
       = ↑x * ↑y * ↑z * (exp (↑α * I) * exp (↑β * I) * exp (↑γ * I)) := by field_simp
   rw [this, mul_pow]
   norm_cast
-  simp_rw [← exp_add, ← exp_nat_mul]
+  simp_rw [← exp_add, ← exp_natCast_mul]
   rw [exp_eq_one_iff.mpr ⟨k, ?_⟩]
   · norm_cast; simpa using sq_nonneg _
   · simp_rw [← add_mul, ← ofReal_add, h]

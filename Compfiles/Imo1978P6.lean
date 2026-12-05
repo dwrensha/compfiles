@@ -99,7 +99,7 @@ theorem induction_step [NeZero N] (h : ∀ (j i k), C i = C j → C j = C k → 
               intro x hx
               simp [← Subtype.val_inj] at hx ⊢
               exact hx
-            · exact Set.injOn_subtype_val
+            · exact Set.injOn_subtypeVal
     · apply lt_of_le_of_lt (b:=(N - Cdone.card) * (Δ'.card ⌈/⌉ (N - Cdone.card) - 1))
       · apply Nat.mul_le_mul_right
         rw [show N - Cdone.card = (Finset.univ \ Cdone).card by
@@ -189,7 +189,13 @@ theorem induction_step [NeZero N] (h : ∀ (j i k), C i = C j → C j = C k → 
           have hs1 : ∀ (_h), ⟨x.val+xmin.val, _h⟩ ∈ Δ' := by
             grind only
           have xsx : x.val + xmin.val ∈ Finset.Icc 1 M := by
-            grind
+            obtain ⟨a, ha, ha', hax⟩ := hx
+            have hle : xmin ≤ ⟨a, Finset.mem_Icc.2 ha⟩ :=
+              Finset.min'_le _ _ (by simp [ha'.2.1, ha'.2.2])
+            have hle' : xmin.val ≤ a := hle
+            rw [← hax, Finset.mem_Icc]
+            dsimp only
+            lia
           use ?_
           · have := (h2 ⟨x.val+xmin.val, xsx⟩ ?_).snd
             · simp_rw [← add_assoc, add_comm, add_assoc]
@@ -215,10 +221,9 @@ theorem induction_step [NeZero N] (h : ∀ (j i k), C i = C j → C j = C k → 
     have ⟨h2, h3⟩ := h2 _ hx
     by_cases! xvx'v : ¬ x'.val ≤ x.val
     · grind only
-    have hb0 : b0.val + 1 < M := by grind only [= Finset.mem_Icc, = Finset.mem_filter]
     rw [Ne, Subtype.ext_iff, eq_comm, ← add_left_inj b0.val]
     rw [show x.val + b0.val = (⟨x.val+b0.val, h2⟩ : Name).val by simp]
-    apply h <;> grind only [= Finset.mem_filter]
+    exact h _ _ _ ((Finset.mem_filter.1 hx').2.trans h3.symm) (h3.trans h1.symm)
   · unfold Δ
     rw [Finset.card_map, Finset.card_attach, Finset.card_erase_of_mem (by apply Finset.min'_mem)]
     apply Nat.sub_le_sub_right

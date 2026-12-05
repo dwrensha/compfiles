@@ -88,7 +88,7 @@ lemma sum_div_pow_le_one (P : Finset ℕ) (v : ℕ → ℕ) :
     intro S hS
     have hcard : 1 ≤ S.card := by
       have h2 : S ≠ ∅ := (Finset.mem_erase.1 hS).1
-      exact Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 h2)
+      exact Finset.card_pos.2 (Finset.ne_empty_iff_nonempty.1 h2)
     have hden : (M : ℚ) ^ S.card * qq ≤ (N : ℚ) ^ S.card := by
       have hdenN : M ^ S.card * qq ≤ N ^ S.card := by
         rw [hNeq, mul_pow]

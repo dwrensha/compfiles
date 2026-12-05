@@ -565,7 +565,7 @@ theorem card_ge_sq_of_no_zBeam {n : ℕ} (hn : 0 < n) {S : Finset (Beam n)} (hS 
   rw [Finset.card_eq_sum_card_fiberwise (f := zLayer) (t := Finset.univ)
     (fun _ _ => Finset.mem_univ _)]
   have h2 : (∑ _k : Fin n, n) = n * n := by
-    simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+    simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
   rw [← h2]
   exact Finset.sum_le_sum fun k _ => card_zLayer hn hz k (hall k)
 
@@ -576,7 +576,7 @@ theorem card_ge_sq_of_no_xBeam {n : ℕ} (hn : 0 < n) {S : Finset (Beam n)} (hS 
   rw [Finset.card_eq_sum_card_fiberwise (f := xLayer) (t := Finset.univ)
     (fun _ _ => Finset.mem_univ _)]
   have h2 : (∑ _i : Fin n, n) = n * n := by
-    simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+    simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
   rw [← h2]
   exact Finset.sum_le_sum fun i _ => card_xLayer hn hx i (hall i)
 
@@ -587,7 +587,7 @@ theorem card_ge_sq_of_no_yBeam {n : ℕ} (hn : 0 < n) {S : Finset (Beam n)} (hS 
   rw [Finset.card_eq_sum_card_fiberwise (f := yLayer) (t := Finset.univ)
     (fun _ _ => Finset.mem_univ _)]
   have h2 : (∑ _j : Fin n, n) = n * n := by
-    simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+    simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
   rw [← h2]
   exact Finset.sum_le_sum fun j _ => card_yLayer hn hy j (hall j)
 

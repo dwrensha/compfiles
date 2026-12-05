@@ -8,6 +8,7 @@ module
 
 public import Mathlib.Tactic
 
+public import Mathlib.Data.Fintype.Order
 public import ProblemExtraction
 
 @[expose] public section

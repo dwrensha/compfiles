@@ -12,6 +12,7 @@ public import Mathlib.Data.Set.Card.Arithmetic
 public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.Algebra.Algebra.Hom.Rat
 
+public import Mathlib.Data.PNat.Prime
 public import ProblemExtraction
 
 @[expose] public section

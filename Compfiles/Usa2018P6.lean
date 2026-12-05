@@ -875,7 +875,7 @@ lemma flipPair_eq_self_iff {n : ℕ} {σ φ : Equiv.Perm (Fin n)}
   have h2 : newSwitch σ φ = φ := congrArg Prod.snd h
   have hreps : reps σ φ = ∅ := by
     by_contra hne
-    obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.2 hne
+    obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.1 hne
     have h1 : φ x = σ x := by
       rw [← h2]
       exact newSwitch_apply_left hσ hφ hx

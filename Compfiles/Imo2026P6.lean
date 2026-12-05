@@ -397,7 +397,7 @@ problem imo2026_p6 (a : ℕ → ℕ) (ha : IsValidSeq a) :
             rw [hMempty] at hq
             exact Finset.notMem_empty _ hq
           · have hMne : ((a j).primeFactors.erase p).Nonempty :=
-              Finset.nonempty_iff_ne_empty.mpr hMempty
+              Finset.ne_empty_iff_nonempty.mp hMempty
             have hMprod2 : 2 ≤ ∏ q ∈ (a j).primeFactors.erase p, q := by
               obtain ⟨q, hq⟩ := hMne
               have hrest : 0 < ∏ r ∈ ((a j).primeFactors.erase p).erase q, r :=

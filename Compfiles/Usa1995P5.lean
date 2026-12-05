@@ -38,7 +38,7 @@ lemma not_adj_and_adj_of_mem_edgeFinset (hG : G.CliqueFree 3) {P Q₁ Q₂ : Fin
     {e : Sym2 (Fin n)} (he : e ∈ G.edgeFinset) (h₁ : Q₁ ∈ e) (h₂ : Q₂ ∈ e) :
     False := by
   induction e using Sym2.ind with
-  | h a b =>
+  | mk a b =>
     rw [mem_edgeFinset, mem_edgeSet] at he
     rw [Sym2.mem_iff] at h₁ h₂
     have hAdj : G.Adj Q₁ Q₂ := by

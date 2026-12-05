@@ -1172,7 +1172,7 @@ lemma realize_signature_counts
   refine ⟨realizedFamily f, ?_, realized_objective_ncard⟩
   refine ⟨realizedFamily_finite f, ?_, ?_⟩
   · let x : RealizedPoint f := ⟨topSignature, ⟨0, htop⟩⟩
-    apply Set.nonempty_iff_ne_empty.mp
+    apply Set.ne_empty_iff_nonempty.mpr
     refine ⟨encodePoint f x, ?_⟩
     exact Set.mem_iInter.mpr fun i =>
       (mem_realizedFamily_iff (x := x)).mpr (by
@@ -1230,7 +1230,7 @@ lemma signatureCount_top_pos_of_good (S : Fin 100 → Set ℤ) (hS : Good S) :
   have htop : topSignature.Nonempty := by
     exact ⟨0, by simp [topSignature]⟩
   have hnonempty : (⋂ i, S i).Nonempty := by
-    exact Set.nonempty_iff_ne_empty.mpr hS.nonempty_inter
+    exact Set.ne_empty_iff_nonempty.mp hS.nonempty_inter
   rcases hnonempty with ⟨z, hz⟩
   have hzsig : signatureOf S z = topSignature := by
     ext i

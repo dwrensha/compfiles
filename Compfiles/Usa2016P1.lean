@@ -161,7 +161,7 @@ lemma not_hasChain_of_le_six {n : ℕ} (hn : n ≤ 6) : ¬ HasChain n := by
     rw [mem_image] at ht
     obtain ⟨i, -, rfl⟩ := ht
     rw [mem_erase]
-    exact ⟨nonempty_iff_ne_empty.mp (hne i), mem_univ _⟩
+    exact ⟨ne_empty_iff_nonempty.mpr (hne i), mem_univ _⟩
   have hcard_image : ((univ : Finset (Fin 100)).image X).card = 100 := by
     rw [card_image_of_injective _ hinj, card_univ, Fintype.card_fin]
   have hcard_erase : (univ.erase (∅ : Finset (Fin n))).card = 2 ^ n - 1 := by

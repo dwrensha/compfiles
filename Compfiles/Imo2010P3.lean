@@ -8,6 +8,7 @@ module
 
 public import Mathlib.Tactic
 
+public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import ProblemExtraction
 
 @[expose] public section

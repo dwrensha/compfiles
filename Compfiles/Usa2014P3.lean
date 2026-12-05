@@ -81,7 +81,7 @@ lemma collinear_iff_sum {a b c : ℝ} (hab : a ≠ b) (hbc : b ≠ c) (hca : c �
   refine h.not.symm.trans ?_
   let isom := WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)
   rw [← LinearMap.linearIndependent_iff isom.toLinearMap (by simp)]
-  simp only [LinearEquiv.coe_coe]
+  simp only [LinearEquiv.coe_toLinearMap]
   let M : Matrix (Fin 2) (Fin 2) ℝ := .of (isom ∘ X)
   rw [show isom ∘ X = M.row by rfl]
   rw [Matrix.linearIndependent_row_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
