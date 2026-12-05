@@ -116,6 +116,7 @@ public import Compfiles.Imo1986P6
 public import Compfiles.Imo1987P1
 public import Compfiles.Imo1987P3
 public import Compfiles.Imo1987P4
+public import Compfiles.Imo1987P5
 public import Compfiles.Imo1987P6
 public import Compfiles.Imo1988P2
 public import Compfiles.Imo1988P3
