@@ -44,9 +44,9 @@ lemma pt_injective : Function.Injective pt := by
   have h0 := congrArg (· 0) h
   simpa [pt] using h0
 
-lemma dist_sq (a b : ℕ) :
+lemma dist_pt_sq (a b : ℕ) :
     dist (pt a) (pt b) ^ 2 = ((a : ℝ) - b) ^ 2 + ((a : ℝ) ^ 2 - b ^ 2) ^ 2 := by
-  rw [EuclideanSpace.dist_eq, Real.sq_sqrt (by positivity), Fin.sum_univ_two]
+  rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two]
   simp [pt, Real.dist_eq, sq_abs]
 
 lemma one_add_sq_not_isSquare (s : ℕ) (hs : 0 < s) : ¬IsSquare (1 + s ^ 2) := by
@@ -58,7 +58,7 @@ lemma one_add_sq_not_isSquare (s : ℕ) (hs : 0 < s) : ¬IsSquare (1 + s ^ 2) :=
 lemma dist_irrational {a b : ℕ} (hab : a ≠ b) : Irrational (dist (pt a) (pt b)) := by
   have h : dist (pt a) (pt b) =
       ((|(a : ℤ) - b| : ℤ) : ℝ) * √((1 + (a + b) ^ 2 : ℕ) : ℝ) := by
-    rw [← Real.sqrt_sq dist_nonneg, dist_sq]
+    rw [← Real.sqrt_sq dist_nonneg, dist_pt_sq]
     push_cast
     rw [← Real.sqrt_sq (abs_nonneg ((a : ℝ) - b)), ← Real.sqrt_mul (sq_nonneg _), sq_abs]
     congr 1
@@ -101,9 +101,9 @@ lemma volume_pt {a b c : ℕ} (h : AffineIndependent ℝ ![pt a, pt b, pt c]) :
       ((x + y + z) / 2 - y) * ((x + y + z) / 2 - z) :=
     t.volume_sq_eq_mul_sub_mul_sub_mul_sub (i₁ := 0) (i₂ := 1) (i₃ := 2)
       (by decide) (by decide) (by decide)
-  have hx : x ^ 2 = _ := dist_sq a b
-  have hy : y ^ 2 = _ := dist_sq a c
-  have hz : z ^ 2 = _ := dist_sq b c
+  have hx : x ^ 2 = _ := dist_pt_sq a b
+  have hy : y ^ 2 = _ := dist_pt_sq a c
+  have hz : z ^ 2 = _ := dist_pt_sq b c
   refine (sq_eq_sq₀ t.volume_pos.le (by positivity)).mp ?_
   rw [div_pow, sq_abs, hH,
     show (x + y + z) / 2 * ((x + y + z) / 2 - x) * ((x + y + z) / 2 - y) *
