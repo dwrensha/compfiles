@@ -274,6 +274,7 @@ public import Compfiles.Imo2023P6
 public import Compfiles.Imo2024P1
 public import Compfiles.Imo2024P2
 public import Compfiles.Imo2024P3
+public import Compfiles.Imo2024P4
 public import Compfiles.Imo2024P5
 public import Compfiles.Imo2024P6
 public import Compfiles.Imo2025P1
