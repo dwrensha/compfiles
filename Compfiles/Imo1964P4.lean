@@ -34,77 +34,75 @@ namespace Imo1964P4
 
 snip begin
 
-/--
- Smaller version of the problem, with 6 (or more) people and 2 topics.
+/-
+We prove the general statement for `k` topics by induction on `k`:
+among more than `bound k` people there are three who all write to each
+other about the same topic, where `bound 0 = 1` and
+`bound (k + 1) = (k + 1) * bound k + 1`. In particular `bound 3 = 16`.
+
+For the inductive step, choose a person `p`. By the pigeonhole principle
+there is a topic `t` that `p` discusses with more than `bound k` other people.
+If two of those people discuss `t` with each other, they form a triple with `p`.
+Otherwise they only use the remaining `k` topics among themselves, and we are
+done by induction.
+
+Working with finsets of people and of topics, rather than with subtypes,
+means that the inductive hypothesis applies directly.
 -/
-theorem lemma1
-    (Person Topic : Type)
-    [Fintype Person] [DecidableEq Person]
-    [Fintype Topic] [DecidableEq Topic]
-    (card_person : 5 < Fintype.card Person)
-    (card_topic : Fintype.card Topic = 2)
+
+def bound : ℕ → ℕ
+  | 0 => 1
+  | k + 1 => (k + 1) * bound k + 1
+
+theorem generalized {Person Topic : Type} [DecidableEq Person] [DecidableEq Topic]
     (discusses : Person → Person → Topic)
-    (discussion_sym : ∀ p1 p2 : Person, discusses p1 p2 = discusses p2 p1) :
+    (discussion_sym : ∀ p1 p2 : Person, discusses p1 p2 = discusses p2 p1)
+    (k : ℕ) (C : Finset Topic) (hC : C.card = k) (S : Finset Person)
+    (hcol : ∀ p ∈ S, ∀ q ∈ S, p ≠ q → discusses p q ∈ C)
+    (hS : bound k < S.card) :
     ∃ t : Topic, ∃ s : Finset Person,
       2 < s.card ∧
         ∀ p1 ∈ s, ∀ p2 ∈ s, p1 ≠ p2 → discusses p1 p2 = t := by
-  -- Choose a person p2.
-  have p2 : Person := Nonempty.some (Fintype.card_pos_iff.mp (by lia))
-  let Person' := {p3 // p3 ≠ p2}
-  have hfcα : 4 < Fintype.card Person' := by
-    rw [Fintype.card_subtype_compl]
-    exact lt_tsub_of_add_lt_left card_person
-  have h1 : Fintype.card Topic * 2 < Fintype.card Person' := by lia
-
-  -- By the pigeonhole principle, there must be some topic t2 such that the
-  -- size of the set {p3 // p3 ≠ p2 ∧ discusses p2 p3 = t2} is at least 3.
-  have h2 := Fintype.exists_lt_card_fiber_of_mul_lt_card
-              (fun (p3: Person') ↦ discusses p2 p3.val) h1
-  obtain ⟨t2, ht2⟩ := h2
-  -- Call that set α.
-  let α := (Finset.filter (fun (x : Person') ↦ discusses p2 ↑x = t2) Finset.univ)
-
-  -- If any pair of people p4 p5 in α discusses topic t2, then we are done.
-  -- So the people in α must all discuss only the remaining one topic t3.
-  let Topic' := {t3 // t3 ≠ t2}
-  have h4 : Fintype.card Topic' = 1 := by
-    simp [Fintype.card_subtype_compl, card_topic, Topic']
-
-  -- let t3 be the other element of Topic
-  obtain ⟨t3, ht3⟩ := Fintype.card_eq_one_iff.mp h4
-
-  by_cases h6 : ∃ p3 p4 : α, p3 ≠ p4 ∧ discusses p3.val p4.val = t2
-  · obtain ⟨p3, p4, hp1, hp2⟩ := h6
-    use t2
-    -- the set we want is {p2,p3,p4}
-    let s1 : Finset Person := {p3.val.val}
-    let s2 : Finset Person := Finset.cons p4.val s1
-                               (by rw [Finset.mem_singleton]; intro hp
-                                   exact (hp1 (Subtype.val_injective
-                                          (Subtype.val_injective hp)).symm).elim)
-    let s3 : Finset Person := Finset.cons p2 s2 (by grind)
-
-    use s3
-    grind
-
-  · push Not at h6
-    use t3
-    let α' := Finset.map ⟨λ (x :Person') => x.val, Subtype.coe_injective⟩ α
-    use α'
-    constructor
-    · rw [Finset.card_map]; exact ht2
-    · intro p3' hp3' p4' hp4' hp3p4'
-      rw [Finset.mem_map] at hp3' hp4'
-      obtain ⟨⟨p3, p3_ne⟩, p3_mem_α, p3_eq⟩ := hp3'
-      obtain ⟨⟨p4, p4_ne⟩, p4_mem_α, p4_eq⟩ := hp4'
-      dsimp at p3_eq p4_eq
-      rw [← p3_eq, ← p4_eq]
-      have hne : p3 ≠ p4 := by rwa [p3_eq, p4_eq]
-      have h8 := h6 ⟨⟨p3, p3_ne⟩, p3_mem_α⟩ ⟨⟨p4, p4_ne⟩, p4_mem_α⟩
-                    (by simp[hne, Person'])
-      let t3': Topic' := ⟨discusses p3 p4, h8⟩
-      have h9 := ht3 t3'
-      rw [← h9]
+  induction k generalizing C S with
+  | zero =>
+    -- Two distinct people would need a topic, but there are none.
+    obtain ⟨p, hp, q, hq, hpq⟩ := Finset.one_lt_card.mp hS
+    have h := hcol p hp q hq hpq
+    rw [Finset.card_eq_zero.mp hC] at h
+    exact absurd h (Finset.notMem_empty _)
+  | succ k ih =>
+    obtain ⟨p, hp⟩ : ∃ p, p ∈ S := Finset.card_pos.mp (by lia)
+    have h1 : C.card * bound k < (S.erase p).card := by
+      rw [Finset.card_erase_of_mem hp, hC]
+      simp only [bound] at hS
+      lia
+    -- Some topic `t` is discussed by `p` with more than `bound k` people.
+    obtain ⟨t, ht, hα⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to
+      (f := discusses p)
+      (fun q hq ↦ hcol p hp q (Finset.mem_of_mem_erase hq) (Finset.ne_of_mem_erase hq).symm) h1
+    set α := {q ∈ S.erase p | discusses p q = t} with hαdef
+    have hmem : ∀ q ∈ α, q ∈ S ∧ p ≠ q ∧ discusses p q = t := by
+      intro q hq
+      simp only [hαdef, Finset.mem_filter, Finset.mem_erase] at hq
+      exact ⟨hq.1.2, hq.1.1.symm, hq.2⟩
+    by_cases h : ∃ q ∈ α, ∃ r ∈ α, q ≠ r ∧ discusses q r = t
+    · -- Then `p`, `q`, `r` all discuss `t`.
+      obtain ⟨q, hq, r, hr, hqr, hqrt⟩ := h
+      obtain ⟨-, hpq, hpqt⟩ := hmem q hq
+      obtain ⟨-, hpr, hprt⟩ := hmem r hr
+      refine ⟨t, {p, q, r}, ?_, ?_⟩
+      · rw [Finset.card_eq_three.mpr ⟨p, q, r, hpq, hpr, hqr, rfl⟩]
+        norm_num
+      · intro a ha b hb hab
+        simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+        rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
+          first | exact absurd rfl hab | assumption | rwa [discussion_sym]
+    · -- Otherwise the people in `α` do not use the topic `t` among themselves.
+      push Not at h
+      refine ih (C.erase t) (by rw [Finset.card_erase_of_mem ht, hC]; rfl) α
+        (fun q hq r hr hqr ↦ ?_) hα
+      exact Finset.mem_erase.mpr
+        ⟨h q hq r hr hqr, hcol q (hmem q hq).1 r (hmem r hr).1 hqr⟩
 
 snip end
 
@@ -119,105 +117,9 @@ problem imo1964_p4
     ∃ t : Topic, ∃ s : Finset Person,
       2 < s.card ∧
         ∀ p1 ∈ s, ∀ p2 ∈ s, p1 ≠ p2 → discusses p1 p2 = t := by
-  -- Choose a person p1.
-  have p1 : Person := Nonempty.some (Fintype.card_pos_iff.mp (by lia))
-  let Person' := {p2 // p2 ≠ p1}
-
-  -- By the pigeonhole principle, there must be some topic t1 such
-  -- that the size of the set {p2 // p2 ≠ p1 ∧ discusses p1 p2 = t1}
-  -- is at least 6.
-
-  have hfcα : Fintype.card Person' = 16 := by
-      simp [Fintype.card_subtype_compl, card_person, Person']
-  have h1 : Fintype.card Topic * 5 < Fintype.card Person' := by
-      rw [hfcα, card_topic]; norm_num
-
-  have h2 := Fintype.exists_lt_card_fiber_of_mul_lt_card
-              (fun (p2: Person') ↦ discusses p1 p2.val) h1
-  clear h1
-  obtain ⟨t1, ht1⟩ := h2
-  -- Call that set α.
-  let α := (Finset.filter (fun (x : Person') ↦ discusses p1 ↑x = t1) Finset.univ)
-  have cardα : 5 < Fintype.card α := by rw [Fintype.card_coe]; exact ht1;
-
-  -- If any pair of people p2 p3 in α discusses topic t1, then we are done.
-  by_cases h6 : ∃ p2 p3 : α, p2 ≠ p3 ∧ discusses p2.val p3.val = t1
-  · obtain ⟨p3, p4, hp1, hp2⟩ := h6
-    use t1
-    -- the set we want is {p1,p3,p4}
-    let s1 : Finset Person := {p3.val.val}
-
-    have hs1 : ¬ p4.val.val ∈ s1 := by
-      rw [Finset.mem_singleton]; intro hp
-      exact (hp1 (Subtype.val_injective (Subtype.val_injective hp)).symm).elim
-
-    let s2 : Finset Person := Finset.cons p4.val s1 hs1
-
-    have hs2 : ¬ p1 ∈ s2 := by
-      rw [Finset.mem_cons, Finset.mem_singleton]; intro hp
-      cases hp with
-      | inl hp => exact (p4.val.property.symm hp).elim
-      | inr hp => exact (p3.val.property.symm hp).elim
-
-    let s3 : Finset Person := Finset.cons p1 s2 hs2
-    use s3
-    constructor
-    · simp (config := {decide := true})
-        only [Finset.card_cons, Finset.card_singleton, s1, s2, s3]
-    · intro p1' hp1' p2' hp2' hp1p2
-      rw [Finset.mem_cons, Finset.mem_cons, Finset.mem_singleton] at hp1' hp2'
-      have hp4d : discusses p1 ↑↑p4 = t1 := by
-         have := p4.property
-         simp only [ne_eq, Finset.mem_filter, Finset.mem_univ, true_and, α] at this
-         exact this
-      have hp3d : discusses p1 ↑↑p3 = t1 := by
-         have := p3.property
-         simp only [ne_eq, Finset.mem_filter, Finset.mem_univ, true_and, α] at this
-         exact this
-      aesop
-
-  · -- So the people in α must all discuss only the remaining two topics.
-    push Not at h6
-    let Topic' := {t2 // t2 ≠ t1}
-    have h3 : Fintype Topic' := Fintype.ofFinite Topic'
-    have h4 : Fintype.card Topic' = 2 := by
-      simp [Fintype.card_subtype_compl, card_topic, Topic']
-    have t0 : Topic' := Nonempty.some (Fintype.card_pos_iff.mp (by positivity))
-
-    let discusses' : α → α → Topic' :=
-      fun (p2 p3 : α) ↦
-        if heq : p2 = p3 then t0
-        else
-        ⟨discusses p2.val p3.val, h6 ⟨p2, p2.property⟩ ⟨p3, p3.property⟩ heq⟩
-    have discusses_sym' :
-        ∀ (p1 p2 : { x // x ∈ α }), discusses' p1 p2 = discusses' p2 p1 := by
-      intro p3 p4
-      simp only [discusses']
-      split_ifs with hf1 hf2 hf3
-      · rfl
-      · exact (hf2 hf1.symm).elim
-      · exact (hf1 hf3.symm).elim
-      · simp[discussion_sym]
-    have h5 := lemma1 α Topic' cardα h4 discusses' discusses_sym'
-    obtain ⟨t2, s, hs1, hs2⟩ := h5
-    use t2
-    let s' := Finset.map ⟨λ (x : α) => x.val.val,
-                          fun x y hxy ↦ Subtype.coe_injective (Subtype.coe_injective hxy)⟩ s
-    use s'
-    constructor
-    · rwa [Finset.card_map]
-    · intro p3 hp3 p4 hp4 hp34
-      rw [Finset.mem_map] at hp3 hp4
-      obtain ⟨⟨⟨p3', p3_mem_person'⟩, p3_mem_α⟩, p3_mem_s, hp3eq⟩ := hp3
-      obtain ⟨⟨⟨p4', p4_mem_person'⟩, p4_mem_α⟩, p4_mem_s, hp4eq⟩ := hp4
-      simp only [DFunLike.coe] at hp3eq hp4eq
-      rw [← hp3eq, ← hp4eq]
-      have hne : p3' ≠ p4' := by rwa[hp3eq, hp4eq]
-      have h6 := hs2 ⟨⟨p3', p3_mem_person'⟩, p3_mem_α⟩ p3_mem_s
-                     ⟨⟨p4', p4_mem_person'⟩, p4_mem_α⟩ p4_mem_s
-                     (by simp [hne, Person'])
-      simp [hne, Person', discusses'] at h6
-      exact (congrArg Subtype.val h6)
-
+  refine generalized discusses discussion_sym 3 Finset.univ card_topic Finset.univ
+    (fun _ _ _ _ _ ↦ Finset.mem_univ _) ?_
+  rw [Finset.card_univ, card_person]
+  decide
 
 end Imo1964P4
