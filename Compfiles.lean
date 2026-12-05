@@ -241,6 +241,7 @@ public import Compfiles.Imo2016P5
 public import Compfiles.Imo2017P1
 public import Compfiles.Imo2017P2
 public import Compfiles.Imo2017P3
+public import Compfiles.Imo2017P4
 public import Compfiles.Imo2017P5
 public import Compfiles.Imo2017P6
 public import Compfiles.Imo2018P2
