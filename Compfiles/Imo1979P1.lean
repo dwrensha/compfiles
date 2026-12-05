@@ -6,6 +6,7 @@ Authors: David Renshaw
 
 module
 
+public import Mathlib.NumberTheory.Padics.PadicNorm
 public import Mathlib.Tactic
 
 public import ProblemExtraction
@@ -28,182 +29,92 @@ namespace Imo1979P1
 
 snip begin
 
-lemma lemma3 : ∑ i ∈ Finset.range 1319, (-(1:ℚ))^i / (i + 1) =
-      ∑ i ∈ Finset.range 1319, (1:ℚ) / (i + 1) -
-         2 * ∑ i ∈ Finset.range 659, (1:ℚ) / (2 * (i + 1)) := by
-  have h2 := Finset.sum_filter_add_sum_filter_not
-           (Finset.range 1319) (Even ·) (λ i ↦ (1:ℚ) / (i + 1))
-  rw [← h2]
-  let g : ℕ ↪ ℕ :=
-    ⟨fun x ↦ 2 * x + 1, by intro a b hab; lia⟩
+/-
+The alternating sum equals `1/660 + 1/661 + ... + 1/1319`. Pairing each term `1/k`
+with `1/(1979 - k)` shows that twice the sum is `1979 * T`, where `T` is a sum of
+fractions `1 / (k * (1979 - k))` whose denominators are not divisible by `1979`.
 
-  have h4 : (Finset.range 659).map g =
-        (Finset.range 1319).filter (fun x ↦ ¬Even x) := by
-    ext a
-    rw [Finset.mem_map, Finset.mem_filter, Finset.mem_range]
-    constructor
-    · intro ha
-      obtain ⟨b, hb1, hb2⟩ := ha
-      rw [Finset.mem_range] at hb1
-      replace hb2 : 2 * b + 1 = a := hb2
-      rw [← hb2]
-      constructor
-      · lia
-      · exact Nat.not_even_iff_odd.mpr ⟨b, rfl⟩
-    · rintro ⟨ha1, ha2⟩
-      have h5 : Odd a := Nat.not_even_iff_odd.mp ha2
-      obtain ⟨r, hr⟩ := h5
-      use r
-      constructor
-      · rw [Finset.mem_range]; lia
-      · exact hr.symm
-  have h5 : ∑ i ∈ Finset.range 659, 1 / (2 * ((i:ℚ) + 1))
-       = ∑ i ∈ Finset.range 659, (1 / (((g i):ℚ) + 1)) := by
-    apply Finset.sum_congr rfl
-    intro x _
-    show (1:ℚ) / (2 * ((x:ℚ) + 1)) = 1 / (((2 * x + 1 : ℕ):ℚ) + 1)
+Rather than clearing denominators, we finish with the `1979`-adic norm: every
+term of `T` has norm `1`, so `T` has norm at most `1`, so `p = 1979 * T * q / 2`
+has norm less than `1`, which says exactly that `1979 ∣ p`.
+-/
+
+open Finset
+
+lemma alternating_sum (n : ℕ) :
+    ∑ i ∈ range (2 * n + 1), (-1 : ℚ) ^ i / (i + 1) =
+      ∑ i ∈ Ico n (2 * n + 1), (1 : ℚ) / (i + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have e : 2 * (n + 1) + 1 = 2 * n + 1 + 1 + 1 := by ring
+    rw [e, sum_range_succ, sum_range_succ, ih,
+      sum_eq_sum_Ico_succ_bot (by lia : n < 2 * n + 1),
+      sum_Ico_succ_top (by lia : n + 1 ≤ 2 * n + 1 + 1),
+      sum_Ico_succ_top (by lia : n + 1 ≤ 2 * n + 1)]
+    have e1 : (-1 : ℚ) ^ (2 * n + 1) = -1 := by simp [pow_succ, pow_mul]
+    have e2 : (-1 : ℚ) ^ (2 * n + 1 + 1) = 1 := by simp [pow_succ, pow_mul]
+    rw [e1, e2]
     push_cast
-    ring_nf
-  have h6 := Finset.sum_map (Finset.range 659) g (fun j ↦ 1 / ((j:ℚ) + 1))
-
-  have h3 :
-    ∑ x ∈ Finset.filter (fun x ↦ ¬Even x) (Finset.range 1319),
-     1 / ((x:ℚ) + 1) =
-      ∑ i ∈ Finset.range 659, 1 / (2 * ((i:ℚ) + 1)) := by
-    rw [h5]
-    rw [← h6, h4]
-  rw [h3, two_mul, add_sub_add_right_eq_sub]
-  rw [← h3, ← h4, h6, ← h5, ← h3]
-  have h7 :
-   ∑ i ∈ Finset.filter (fun x ↦ Even x) (Finset.range 1319), 1 / ((i:ℚ) + 1) =
-    ∑ i ∈ Finset.filter (fun x ↦ Even x) (Finset.range 1319),
-      (-1 : ℚ)^i / ((i:ℚ) + 1) := by
-    apply Finset.sum_congr rfl
-    intro x hx
-    rw [Finset.mem_filter] at hx
-    have h9: (-1 : ℚ)^x = 1 := Even.neg_one_pow hx.2
-    rw [h9]
-  rw [h7]; clear h7
-  rw [Rat.sub_eq_add_neg, ← Finset.sum_neg_distrib]
-  have h10 : ∑ x ∈ Finset.filter (fun x ↦ ¬Even x) (Finset.range 1319),
-               -(1 / ((x:ℚ) + 1)) =
-              ∑ x ∈ Finset.filter (fun x ↦ ¬Even x) (Finset.range 1319),
-               (-1 : ℚ)^x / ((x:ℚ) + 1) := by
-    apply Finset.sum_congr rfl
-    intro x hx
-    rw [Finset.mem_filter] at hx
-    have h9: (-1 : ℚ)^x = -1 := Odd.neg_one_pow (Nat.not_even_iff_odd.mp hx.2)
-    rw [h9]
     field_simp
-  rw [h10, Finset.sum_filter_add_sum_filter_not]
-
-lemma lemma4 (n m : ℕ) (f : ℕ → ℚ) :
-    ∑ i ∈ Finset.Ico n (n + 2 * m), f i =
-    ∑ i ∈ Finset.range m, (f (n + i) + f (n + (2 * m - 1 - i))) := by
-  rw [Finset.sum_Ico_eq_sum_range, add_tsub_cancel_left]
-  rw [two_mul, Finset.sum_range_add, Finset.sum_add_distrib]
-  congr 1
-  rw [← Finset.sum_range_reflect (fun x ↦ f (n + (m + x)))]
-  refine Finset.sum_congr rfl fun x hx => ?_
-  rw [Finset.mem_range] at hx
-  congr 1; lia
-
-lemma lemma9' (i : ℕ) (hi : i ∈ Finset.range 330) :
-     (((∏ j ∈ Finset.range 330,
-         (660 + j) * (1319 - j)):ℕ):ℚ) / ((660 + (i:ℚ)) * (1319 - (i:ℚ)))
-       = ∏ j ∈ (Finset.range 330).erase i, (660 + j) * (1319 - j) := by
-  rw [← Finset.prod_erase_mul _ _ hi]
-  rw [Finset.mem_range] at hi
-  have : i ≤ 1319 := by lia
-  push_cast [this]
-  rw [Rat.mul_div_cancel]
-  have : (i: ℚ) < 330 := by norm_cast
-  nlinarith
-
-lemma lemma9 :
-    (∑ i ∈ Finset.range 330, 1 / ((660 + (i:ℚ)) * (1319 - (i:ℚ)))) *
-      (((∏ j ∈ Finset.range 330, (660 + j) * (1319 - j)):ℕ):ℚ) =
-    (∑ i ∈ Finset.range 330, ∏ j ∈ (Finset.range 330).erase i,
-         (660 + j) * (1319 - j)) := by
-  simp_rw [Finset.sum_mul, div_mul_eq_mul_div, one_mul]
-  rw [Finset.sum_congr rfl lemma9']
-  push_cast
-  rfl
-
-lemma h4 (i : ℕ) (hi : i ∈ Finset.range 330) :
-    1 / ((((659 + i):ℕ):ℚ) + 1) + 1 / ((((659 + (2 * 330 - 1 - i)):ℕ):ℚ) + 1) =
-    1979 / ((660 + (i:ℚ)) * (1319 - (i:ℚ))) := by
-  rw [Finset.mem_range] at hi
-  have h5 : (((659 + i) : ℕ) : ℚ) + 1 = 660 + (i : ℚ) := by zify; ring
-  have h6 : (((659 + (2 * 330 - 1 - i)):ℕ):ℚ) + 1 = 1319 - (i:ℚ) := by
-    rw [show 2 * 330 - 1 - i = 659 - i by lia]
-    rw [show 659 + (659 - i) = 1318 - i by lia]
-    have h10 : (((1318 - i):ℕ):ℚ) = 1318 - ↑i := by
-      have : i ≤ 1318 := by lia
-      rw [Nat.cast_sub this]
-      rfl
-    rw [h10]
     ring
-  rw [h5, h6]; clear h5 h6
-  have : (1319 : ℚ) - i ≠ 0 := by
-    have h8 : 1319 ≠ i := by lia
-    intro H
-    have h9 : 1319 = (i : ℚ) := by linarith
-    norm_cast at h9
-  field_simp; norm_num
-
-lemma prime_1979 : Nat.Prime 1979 := by norm_num1
 
 snip end
 
-problem imo1979_p1 (p q : ℤ) (hp : 0 < p) (hq : 0 < q)
+problem imo1979_p1 (p q : ℤ) (_hp : 0 < p) (hq : 0 < q)
     (h : (p : ℚ) / q = ∑ i ∈ Finset.range 1319, (-1 : ℚ)^i / (i + 1)) :
     1979 ∣ p := by
-  -- we follow the solution from
-  -- https://artofproblemsolving.com/wiki/index.php/1979_IMO_Problems/Problem_1
-  replace h := calc p / (q : ℚ)
-    _ = ∑ i ∈ Finset.range 1319, (-1 : ℚ)^i / (i + 1) := h
-    _ = ∑ i ∈ Finset.range 1319, (1:ℚ) / (i + 1) -
-         2 * ∑ i ∈ Finset.range 659, (1:ℚ) / (2 * (i + 1)) := lemma3
-    _ = _ - ∑ i ∈ Finset.range 659, 1 / ((i:ℚ) + 1) := by
-      simp_rw [← one_div_mul_one_div]
-      rw [← Finset.mul_sum, ← Rat.mul_assoc, mul_one_div_cancel (by decide), one_mul]
-    _ = ∑ i ∈ Finset.range 659, (1:ℚ) / (i + 1) + ∑ i ∈ Finset.Ico (659 : ℕ) 1319, (1:ℚ) / (i + 1) - _ := by
-      rw [Finset.sum_range_add_sum_Ico]
-      decide
-    _ = _ + ∑ i ∈ Finset.range 330, (1 / (↑(659 + i) + 1) + 1 / (↑(659 + (2 * 330 - 1 - i)) + 1)) - _ := by
-      rw [lemma4 659 330]
-    _ = _ + ∑ i ∈ Finset.range 330, 1979 / ((660 + (i:ℚ)) * (1319 - (i:ℚ))) - _ := by
-      rw [Finset.sum_congr rfl h4]
-    _ = 1979 * ∑ i ∈ Finset.range 330, 1 / ((660 + ↑i) * (1319 - ↑i) : ℚ) := by
-      rw [Finset.mul_sum, add_sub_cancel_left]
-      simp_rw [mul_one_div]
-  let s : ℕ := ∏ i ∈ Finset.range 330, (660 + i) * (1319 - i)
-  let sq := (s : ℚ)
-  have hsqp : ¬ 1979 ∣ s := by
-    refine Prime.not_dvd_finsetProd (Nat.prime_iff.mp prime_1979) fun i hi ↦ ?_
-    rw [Finset.mem_range] at hi
-    intro H
-    have := (Nat.Prime.dvd_mul prime_1979).mp H
-    lia
-  obtain ⟨p', rfl⟩ := Int.eq_ofNat_of_zero_le (le_of_lt hp)
-  obtain ⟨q', rfl⟩ := Int.eq_ofNat_of_zero_le (le_of_lt hq)
-  simp only [Int.cast_natCast] at h
-  have hqq0 : (q':ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp (Int.natCast_pos.mp hq))
-  rw [div_eq_iff hqq0] at h
-  apply_fun (· * sq) at h
-  have h41 {w x y z : ℚ} : (y * x) * w * z = y * w * (x * z) := by ring
-  rw [h41] at h; clear h41
-  rw [lemma9] at h
-  rw [← Nat.cast_mul, show (1979:ℚ) = ((1979:ℕ):ℚ) by rfl,
-      ← Nat.cast_mul, ← Nat.cast_mul] at h
-  replace h := Nat.cast_inj.mp h
-  rw [Nat.mul_assoc] at h
-  suffices H : 1979 ∣ p' from Int.ofNat_dvd.mpr H
-  have h20 : 1979 ∣ p' * s := Dvd.intro _ h.symm
-  have : Nat.Coprime 1979 s := (Nat.Prime.coprime_iff_not_dvd prime_1979).mpr hsqp
-  exact (Nat.Coprime.dvd_mul_right this).mp h20
-
+  have : Fact (Nat.Prime 1979) := ⟨by norm_num⟩
+  have hq0 : (q : ℚ) ≠ 0 := mod_cast hq.ne'
+  -- The sum is 1/660 + ... + 1/1319.
+  replace h : (p : ℚ) / q = ∑ i ∈ Ico (659 : ℕ) 1319, (1 : ℚ) / ((i : ℚ) + 1) :=
+    h.trans (alternating_sum 659)
+  -- The same sum, written in the opposite order.
+  have hr : ∑ i ∈ Ico (659 : ℕ) 1319, (1 : ℚ) / ((i : ℚ) + 1) =
+      ∑ i ∈ Ico (659 : ℕ) 1319, (1 : ℚ) / (1978 - (i : ℚ)) := by
+    rw [← sum_Ico_reflect (fun i : ℕ ↦ (1 : ℚ) / ((i : ℚ) + 1)) 659
+      (by norm_num : 1319 ≤ 1977 + 1)]
+    refine sum_congr rfl fun i hi ↦ ?_
+    rw [mem_Ico] at hi
+    rw [Nat.cast_sub (by lia)]
+    norm_num
+    ring
+  -- Add the two copies of the sum.
+  set T : ℚ := ∑ i ∈ Ico (659 : ℕ) 1319, (1 : ℚ) / (((i + 1) * (1978 - i) : ℕ) : ℚ) with hT
+  have h2 : 2 * ((p : ℚ) / q) = 1979 * T := by
+    rw [two_mul, h]
+    nth_rw 2 [hr]
+    rw [← sum_add_distrib, hT, mul_sum]
+    refine sum_congr rfl fun i hi ↦ ?_
+    rw [mem_Ico] at hi
+    have h3 : (1978 : ℚ) - i ≠ 0 := by
+      have : (i : ℚ) < 1319 := mod_cast hi.2
+      linarith
+    rw [Nat.cast_mul, Nat.cast_sub (by lia)]
+    push_cast
+    field_simp
+    ring
+  -- `T` is a `1979`-adic integer.
+  have hT1 : padicNorm 1979 T ≤ 1 := by
+    refine padicNorm.sum_le' (fun i hi ↦ ?_) zero_le_one
+    rw [mem_Ico] at hi
+    rw [padicNorm.div, padicNorm.one, (padicNorm.nat_eq_one_iff _).mpr]
+    · norm_num
+    · rw [Nat.Prime.dvd_mul (by norm_num)]
+      rintro (h3 | h3) <;> have := Nat.le_of_dvd (by lia) h3 <;> lia
+  have hp' : (p : ℚ) = (1979 : ℕ) * T * q / (2 : ℕ) := by
+    push_cast
+    field_simp at h2 ⊢
+    linarith
+  have h4 : padicNorm 1979 p < 1 := by
+    rw [hp', padicNorm.div, padicNorm.mul, padicNorm.mul, padicNorm.padicNorm_p_of_prime,
+      (padicNorm.nat_eq_one_iff 2).mpr (by norm_num), div_one]
+    have h5 := padicNorm.of_int (p := 1979) q
+    have h6 := padicNorm.nonneg (p := 1979) T
+    have h7 := padicNorm.nonneg (p := 1979) (q : ℚ)
+    calc ((1979 : ℕ) : ℚ)⁻¹ * padicNorm 1979 T * padicNorm 1979 q
+        ≤ ((1979 : ℕ) : ℚ)⁻¹ * 1 * 1 := by gcongr
+      _ < 1 := by norm_num
+  exact mod_cast (padicNorm.int_lt_one_iff p).mp h4
 
 end Imo1979P1
