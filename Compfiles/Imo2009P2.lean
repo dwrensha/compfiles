@@ -37,18 +37,6 @@ abbrev Pt := EuclideanSpace ℝ (Fin 2)
 
 snip begin
 
-/-- Squared distance in the Euclidean plane, coordinatewise. -/
-lemma dist_sq (x y : Pt) :
-    dist x y ^ 2 = (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 := by
-  rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two]
-  congr 1 <;> rw [Real.dist_eq, sq_abs]
-
-/-- Inner product in the Euclidean plane, coordinatewise. -/
-lemma inner_plane (x y : Pt) :
-    ⟪x, y⟫ = x 0 * y 0 + x 1 * y 1 := by
-  rw [PiLp.inner_apply, Fin.sum_univ_two]
-  simp only [Real.inner_apply]
-
 /-- The problem with the hypotheses unpacked: `O` is equidistant from `A`, `B`, `C`,
 and some circle through `K`, `L`, `M` has its radius at `M` perpendicular to `PQ`.
 The conclusion is a polynomial identity in coordinates. -/
@@ -88,16 +76,18 @@ lemma aux
   have d3 : dist s.center L ^ 2 = dist s.center M ^ 2 := by
     rw [dist_comm s.center L, dL, dist_comm s.center M, dM]
   -- Expand everything into coordinates.
-  simp only [dist_sq] at h1 h2
-  simp only [dist_sq, hK, hL, hM, midpoint_eq_smul_add, PiLp.add_apply,
+  simp only [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs] at h1 h2
+  simp only [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs, hK, hL, hM,
+    midpoint_eq_smul_add, PiLp.add_apply,
     PiLp.smul_apply, smul_eq_mul, invOf_eq_inv] at d2 d3
-  rw [inner_plane] at hT
+  rw [PiLp.inner_apply, Fin.sum_univ_two] at hT
   simp only [hM, midpoint_eq_smul_add, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply,
-    smul_eq_mul, invOf_eq_inv] at hT
+    smul_eq_mul, invOf_eq_inv, Real.inner_apply] at hT
   -- The key identity, a polynomial consequence of the five relations.
   have key : lam * (1 - mu) * (dist O ((1 - lam) • C + lam • A) ^ 2)
       = lam * (1 - mu) * (dist O ((1 - mu) • A + mu • B) ^ 2) := by
-    simp only [dist_sq, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+    simp only [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs, PiLp.add_apply,
+      PiLp.smul_apply, smul_eq_mul]
     linear_combination
       lam * (1 - mu) * (lam + mu - 1) * h1 - lam * (1 - lam) * (1 - mu) * h2
         - 4 * lam * (1 - mu) * hT + 4 * lam * mu * d2 - 4 * (1 - lam) * (1 - mu) * d3
