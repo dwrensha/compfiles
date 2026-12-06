@@ -170,9 +170,11 @@ public import Compfiles.Imo1998P2
 public import Compfiles.Imo1998P3
 public import Compfiles.Imo1998P4
 public import Compfiles.Imo1998P6
+public import Compfiles.Imo1999P1
 public import Compfiles.Imo1999P2
 public import Compfiles.Imo1999P3
 public import Compfiles.Imo1999P4
+public import Compfiles.Imo1999P5
 public import Compfiles.Imo1999P6
 public import Compfiles.Imo2000P2
 public import Compfiles.Imo2000P3
