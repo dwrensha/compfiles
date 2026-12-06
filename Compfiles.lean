@@ -229,7 +229,10 @@ public import Compfiles.Imo2012P5
 public import Compfiles.Imo2012P6
 public import Compfiles.Imo2013P1
 public import Compfiles.Imo2013P2
+public import Compfiles.Imo2013P3
+public import Compfiles.Imo2013P4
 public import Compfiles.Imo2013P5
+public import Compfiles.Imo2013P6
 public import Compfiles.Imo2014P1
 public import Compfiles.Imo2014P2
 public import Compfiles.Imo2014P4
