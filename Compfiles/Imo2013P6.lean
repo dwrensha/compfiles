@@ -135,20 +135,30 @@ lemma θ_zero (ha : 0 < a) (hab : Nat.Coprime a b) : θ a b 0 = 0 :=
 lemma θ_left (ha : 0 < a) (hb : 0 < b) (hab : Nat.Coprime a b) : θ a b a = 1 :=
   θ_unique ha hab (by lia) (by rw [one_mul])
 
-lemma θ_right (ha : 0 < a) (hab : Nat.Coprime a b) : θ a b b = a + b - 1 := by
-  refine θ_unique ha hab (by lia) (Nat.ModEq.add_right_cancel' a ?_)
-  have e : (a + b - 1) * a + a = (a + b) * a := by
-    obtain ⟨c, hc⟩ : ∃ c, a + b = c + 1 := ⟨a + b - 1, by lia⟩
-    rw [hc]; simp; ring
-  rw [e, add_comm b a]
-  exact (Nat.modEq_zero_iff_dvd.2 (dvd_mul_right _ _)).trans
-    (Nat.modEq_zero_iff_dvd.2 dvd_rfl).symm
-
 lemma θ_inj (ha : 0 < a) (hab : Nat.Coprime a b) {j k : ℕ} (hj : j < a + b) (hk : k < a + b)
     (h : θ a b j = θ a b k) : j = k := by
   have h1 := θ_spec ha hab j
   rw [h] at h1
   exact (h1.symm.trans (θ_spec ha hab k)).eq_of_lt_of_lt hj hk
+
+/-- Reversing the circle swaps the parameters `a` and `b`. -/
+lemma θ_swap (ha : 0 < a) (hb : 0 < b) (hab : Nat.Coprime a b) {k : ℕ} (hk0 : 0 < k)
+    (hk : k < a + b) : θ b a k = a + b - θ a b k := by
+  have hr0 : 0 < θ a b k := by
+    by_contra h
+    have := θ_inj ha hab hk (by lia) ((by lia : θ a b k = 0).trans (θ_zero ha hab).symm)
+    lia
+  have hr := θ_lt (b := b) ha k
+  refine θ_unique hb hab.symm (by lia) ?_
+  rw [add_comm b a]
+  have h1 : (a + b - θ a b k) * b + θ a b k * (a + b) = (a + b) * b + θ a b k * a := by
+    zify [hr.le]; ring
+  refine Nat.ModEq.add_right_cancel' (θ a b k * (a + b)) ?_
+  rw [h1, Nat.ModEq, Nat.mul_add_mod, Nat.add_mul_mod_self_right]
+  exact θ_spec ha hab k
+
+lemma θ_right (ha : 0 < a) (hb : 0 < b) (hab : Nat.Coprime a b) : θ a b b = a + b - 1 := by
+  rw [θ_swap hb ha hab.symm hb (by lia), add_comm b a, θ_left hb ha hab.symm]
 
 lemma θ_add (ha : 0 < a) (hab : Nat.Coprime a b) {x w y z : ℕ}
     (h : x + w ≡ y + z [MOD a + b]) :
@@ -189,25 +199,8 @@ lemma beau_θ {a b : ℕ} (ha : 0 < a) (hab : Nat.Coprime a b) (n : ℕ) : Beau 
   exact ⟨btw_reflect (θ_lt ha _) (θ_lt ha _) (θ_lt ha _) h,
     btw_reflect (θ_lt ha _) (θ_lt ha _) (θ_lt ha _) (by rw [add_comm (θ a b z)]; exact h)⟩
 
-/-- The change of position when passing from parameters `(a, b)` to `(a + b, b)`. -/
-def fL (a b r : ℕ) : ℕ := 2 * r - r * a / (a + b)
-
 /-- The change of position when passing from parameters `(a, b)` to `(a, a + b)`. -/
 def fR (a b r : ℕ) : ℕ := r + r * a / (a + b)
-
-lemma div_le_add {a b r r' : ℕ} (ha : 0 < a) (h : r < r') :
-    r' * a / (a + b) ≤ r * a / (a + b) + (r' - r) := by
-  obtain ⟨d, rfl⟩ : ∃ d, r' = r + d := ⟨r' - r, by lia⟩
-  rw [Nat.add_sub_cancel_left, ← Nat.add_mul_div_right _ _ (by lia : 0 < a + b), add_mul]
-  exact Nat.div_le_div_right (Nat.add_le_add_left (Nat.mul_le_mul_left _ (by lia)) _)
-
-lemma fL_strictMono {a b : ℕ} (ha : 0 < a) : StrictMono (fL a b) := by
-  intro r r' h
-  have h1 := div_le_add (b := b) ha h
-  have h2 : r * a / (a + b) ≤ r :=
-    Nat.div_le_of_le_mul (by rw [mul_comm]; exact Nat.mul_le_mul_right r (Nat.le_add_right a b))
-  unfold fL
-  lia
 
 lemma fR_strictMono {a b : ℕ} : StrictMono (fR a b) := by
   intro r r' h
@@ -220,40 +213,13 @@ section step
 
 variable {a b : ℕ}
 
-lemma θ_div (ha : 0 < a) (hab : Nat.Coprime a b) {k : ℕ} (hk : k < a + b) :
-    θ a b k * a = (a + b) * (θ a b k * a / (a + b)) + k := by
-  have h := θ_spec ha hab k
-  rw [Nat.ModEq, Nat.mod_eq_of_lt hk] at h
-  have h2 := Nat.div_add_mod (θ a b k * a) (a + b)
-  rw [h] at h2
-  exact h2.symm
-
-lemma θ_step_left (ha : 0 < a) (hb : 0 < b) (hab : Nat.Coprime a b) {k : ℕ} (hk : k < a + b) :
-    θ (a + b) b k = fL a b (θ a b k) := by
-  have hr := θ_lt (b := b) ha k
-  have hd := θ_div ha hab hk
-  set r := θ a b k
-  set W := r * a / (a + b)
-  have hW : W ≤ r :=
-    Nat.div_le_of_le_mul (by rw [mul_comm]; exact Nat.mul_le_mul_right r (Nat.le_add_right a b))
-  obtain ⟨d, hdr⟩ : ∃ d, r = W + d := ⟨r - W, by lia⟩
-  have hs : fL a b r = r + d := by unfold fL; lia
-  have hNd : (a + b) * d = k + r * b := by
-    have : (a + b) * d + (a + b) * W = (k + r * b) + (a + b) * W := by
-      rw [← mul_add, add_comm d W, ← hdr]; linear_combination hd
-    exact Nat.add_right_cancel this
-  have hdb : d < b + 1 := by
-    have h1 : r * b < (a + b) * b := Nat.mul_lt_mul_of_pos_right hr hb
-    exact Nat.lt_of_mul_lt_mul_left (a := a + b) (by lia)
-  refine (θ_unique (by lia) (by simpa using hab) (s := r + d) (by lia) ?_).trans hs.symm
-  have e : (r + d) * (a + b) = k + r * (a + b + b) := by
-    linear_combination hNd
-  rw [Nat.ModEq, e, Nat.add_mul_mod_self_right]
-
 lemma θ_step_right (ha : 0 < a) (hab : Nat.Coprime a b) {k : ℕ} (hk : k < a + b) :
     θ a (a + b) k = fR a b (θ a b k) := by
   have hr := θ_lt (b := b) ha k
-  have hd := θ_div ha hab hk
+  have hd : θ a b k * a = (a + b) * (θ a b k * a / (a + b)) + k := by
+    have h := θ_spec ha hab k
+    rw [Nat.ModEq, Nat.mod_eq_of_lt hk] at h
+    exact (h ▸ Nat.div_add_mod (θ a b k * a) (a + b)).symm
   set r := θ a b k
   set W := r * a / (a + b)
   have hW : W < a := Nat.div_lt_of_lt_mul (Nat.mul_lt_mul_of_pos_right hr ha)
@@ -264,21 +230,58 @@ lemma θ_step_right (ha : 0 < a) (hab : Nat.Coprime a b) {k : ℕ} (hk : k < a +
     linear_combination hd
   rw [Nat.ModEq, e, Nat.add_mul_mod_self_right]
 
-lemma ordEq_left (ha : 0 < a) (hb : 0 < b) (hab : Nat.Coprime a b) {n : ℕ} (hn : n < a + b) :
-    OrdEq n (θ a b) (θ (a + b) b) := by
-  intro i j hi hj
-  rw [θ_step_left ha hb hab (by lia), θ_step_left ha hb hab (by lia),
-    (fL_strictMono ha).lt_iff_lt]
-
 lemma ordEq_right (ha : 0 < a) (hab : Nat.Coprime a b) {n : ℕ} (hn : n < a + b) :
     OrdEq n (θ a b) (θ a (a + b)) := by
   intro i j hi hj
   rw [θ_step_right ha hab (by lia), θ_step_right ha hab (by lia), fR_strictMono.lt_iff_lt]
 
+lemma ordEq_left (ha : 0 < a) (hb : 0 < b) (hab : Nat.Coprime a b) {n : ℕ} (hn : n < a + b) :
+    OrdEq n (θ a b) (θ (a + b) b) := by
+  have hab' : Nat.Coprime (a + b) b := by simpa using hab
+  have hR := ordEq_right hb hab.symm (by lia : n < b + a)
+  intro i j hi hj
+  rcases Nat.eq_zero_or_pos i with rfl | hi0 <;> rcases Nat.eq_zero_or_pos j with rfl | hj0
+  · simp
+  · rw [θ_zero ha hab, θ_zero (by lia) hab']
+    have h1 : θ a b j ≠ 0 := fun h ↦ by
+      have := θ_inj ha hab (by lia) (by lia) (h.trans (θ_zero ha hab).symm); lia
+    have h2 : θ (a + b) b j ≠ 0 := fun h ↦ by
+      have := θ_inj (by lia) hab' (by lia) (by lia) (h.trans (θ_zero (by lia) hab').symm); lia
+    lia
+  · rw [θ_zero ha hab, θ_zero (by lia) hab']; simp
+  · have h1 := θ_swap ha hb hab hi0 (by lia)
+    have h2 := θ_swap ha hb hab hj0 (by lia)
+    have h3 := θ_swap (by lia) hb hab' hi0 (by lia)
+    have h4 := θ_swap (by lia) hb hab' hj0 (by lia)
+    have h5 := hR j i hj hi
+    rw [add_comm b a] at h5
+    have h6 := θ_lt (b := b) ha i
+    have h7 := θ_lt (b := b) ha j
+    have h8 := θ_lt (b := b) (by lia : 0 < a + b) i
+    have h9 := θ_lt (b := b) (by lia : 0 < a + b) j
+    lia
+
 end step
 
 lemma OrdEq.trans {n : ℕ} {g h k : ℕ → ℕ} (h1 : OrdEq n g h) (h2 : OrdEq n h k) : OrdEq n g k :=
   fun i j hi hj ↦ (h1 i j hi hj).trans (h2 i j hi hj)
+
+lemma ordEq_succ {n : ℕ} {g h : ℕ → ℕ} (hord : OrdEq n g h)
+    (hgn : ∀ i ≤ n, g (n + 1) ≠ g i) (hhn : ∀ i ≤ n, h (n + 1) ≠ h i)
+    (hlast : ∀ i ≤ n, g i < g (n + 1) ↔ h i < h (n + 1)) : OrdEq (n + 1) g h := by
+  intro i j hi hj
+  rcases Nat.lt_or_ge i (n + 1) with hi' | hi' <;> rcases Nat.lt_or_ge j (n + 1) with hj' | hj'
+  · exact hord i j (by lia) (by lia)
+  · obtain rfl : j = n + 1 := by lia
+    exact hlast i (by lia)
+  · obtain rfl : i = n + 1 := by lia
+    have := hlast j (by lia)
+    have := hgn j (by lia)
+    have := hhn j (by lia)
+    lia
+  · obtain rfl : i = n + 1 := by lia
+    obtain rfl : j = n + 1 := by lia
+    simp
 
 /-- Choose `y` and `z` with a large sum, given one of each kind. -/
 lemma exists_pair {n : ℕ} (hn : 1 ≤ n) (D : ℕ → Prop) {y₀ z₀ : ℕ} (hy₀ : 1 ≤ y₀) (hy₀' : y₀ ≤ n)
@@ -327,7 +330,7 @@ theorem classify (n : ℕ) (hn : 1 ≤ n) : ∀ g : ℕ → ℕ,
         lia
       have e0 := θ_zero (b := b) ha hab
       have ea := θ_left ha hb hab
-      have eb := θ_right (b := b) ha hab
+      have eb := θ_right ha hb hab
       have claim : ∀ k, k ≤ n → (g k < g (n + 1) ↔ θ a b k < θ a b (n + 1)) := by
         by_contra hcon
         push Not at hcon
@@ -367,20 +370,7 @@ theorem classify (n : ℕ) (hn : 1 ≤ n) : ∀ g : ℕ → ℕ,
           (hord x y (by lia) hyn) (hord x z (by lia) hzn) (hord y z hyn hzn)
           (hchord g hbeau x y z hyz hyn hzn hx)
           (hchord _ (beau_θ ha hab (n + 1)) x y z hyz hyn hzn hx) hDy (not_not.1 hDz)
-      refine ⟨a, b, ha, by lia, hb, by lia, hm, hab, ?_⟩
-      intro i j hi hj
-      rcases Nat.lt_or_ge i (n + 1) with hi' | hi' <;> rcases Nat.lt_or_ge j (n + 1) with hj' | hj'
-      · exact hord i j (by lia) (by lia)
-      · obtain rfl : j = n + 1 := by lia
-        exact claim i (by lia)
-      · obtain rfl : i = n + 1 := by lia
-        have h1 := claim j (by lia)
-        have h2 := hne j (by lia)
-        have h3 := hTne j (by lia)
-        lia
-      · obtain rfl : i = n + 1 := by lia
-        obtain rfl : j = n + 1 := by lia
-        simp
+      exact ⟨a, b, ha, by lia, hb, by lia, hm, hab, ordEq_succ hord hne hTne claim⟩
     · -- Here `a + b = n + 1`, and `n + 1` must be next to `0`.
       have hm' : a + b = n + 1 := by lia
       have e0 := θ_zero (b := b) ha hab
@@ -418,76 +408,42 @@ theorem classify (n : ℕ) (hn : 1 ≤ n) : ∀ g : ℕ → ℕ,
       · -- `n + 1` comes just after `0`.
         have hab' : Nat.Coprime (a + b) b := by simpa using hab
         have ha' : 0 < a + b := by lia
-        refine ⟨a + b, b, ha', by lia, hb, by lia, by lia, hab', ?_⟩
         have hord' := hord.trans (ordEq_left ha hb hab hlt)
         have e0' := θ_zero (b := b) ha' hab'
         have ea' := θ_left ha' hb hab'
-        rw [hm'] at hord' e0' ea' ⊢
-        have hT' : ∀ i, 1 ≤ i → i ≤ n → 1 < θ (n + 1) b i := by
-          intro i hi hi'
-          have h1 : θ (n + 1) b i ≠ 0 := fun h ↦ by
-            have := θ_inj (by lia) (hm' ▸ hab') (j := i) (k := 0) (by lia) (by lia)
-              (h.trans e0'.symm)
-            lia
-          have h2 : θ (n + 1) b i ≠ 1 := fun h ↦ by
-            have := θ_inj (by lia) (hm' ▸ hab') (j := i) (k := n + 1) (by lia) (by lia)
-              (h.trans ea'.symm)
-            lia
+        rw [hm'] at hord' e0' ea'
+        have hTne' : ∀ i ≤ n, θ (n + 1) b (n + 1) ≠ θ (n + 1) b i := fun i hi h ↦ by
+          have := θ_inj (by lia) (hm' ▸ hab') (by lia) (by lia) h; lia
+        refine ⟨a + b, b, ha', by lia, hb, by lia, by lia, hab', ?_⟩
+        rw [hm']
+        refine ordEq_succ hord' hne hTne' fun i hi ↦ ?_
+        rw [ea']
+        rcases Nat.eq_zero_or_pos i with rfl | h
+        · rw [e0']; simpa using hg0
+        · have h0' : θ (n + 1) b i ≠ 0 := fun h0 ↦ by
+            have := θ_inj (by lia) (hm' ▸ hab') (by lia) (by lia) (h0.trans e0'.symm); lia
+          have h1' := hTne' i hi
+          have h2' := hfirst i h hi
           lia
-        intro i j hi hj
-        rcases Nat.lt_or_ge i (n + 1) with hi' | hi' <;>
-          rcases Nat.lt_or_ge j (n + 1) with hj' | hj'
-        · exact hord' i j (by lia) (by lia)
-        · obtain rfl : j = n + 1 := by lia
-          rw [ea']
-          rcases Nat.eq_zero_or_pos i with rfl | h
-          · rw [e0']; simpa using hg0
-          · have h1 := hT' i h (by lia)
-            have h2 := hfirst i h (by lia)
-            lia
-        · obtain rfl : i = n + 1 := by lia
-          rw [ea']
-          rcases Nat.eq_zero_or_pos j with rfl | h
-          · rw [e0']; simpa using hg0.le
-          · have h1 := hT' j h (by lia)
-            have h2 := hfirst j h (by lia)
-            lia
-        · obtain rfl : i = n + 1 := by lia
-          obtain rfl : j = n + 1 := by lia
-          simp
       · -- `n + 1` comes last.
         have hab' : Nat.Coprime a (a + b) := by simpa using hab
-        refine ⟨a, a + b, ha, by lia, by lia, by lia, by lia, hab', ?_⟩
         have hord' := hord.trans (ordEq_right ha hab hlt)
-        have eb' := θ_right (b := a + b) ha hab'
-        rw [hm'] at hord' eb' ⊢
-        have hT' : ∀ i, i ≤ n → θ a (n + 1) i < θ a (n + 1) (n + 1) := by
-          intro i hi
-          have h1 := θ_lt (b := n + 1) ha i
-          have h2 : θ a (n + 1) i ≠ θ a (n + 1) (n + 1) := fun h ↦ by
-            have := θ_inj ha (hm' ▸ hab') (j := i) (k := n + 1) (by lia) (by lia) h
-            lia
+        rw [hm'] at hord'
+        have hTne' : ∀ i ≤ n, θ a (n + 1) (n + 1) ≠ θ a (n + 1) i := fun i hi h ↦ by
+          have := θ_inj ha (hm' ▸ hab') (by lia) (by lia) h; lia
+        refine ⟨a, a + b, ha, by lia, by lia, by lia, by lia, hab', ?_⟩
+        rw [hm']
+        refine ordEq_succ hord' hne hTne' fun i hi ↦ ?_
+        have h1' : θ a (n + 1) i < θ a (n + 1) (n + 1) := by
+          have := θ_lt (b := n + 1) ha i
+          have := θ_right ha (by lia) (hm' ▸ hab')
+          have := hTne' i hi
           lia
-        have hG : ∀ i, i ≤ n → g i < g (n + 1) := by
-          intro i hi
+        have h2' : g i < g (n + 1) := by
           rcases Nat.eq_zero_or_pos i with rfl | h
           · exact hg0
           · exact hlast i h hi
-        intro i j hi hj
-        rcases Nat.lt_or_ge i (n + 1) with hi' | hi' <;>
-          rcases Nat.lt_or_ge j (n + 1) with hj' | hj'
-        · exact hord' i j (by lia) (by lia)
-        · obtain rfl : j = n + 1 := by lia
-          have h1 := hT' i (by lia)
-          have h2 := hG i (by lia)
-          lia
-        · obtain rfl : i = n + 1 := by lia
-          have h1 := hT' j (by lia)
-          have h2 := hG j (by lia)
-          lia
-        · obtain rfl : i = n + 1 := by lia
-          obtain rfl : j = n + 1 := by lia
-          simp
+        tauto
 
 lemma OrdEq.symm {n : ℕ} {g h : ℕ → ℕ} (h1 : OrdEq n g h) : OrdEq n h g :=
   fun i j hi hj ↦ (h1 i j hi hj).symm
@@ -614,7 +570,7 @@ lemma neighbours {σ : Labelling n} (hn : 1 ≤ n) (h0 : σ 0 = 0) {a b : ℕ} (
     θ_inj (j := j) (k := k) ha hc (by lia) (by lia)
   have e0 := θ_zero (b := b) ha hc
   have ea := θ_left ha hb hc
-  have eb := θ_right (b := b) ha hc
+  have eb := θ_right ha hb hc
   have p0 : pos σ 0 = 0 := by
     have := pos_val σ 0
     rwa [h0] at this
@@ -717,23 +673,16 @@ lemma card_U {n : ℕ} (hn : 1 ≤ n) : #(U n) = #(L n) + 1 := by
       lia
     · rintro ⟨a, b⟩ _
       simp
-  have h5 : #{p ∈ {p ∈ C | ¬ p.1 < p.2} | p.2 < p.1} = #(L n) := by
-    refine card_nbij' (fun p ↦ (p.1 - p.2, p.2)) (fun p ↦ (p.1 + p.2, p.2)) ?_ ?_ ?_ ?_
+  have h5 : #{p ∈ {p ∈ C | ¬ p.1 < p.2} | p.2 < p.1} = #{p ∈ C | p.1 < p.2} := by
+    refine card_nbij' Prod.swap Prod.swap ?_ ?_ (fun _ _ ↦ Prod.swap_swap _) (fun _ _ ↦ Prod.swap_swap _)
     · rintro ⟨a, b⟩ h
-      simp only [C, L, coe_filter, mem_filter, mem_product, mem_Icc, Set.mem_ofPred_eq] at h ⊢
-      obtain ⟨c, rfl⟩ : ∃ c, a = c + b := ⟨a - b, by lia⟩
-      simp only [Nat.coprime_add_self_left, Nat.add_sub_cancel] at h ⊢
-      refine ⟨⟨⟨by lia, by lia⟩, by lia, by lia⟩, by lia, h.1.1.2⟩
+      simp only [C, coe_filter, mem_filter, mem_product, mem_Icc, Set.mem_ofPred_eq,
+        Prod.swap_prod_mk] at h ⊢
+      exact ⟨⟨⟨h.1.1.1.2, h.1.1.1.1⟩, h.1.1.2.symm⟩, h.2⟩
     · rintro ⟨a, b⟩ h
-      simp only [C, L, coe_filter, mem_filter, mem_product, mem_Icc, Set.mem_ofPred_eq,
-        Nat.coprime_add_self_left] at h ⊢
-      refine ⟨⟨⟨⟨⟨by lia, by lia⟩, by lia, by lia⟩, h.2.2⟩, by lia⟩, by lia⟩
-    · rintro ⟨a, b⟩ h
-      simp only [C, coe_filter, mem_filter, Set.mem_ofPred_eq] at h
-      simp only [Prod.mk.injEq, and_true]
-      lia
-    · rintro ⟨a, b⟩ _
-      simp
+      simp only [C, coe_filter, mem_filter, mem_product, mem_Icc, Set.mem_ofPred_eq,
+        Prod.swap_prod_mk] at h ⊢
+      exact ⟨⟨⟨⟨h.1.1.2, h.1.1.1⟩, h.1.2.symm⟩, by lia⟩, h.2⟩
   have h6 : {p ∈ {p ∈ C | ¬ p.1 < p.2} | ¬ p.2 < p.1} = {((1 : ℕ), (1 : ℕ))} := by
     ext ⟨a, b⟩
     simp only [C, mem_filter, mem_product, mem_Icc, mem_singleton, Prod.mk.injEq]

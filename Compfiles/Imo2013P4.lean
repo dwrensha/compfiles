@@ -77,17 +77,15 @@ lemma core {x w h d : V} {r : ℝ} (hr : r ≠ 1)
 
 include V in
 /-- `XH ⊥ AW`. -/
-lemma perp {A B C W N X H : P} {r s : ℝ} (hN : N = AffineMap.lineMap A B r) (hr : r ≠ 1)
-    (hW : W = AffineMap.lineMap B C s)
+lemma perp {A B W N X H : P} {r : ℝ} (hN : N = AffineMap.lineMap A B r) (hr : r ≠ 1)
     (hXB : inner ℝ (W -ᵥ B) (X -ᵥ B) = 0) (hXN : inner ℝ (W -ᵥ N) (X -ᵥ N) = 0)
-    (hHN : inner ℝ (H -ᵥ N) (B -ᵥ A) = 0) (hAH : inner ℝ (H -ᵥ A) (B -ᵥ C) = 0) :
+    (hHN : inner ℝ (H -ᵥ N) (B -ᵥ A) = 0) (hAH : inner ℝ (H -ᵥ A) (W -ᵥ B) = 0) :
     inner ℝ (X -ᵥ H) (W -ᵥ A) = 0 := by
   have eB : B -ᵥ N = (1 - r) • (B -ᵥ A) := by rw [hN, AffineMap.right_vsub_lineMap]
   have eA : A -ᵥ N = (-r) • (B -ᵥ A) := by
     rw [hN, AffineMap.left_vsub_lineMap, ← neg_vsub_eq_vsub_rev B A, smul_neg, neg_smul]
   have h4 : inner ℝ (A -ᵥ H) (W -ᵥ B) = 0 := by
-    rw [hW, AffineMap.lineMap_vsub_left, real_inner_smul_right, ← neg_vsub_eq_vsub_rev H A,
-      ← neg_vsub_eq_vsub_rev B C, inner_neg_left, inner_neg_right, neg_neg, hAH, mul_zero]
+    rw [← neg_vsub_eq_vsub_rev H A, inner_neg_left, hAH, neg_zero]
   rw [← vsub_sub_vsub_cancel_right W B N, ← vsub_sub_vsub_cancel_right X B N, eB] at hXB
   rw [← vsub_sub_vsub_cancel_right A H N, ← vsub_sub_vsub_cancel_right W B N, eA, eB] at h4
   rw [← vsub_sub_vsub_cancel_right X H N, ← vsub_sub_vsub_cancel_right W A N, eA]
@@ -95,27 +93,23 @@ lemma perp {A B C W N X H : P} {r s : ℝ} (hN : N = AffineMap.lineMap A B r) (h
 
 end
 
-/-- In `ℝ²`, any two vectors orthogonal to the same nonzero vector are collinear. -/
-lemma exists_smul_of_inner_eq_zero {u v w : Pt} (hw : w ≠ 0) (hv : v ≠ 0)
-    (huw : inner ℝ u w = 0) (hvw : inner ℝ v w = 0) : ∃ t : ℝ, u = t • v := by
-  simp only [PiLp.inner_apply, Fin.sum_univ_two, RCLike.inner_apply, conj_trivial] at huw hvw
-  have hdet : u 0 * v 1 = u 1 * v 0 := by
-    have hw' : w 0 ≠ 0 ∨ w 1 ≠ 0 := by
-      by_contra h; push Not at h; apply hw; ext i; fin_cases i <;> simp [h]
-    rcases hw' with h0 | h1
-    · exact mul_right_cancel₀ h0 (by linear_combination v 1 * huw - u 1 * hvw)
-    · exact mul_right_cancel₀ h1 (by linear_combination u 0 * hvw - v 0 * huw)
-  have hv' : v 0 ≠ 0 ∨ v 1 ≠ 0 := by
-    by_contra h; push Not at h; apply hv; ext i; fin_cases i <;> simp [h]
-  rcases hv' with h0 | h1
-  · refine ⟨u 0 / v 0, ?_⟩
-    ext i; fin_cases i
-    · simp [div_mul_cancel₀ _ h0]
-    · simp; field_simp; linarith
-  · refine ⟨u 1 / v 1, ?_⟩
-    ext i; fin_cases i
-    · simp; field_simp; linarith
-    · simp [div_mul_cancel₀ _ h1]
+/-- In `ℝ²`, points whose displacements from `H` are orthogonal to a nonzero vector are collinear. -/
+lemma collinear_of_inner_eq_zero {X Y H w : Pt} (hw : w ≠ 0)
+    (hX : inner ℝ (X -ᵥ H) w = 0) (hY : inner ℝ (Y -ᵥ H) w = 0) :
+    Collinear ℝ ({X, Y, H} : Set Pt) := by
+  have hle : vectorSpan ℝ ({X, Y, H} : Set Pt) ≤ (ℝ ∙ w)ᗮ := by
+    rw [vectorSpan_eq_span_vsub_set_right ℝ (by simp : H ∈ ({X, Y, H} : Set Pt)), Submodule.span_le]
+    rintro _ ⟨p, hp, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_orthogonal_singleton_iff_inner_left]
+    rcases hp with rfl | rfl | rfl
+    · exact hX
+    · exact hY
+    · simp
+  have hrank : Module.finrank ℝ (ℝ ∙ w)ᗮ = 1 := by
+    have h1 := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ w)
+    rw [finrank_span_singleton hw, finrank_euclideanSpace_fin] at h1
+    omega
+  exact collinear_iff_finrank_le_one.2 ((Submodule.finrank_mono hle).trans_eq hrank)
 
 /-- The foot of the altitude from `p k` lies on the line through `p i` and `p j`, is not `p j`,
 and its join with the orthocenter is perpendicular to that line. -/
@@ -161,32 +155,24 @@ problem imo2013_p4 (A B C W X Y : Pt) (hABC : AffineIndependent ℝ ![A, B, C])
   change inner ℝ (t.orthocenter -ᵥ t.altitudeFoot 2) (B -ᵥ A) = 0 at hHN
   change inner ℝ (t.orthocenter -ᵥ t.altitudeFoot 1) (C -ᵥ A) = 0 at hHM
   obtain ⟨s, -, hs⟩ := hW.wbtw
-  have hs' : W = AffineMap.lineMap C B (1 - s) := by rw [AffineMap.lineMap_apply_one_sub, hs]
-  have hAH : inner ℝ (t.orthocenter -ᵥ A) (B -ᵥ C) = 0 :=
-    inner_of_mem_altitude t (i := 0) (j := 1) (k := 2) (by decide) (by decide)
-      t.orthocenter_mem_altitude
-  have hAH' : inner ℝ (t.orthocenter -ᵥ A) (C -ᵥ B) = 0 :=
+  have hAH : inner ℝ (t.orthocenter -ᵥ A) (C -ᵥ B) = 0 :=
     inner_of_mem_altitude t (i := 0) (j := 2) (k := 1) (by decide) (by decide)
       t.orthocenter_mem_altitude
+  have hAHB : inner ℝ (t.orthocenter -ᵥ A) (W -ᵥ B) = 0 := by
+    rw [← hs, AffineMap.lineMap_vsub_left, real_inner_smul_right, hAH, mul_zero]
+  have hAHC : inner ℝ (t.orthocenter -ᵥ A) (W -ᵥ C) = 0 := by
+    rw [← hs, AffineMap.lineMap_vsub_right, real_inner_smul_right, ← neg_vsub_eq_vsub_rev C B,
+      inner_neg_right, hAH, neg_zero, mul_zero]
   -- Both `XH` and `YH` are perpendicular to `AW`.
   have hX1 : inner ℝ (X -ᵥ t.orthocenter) (W -ᵥ A) = 0 :=
-    perp (V := Pt) hNr hr hs.symm ((mem_iff_inner hX).1 hB) ((mem_iff_inner hX).1 hN) hHN hAH
+    perp (V := Pt) hNr hr ((mem_iff_inner hX).1 hB) ((mem_iff_inner hX).1 hN) hHN hAHB
   have hY1 : inner ℝ (Y -ᵥ t.orthocenter) (W -ᵥ A) = 0 :=
-    perp (V := Pt) hMr hr' hs' ((mem_iff_inner hY).1 hC) ((mem_iff_inner hY).1 hM) hHM hAH'
+    perp (V := Pt) hMr hr' ((mem_iff_inner hY).1 hC) ((mem_iff_inner hY).1 hM) hHM hAHC
   have hWA : W -ᵥ A ≠ 0 := by
     rw [vsub_ne_zero]
     rintro rfl
     exact affineIndependent_iff_not_collinear_set.1 hABC
       (collinear_insert_of_mem_affineSpan_pair hW.wbtw.mem_affineSpan)
-  by_cases hYH : Y = t.orthocenter
-  · rw [hYH, Set.pair_eq_singleton]
-    exact collinear_pair ℝ _ _
-  · obtain ⟨c, hc⟩ := exists_smul_of_inner_eq_zero hWA (vsub_ne_zero.2 hYH) hX1 hY1
-    apply collinear_insert_of_mem_affineSpan_pair
-    rw [Set.pair_comm]
-    have hXc : X = AffineMap.lineMap t.orthocenter Y c := by
-      rw [AffineMap.lineMap_apply, ← hc, vsub_vadd]
-    rw [hXc]
-    exact AffineMap.lineMap_mem_affineSpan_pair _ _ _
+  exact collinear_of_inner_eq_zero hWA hX1 hY1
 
 end Imo2013P4
