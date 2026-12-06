@@ -95,8 +95,11 @@ public import Compfiles.Imo1981P3
 public import Compfiles.Imo1981P4
 public import Compfiles.Imo1981P6
 public import Compfiles.Imo1982P1
+public import Compfiles.Imo1982P2
 public import Compfiles.Imo1982P3
 public import Compfiles.Imo1982P4
+public import Compfiles.Imo1982P5
+public import Compfiles.Imo1982P6
 public import Compfiles.Imo1983P1
 public import Compfiles.Imo1983P3
 public import Compfiles.Imo1983P5
