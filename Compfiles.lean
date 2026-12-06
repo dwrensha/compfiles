@@ -149,8 +149,11 @@ public import Compfiles.Imo1994P3
 public import Compfiles.Imo1994P4
 public import Compfiles.Imo1994P5
 public import Compfiles.Imo1994P6
+public import Compfiles.Imo1995P1
 public import Compfiles.Imo1995P2
+public import Compfiles.Imo1995P3
 public import Compfiles.Imo1995P4
+public import Compfiles.Imo1995P5
 public import Compfiles.Imo1995P6
 public import Compfiles.Imo1996P1
 public import Compfiles.Imo1996P3
