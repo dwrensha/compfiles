@@ -7,15 +7,13 @@ Authors: Joseph Myers, Kimi K3
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Algebra.Order.Ring.Star
-public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
+public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Data.PNat.Basic
 public import Mathlib.Order.Lattice.Nat
+public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Tactic.IntervalCases
-public import Mathlib.Tactic.Ring
-public import Mathlib.Tactic.Ring.Basic
 public import ProblemExtraction
 
 @[expose] public section
@@ -75,46 +73,26 @@ structure NordicSquare.UphillPath {n : ℕ} (ns : NordicSquare n) where
 
 snip begin
 
-/-- Adjacency is symmetric. -/
-theorem Adjacent.symm {n : ℕ} {x y : Cell n} (h : Adjacent x y) : Adjacent y x := by
-  unfold Adjacent at *
-  rw [Nat.dist_comm y.1 x.1, Nat.dist_comm y.2 x.2]
-  exact h
+/-! ### Basic properties of adjacency, valleys, and uphill paths -/
 
-/-- Adjacency is decidable. -/
 instance {n : ℕ} (x y : Cell n) : Decidable (Adjacent x y) :=
   inferInstanceAs (Decidable (Nat.dist x.1 y.1 + Nat.dist x.2 y.2 = 1))
 
-/-- Adjacent cells are distinct. -/
+instance {n : ℕ} (ns : NordicSquare n) (c : Cell n) : Decidable (ns.Valley c) :=
+  inferInstanceAs (Decidable (∀ c' : Cell n, Adjacent c c' → (ns c : ℕ) < (ns c' : ℕ)))
+
+theorem Adjacent.symm {n : ℕ} {x y : Cell n} (h : Adjacent x y) : Adjacent y x := by
+  unfold Adjacent at *
+  rwa [Nat.dist_comm y.1 x.1, Nat.dist_comm y.2 x.2]
+
 theorem Adjacent.ne {n : ℕ} {x y : Cell n} (h : Adjacent x y) : x ≠ y := by
   rintro rfl
   simp [Adjacent, Nat.dist_self] at h
 
-/-- Adjacent cells have different values. -/
 theorem NordicSquare.value_ne_of_adjacent {n : ℕ} (ns : NordicSquare n) {x y : Cell n}
-    (h : Adjacent x y) : (ns x : ℕ) ≠ (ns y : ℕ) := by
-  intro heq
-  apply h.ne
-  apply ns.injective
-  apply Subtype.ext
-  exact heq
+    (h : Adjacent x y) : (ns x : ℕ) ≠ (ns y : ℕ) :=
+  fun heq ↦ h.ne (ns.injective (Subtype.ext heq))
 
-/-- In a Nordic square, any non-valley cell has an adjacent cell with a smaller value. -/
-theorem NordicSquare.exists_smaller_neighbor {n : ℕ} (ns : NordicSquare n) {c : Cell n}
-    (h : ¬ ns.Valley c) : ∃ c' : Cell n, Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ) := by
-  simp only [NordicSquare.Valley, not_forall, not_lt] at h
-  obtain ⟨c', hadj, hle⟩ := h
-  exact ⟨c', hadj, lt_of_le_of_ne hle (Ne.symm (ns.value_ne_of_adjacent hadj))⟩
-
-/-- A cell with no smaller-valued adjacent cell is a valley. -/
-theorem NordicSquare.valley_of_no_smaller_neighbor {n : ℕ} (ns : NordicSquare n) {c : Cell n}
-    (h : ¬ ∃ c' : Cell n, Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ)) : ns.Valley c := by
-  intro c' hadj
-  by_contra hlt
-  apply h
-  exact ⟨c', hadj, lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm (ns.value_ne_of_adjacent hadj))⟩
-
-/-- Two uphill paths with the same cells are equal. -/
 theorem NordicSquare.UphillPath.ext {n : ℕ} {ns : NordicSquare n} {p q : ns.UphillPath}
     (h : p.cells = q.cells) : p = q := by
   cases p; cases q; congr
@@ -128,358 +106,42 @@ theorem NordicSquare.isChain_nodup {n : ℕ} (ns : NordicSquare n) (l : List (Ce
     rw [List.isChain_cons] at h
     obtain ⟨h1, h2⟩ := h
     rw [List.nodup_cons]
-    refine ⟨?_, ih h2⟩
-    intro ha
+    refine ⟨fun ha ↦ ?_, ih h2⟩
     have hr := List.IsChain.rel_cons (List.isChain_cons.2 ⟨h1, h2⟩) ha
     simp at hr
 
-/-- The list of cells of an uphill path has length at most the number of cells. -/
+/-- Every uphill path has length at most `n ^ 2`. -/
 theorem NordicSquare.uphillPath_length_le {n : ℕ} (ns : NordicSquare n) (p : ns.UphillPath) :
     p.cells.length ≤ n ^ 2 := by
-  have hnd := ns.isChain_nodup p.cells p.increasing
-  have h1 := hnd.length_le_card
-  rw [Fintype.card_prod, Fintype.card_fin, ← pow_two] at h1
-  exact h1
-
-/-- Bounded-length lists over a finite type form a finite type. -/
-instance finiteBoundedList (α : Type*) [Finite α] (k : ℕ) :
-    Finite {l : List α // l.length ≤ k} :=
-  Finite.of_injective (β := Fin k → Option α)
-    (fun l ↦ fun i ↦ l.1[i]?)
-    (by
-      intro a b h
-      apply Subtype.ext
-      apply List.ext_getElem?
-      intro n
-      by_cases hn : n < k
-      · exact congrFun h ⟨n, hn⟩
-      · rw [List.getElem?_eq_none_iff.2, List.getElem?_eq_none_iff.2]
-        · exact le_trans b.2 (by omega)
-        · exact le_trans a.2 (by omega))
+  have h1 := (ns.isChain_nodup p.cells p.increasing).length_le_card
+  rwa [Fintype.card_prod, Fintype.card_fin, ← pow_two] at h1
 
 /-- There are finitely many uphill paths. -/
 instance (n : ℕ) (ns : NordicSquare n) : Finite ns.UphillPath :=
-  Finite.of_injective (β := {l : List (Cell n) // l.length ≤ n ^ 2})
-    (fun p ↦ ⟨p.cells, ns.uphillPath_length_le p⟩)
-    (by
-      intro a b h
-      simp only [Subtype.mk.injEq] at h
-      exact NordicSquare.UphillPath.ext h)
+  Finite.of_injective (β := Fin (n ^ 2) → Option (Cell n)) (fun p i ↦ p.cells[i]?) fun a b h ↦ by
+    apply NordicSquare.UphillPath.ext
+    apply List.ext_getElem?
+    intro i
+    by_cases hi : i < n ^ 2
+    · exact congrFun h ⟨i, hi⟩
+    · rw [List.getElem?_eq_none (le_trans (ns.uphillPath_length_le a) (by omega)),
+        List.getElem?_eq_none (le_trans (ns.uphillPath_length_le b) (by omega))]
 
 noncomputable instance (n : ℕ) (ns : NordicSquare n) : Fintype ns.UphillPath := Fintype.ofFinite _
 
-/-- The cardinal of the type of uphill paths as a natural. -/
 theorem mk_uphillPath (n : ℕ) (ns : NordicSquare n) :
     #ns.UphillPath = (Nat.card ns.UphillPath : Cardinal) := Nat.cast_card.symm
-
-/-- The dropLast of an uphill path of length at least 2 is an uphill path. -/
-def NordicSquare.UphillPath.dropLast {n : ℕ} {ns : NordicSquare n} (p : ns.UphillPath)
-    (h : 2 ≤ p.cells.length) : ns.UphillPath where
-  cells := p.cells.dropLast
-  nonempty := by
-    rw [List.ne_nil_iff_length_pos, List.length_dropLast]
-    omega
-  first_valley := by
-    rw [List.head_dropLast]
-    exact p.first_valley
-  adjacent := p.adjacent.dropLast
-  increasing := p.increasing.dropLast
-
-/-- The penultimate and last cells of a path of length ≥ 2 are adjacent,
-with the value of the penultimate one smaller. -/
-theorem NordicSquare.UphillPath.penultimate_props {n : ℕ} {ns : NordicSquare n}
-    (p : ns.UphillPath) (h : 2 ≤ p.cells.length) :
-    Adjacent ((p.dropLast h).cells.getLast (p.dropLast h).nonempty) (p.cells.getLast p.nonempty) ∧
-      (ns ((p.dropLast h).cells.getLast (p.dropLast h).nonempty) : ℕ) <
-        (ns (p.cells.getLast p.nonempty) : ℕ) := by
-  have hne : p.cells.dropLast ≠ [] := by
-    rw [List.ne_nil_iff_length_pos, List.length_dropLast]
-    omega
-  exact ⟨p.adjacent.rel_getLast_dropLast hne, p.increasing.rel_getLast_dropLast hne⟩
-
-/-- A "hill" in a Nordic square: a cell adjacent only to cells with smaller values. -/
-def NordicSquare.Hill {n : ℕ} (ns : NordicSquare n) (c : Cell n) : Prop :=
-  ∀ c' : Cell n, Adjacent c c' → (ns c' : ℕ) < (ns c : ℕ)
-
-/-- Valley and Hill are decidable. -/
-instance {n : ℕ} (ns : NordicSquare n) (c : Cell n) : Decidable (ns.Valley c) :=
-  inferInstanceAs (Decidable (∀ c' : Cell n, Adjacent c c' → (ns c : ℕ) < (ns c' : ℕ)))
-
-/-- Hills are decidable. -/
-instance {n : ℕ} (ns : NordicSquare n) (c : Cell n) : Decidable (ns.Hill c) :=
-  inferInstanceAs (Decidable (∀ c' : Cell n, Adjacent c c' → (ns c' : ℕ) < (ns c : ℕ)))
-
-/-- The properties of a Nordic square implying the minimal number of uphill paths. -/
-structure NordicSquare.Good {n : ℕ} (ns : NordicSquare n) : Prop where
-  /-- there is exactly one valley -/
-  valley_unique : ∃! c : Cell n, ns.Valley c
-  /-- every non-valley non-hill cell has exactly one smaller-valued neighbor -/
-  one_smaller : ∀ c : Cell n, ¬ ns.Valley c → ¬ ns.Hill c →
-    ∃! c' : Cell n, Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ)
-  /-- hills are pairwise non-adjacent -/
-  hills_independent : ∀ h₁ h₂ : Cell n, ns.Hill h₁ → ns.Hill h₂ → h₁ ≠ h₂ → ¬ Adjacent h₁ h₂
-
-/-- A direction for a gap between two adjacent cells. -/
-inductive GapDir : Type
-  | horiz : GapDir
-  | vert : GapDir
-
-/-- `GapDir` is equivalent to `Fin 2`. -/
-def gapDirEquivFin2 : GapDir ≃ Fin 2 where
-  toFun := fun | .horiz => ⟨0, by omega⟩ | .vert => ⟨1, by omega⟩
-  invFun := fun i => if i = 0 then .horiz else .vert
-  left_inv := fun d => by cases d <;> simp
-  right_inv := fun i => by fin_cases i <;> simp
-
-/-- `GapDir` is a finite type. -/
-instance : Fintype GapDir := Fintype.ofEquiv (Fin 2) gapDirEquivFin2.symm
-
-/-- Cells of a gap on an `n × n` board (ordered by position). -/
-def gapCells {n : ℕ} (d : GapDir) (g : Fin n × Fin (n - 1)) : Cell n × Cell n :=
-  match d with
-  | .horiz => ((g.1, ⟨g.2.1, by omega⟩), (g.1, ⟨g.2.1 + 1, by omega⟩))
-  | .vert => ((⟨g.2.1, by omega⟩, g.1), (⟨g.2.1 + 1, by omega⟩, g.1))
-
-theorem gapCells_adjacent {n : ℕ} (d : GapDir) (g : Fin n × Fin (n - 1)) :
-    Adjacent (gapCells d g).1 (gapCells d g).2 := by
-  cases d <;> simp [gapCells, Adjacent, Nat.dist]
-
-/-- The arithmetic content of adjacency, unpacked. -/
-theorem Adjacent.dist {n : ℕ} {x y : Cell n} (h : Adjacent x y) :
-    (x.1.1 - y.1.1 + (y.1.1 - x.1.1)) + (x.2.1 - y.2.1 + (y.2.1 - x.2.1)) = 1 := by
-  have h' := h
-  simp only [Adjacent, Nat.dist] at h'
-  exact h'
-
-/-- The gap determined by an ordered pair of adjacent cells. -/
-noncomputable def gapOfPair {n : ℕ} (cc : Cell n × Cell n) (h : Adjacent cc.1 cc.2) :
-    GapDir × (Fin n × Fin (n - 1)) :=
-  if h1 : cc.1.1 = cc.2.1 then
-    (.horiz, (cc.1.1, ⟨min cc.1.2.1 cc.2.2.1, by
-      have _hdist := h.dist
-      rw [h1, Nat.sub_self, Nat.add_zero] at _hdist
-      have h2 := cc.1.2.2
-      have h3 := cc.2.2.2
-      omega⟩))
-  else
-    (.vert, (cc.1.2, ⟨min cc.1.1.1 cc.2.1.1, by
-      have hdist := h.dist
-      have hne : ¬ cc.1.1.1 = cc.2.1.1 := fun hv ↦ h1 (Fin.ext hv)
-      have h2 := cc.1.1.2
-      have h3 := cc.2.1.2
-      omega⟩))
-
-/-- `gapOfPair` is invariant under swapping the two cells. -/
-theorem gapOfPair_swap {n : ℕ} (cc : Cell n × Cell n) (h : Adjacent cc.1 cc.2) :
-    gapOfPair cc.swap h.symm = gapOfPair cc h := by
-  unfold gapOfPair
-  by_cases h1 : cc.1.1 = cc.2.1
-  · rw [dite_eq_left h1, dite_eq_left (by simpa only [Prod.fst_swap, Prod.snd_swap] using h1.symm)]
-    simp only [Prod.fst_swap, Prod.snd_swap, Prod.mk.injEq]
-    exact ⟨trivial, h1.symm, by simp [min_comm]⟩
-  · have hdist := h.dist
-    have hne : ¬ cc.1.1.1 = cc.2.1.1 := fun hv ↦ h1 (Fin.ext hv)
-    have ha2 : cc.1.2 = cc.2.2 := by
-      have h21 := cc.1.1.2
-      have h23 := cc.2.1.2
-      have h22 := cc.1.2.2
-      have h24 := cc.2.2.2
-      omega
-    rw [dite_eq_right h1, dite_eq_right (by simpa only [Prod.fst_swap, Prod.snd_swap] using fun hh ↦ h1 hh.symm)]
-    simp only [Prod.fst_swap, Prod.snd_swap, Prod.mk.injEq]
-    exact ⟨trivial, ha2.symm, by simp [min_comm]⟩
-
-/-- In the horizontal case, `gapOfPair` is the horizontal gap of the two cells. -/
-theorem gapOfPair_eq_horiz {n : ℕ} (cc : Cell n × Cell n) (h : Adjacent cc.1 cc.2)
-    (h1 : cc.1.1 = cc.2.1) :
-    gapOfPair cc h = (.horiz, (cc.1.1, ⟨min cc.1.2.1 cc.2.2.1, by
-      have _hdist := h.dist
-      rw [h1, Nat.sub_self, Nat.add_zero] at _hdist
-      have h2 := cc.1.2.2
-      have h3 := cc.2.2.2
-      omega⟩)) := by
-  unfold gapOfPair
-  rw [dite_eq_left h1]
-
-/-- In the vertical case, `gapOfPair` is the vertical gap of the two cells. -/
-theorem gapOfPair_eq_vert {n : ℕ} (cc : Cell n × Cell n) (h : Adjacent cc.1 cc.2)
-    (h1 : ¬ cc.1.1 = cc.2.1) :
-    gapOfPair cc h = (.vert, (cc.1.2, ⟨min cc.1.1.1 cc.2.1.1, by
-      have _hdist := h.dist
-      have hne : ¬ cc.1.1.1 = cc.2.1.1 := fun hv ↦ h1 (Fin.ext hv)
-      have h2 := cc.1.1.2
-      have h3 := cc.2.1.2
-      omega⟩)) := by
-  unfold gapOfPair
-  rw [dite_eq_right h1]
-
-/-- The two cells of `gapOfPair cc` are exactly the two cells of `cc` (in some order). -/
-theorem gapCells_gapOfPair {n : ℕ} (cc : Cell n × Cell n) (h : Adjacent cc.1 cc.2) :
-    gapCells (gapOfPair cc h).1 (gapOfPair cc h).2 = cc ∨
-      gapCells (gapOfPair cc h).1 (gapOfPair cc h).2 = cc.swap := by
-  by_cases h1 : cc.1.1 = cc.2.1
-  · -- horizontal case
-    rw [gapOfPair_eq_horiz cc h h1]
-    have hdist := h.dist
-    rw [h1, Nat.sub_self, Nat.add_zero] at hdist
-    have h21 := cc.1.1.2
-    have h22 := cc.1.2.2
-    have h23 := cc.2.1.2
-    have h24 := cc.2.2.2
-    simp only [gapCells]
-    by_cases hle : cc.1.2.1 ≤ cc.2.2.1
-    · left
-      apply Prod.ext_iff.2
-      refine ⟨Prod.ext_iff.2 ⟨rfl, Fin.ext (by simp only []; omega)⟩,
-        Prod.ext_iff.2 ⟨h1, Fin.ext (by simp only []; omega)⟩⟩
-    · right
-      rw [show cc.swap = (cc.2, cc.1) from rfl]
-      apply Prod.ext_iff.2
-      refine ⟨Prod.ext_iff.2 ⟨h1, Fin.ext (by simp only []; omega)⟩,
-        Prod.ext_iff.2 ⟨rfl, Fin.ext (by simp only []; omega)⟩⟩
-  · -- vertical case
-    rw [gapOfPair_eq_vert cc h h1]
-    have hdist := h.dist
-    have hne : ¬ cc.1.1.1 = cc.2.1.1 := fun hv ↦ h1 (Fin.ext hv)
-    have hdist1 : cc.1.1.1 - cc.2.1.1 + (cc.2.1.1 - cc.1.1.1) = 1 := by
-      have h21 := cc.1.1.2
-      have h22 := cc.1.2.2
-      have h23 := cc.2.1.2
-      have h24 := cc.2.2.2
-      omega
-    have ha2 : cc.1.2 = cc.2.2 := by
-      have h21 := cc.1.1.2
-      have h22 := cc.1.2.2
-      have h23 := cc.2.1.2
-      have h24 := cc.2.2.2
-      omega
-    have h21 := cc.1.1.2
-    have h22 := cc.1.2.2
-    have h23 := cc.2.1.2
-    have h24 := cc.2.2.2
-    simp only [gapCells]
-    by_cases hle : cc.1.1.1 ≤ cc.2.1.1
-    · left
-      apply Prod.ext_iff.2
-      refine ⟨Prod.ext_iff.2 ⟨Fin.ext (by simp only []; omega), rfl⟩,
-        Prod.ext_iff.2 ⟨Fin.ext (by simp only []; omega), ha2⟩⟩
-    · right
-      rw [show cc.swap = (cc.2, cc.1) from rfl]
-      apply Prod.ext_iff.2
-      refine ⟨Prod.ext_iff.2 ⟨Fin.ext (by simp only []; omega), ha2⟩,
-        Prod.ext_iff.2 ⟨Fin.ext (by simp only []; omega), rfl⟩⟩
-
-/-- The gap of the cells of a gap is the gap itself. -/
-theorem gapOfPair_gapCells {n : ℕ} (d : GapDir) (g : Fin n × Fin (n - 1)) :
-    gapOfPair (gapCells d g) (gapCells_adjacent d g) = (d, g) := by
-  cases d with
-  | horiz =>
-    obtain ⟨i, j⟩ := g
-    simp [gapCells, gapOfPair, Fin.eta]
-  | vert =>
-    obtain ⟨i, j⟩ := g
-    simp [gapCells, gapOfPair, Fin.eta]
-
-/-- The decreasing orientation of the cells of a gap. -/
-noncomputable def decPairOfGap {n : ℕ} (ns : NordicSquare n) (d : GapDir)
-    (g : Fin n × Fin (n - 1)) :
-    {cc : Cell n × Cell n // Adjacent cc.1 cc.2 ∧ (ns cc.2 : ℕ) < (ns cc.1 : ℕ)} :=
-  if h : (ns (gapCells d g).1 : ℕ) < (ns (gapCells d g).2 : ℕ) then
-    ⟨((gapCells d g).2, (gapCells d g).1), (gapCells_adjacent d g).symm, h⟩
-  else
-    ⟨gapCells d g, gapCells_adjacent d g, by
-      have hne : (ns (gapCells d g).1 : ℕ) ≠ (ns (gapCells d g).2 : ℕ) :=
-        ns.value_ne_of_adjacent (gapCells_adjacent d g)
-      omega⟩
-
-/-- The decreasing-adjacent-pairs are equivalent to the gaps. -/
-noncomputable def decPairEquivGaps {n : ℕ} (ns : NordicSquare n) :
-    {cc : Cell n × Cell n // Adjacent cc.1 cc.2 ∧ (ns cc.2 : ℕ) < (ns cc.1 : ℕ)} ≃
-      GapDir × (Fin n × Fin (n - 1)) where
-  toFun := fun cc ↦ gapOfPair cc.1 cc.2.1
-  invFun := fun g ↦ decPairOfGap ns g.1 g.2
-  left_inv := by
-    intro cc
-    obtain ⟨⟨a, b⟩, hadj, hlt⟩ := cc
-    have hlt' : (ns b : ℕ) < (ns a : ℕ) := hlt
-    have hcells := gapCells_gapOfPair (a, b) hadj
-    show decPairOfGap ns (gapOfPair (a, b) hadj).1 (gapOfPair (a, b) hadj).2 = _
-    rw [decPairOfGap]
-    rcases hcells with hcells | hcells
-    · simp only [hcells]
-      rw [dite_eq_right (by omega : ¬ (ns a : ℕ) < (ns b : ℕ))]
-    · simp only [hcells, Prod.swap_prod_mk]
-      rw [dite_eq_left hlt']
-  right_inv := by
-    intro g
-    have hgo := gapOfPair_gapCells g.1 g.2
-    show gapOfPair (decPairOfGap ns g.1 g.2).1 (decPairOfGap ns g.1 g.2).2.1 = g
-    rw [decPairOfGap]
-    by_cases hif : (ns (gapCells g.1 g.2).1 : ℕ) < (ns (gapCells g.1 g.2).2 : ℕ)
-    · rw [dite_eq_left hif]
-      have hs := gapOfPair_swap (gapCells g.1 g.2) (gapCells_adjacent g.1 g.2)
-      show gapOfPair (gapCells g.1 g.2).swap _ = g
-      rw [hs]
-      exact hgo
-    · rw [dite_eq_right hif]
-      exact hgo
-
-/-- The number of decreasing adjacent pairs is the number of gaps. -/
-theorem card_decPair {n : ℕ} (ns : NordicSquare n) :
-    Fintype.card {cc : Cell n × Cell n // Adjacent cc.1 cc.2 ∧ (ns cc.2 : ℕ) < (ns cc.1 : ℕ)} =
-      2 * (n * (n - 1)) := by
-  have h1 := Fintype.card_congr (decPairEquivGaps ns)
-  rw [h1, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
-  have hgd : Fintype.card GapDir = 2 := by
-    rw [← Fintype.card_fin 2]
-    exact Fintype.card_congr gapDirEquivFin2
-  rw [hgd]
-
-/-- Every cell on a board of side at least 2 has an adjacent cell. -/
-theorem exists_adjacent {n : ℕ} (hn : 2 ≤ n) (c : Cell n) : ∃ c', Adjacent c c' := by
-  obtain ⟨i, j⟩ := c
-  by_cases hi : i.1 = 0
-  · refine ⟨(⟨1, by omega⟩, j), ?_⟩
-    have hi' : i = ⟨0, by omega⟩ := Fin.ext (by simp [hi])
-    rw [hi']
-    simp [Adjacent, Nat.dist]
-  · refine ⟨(⟨i.1 - 1, by omega⟩, j), ?_⟩
-    have h2 := i.2
-    simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero]
-    omega
-
-/-- The total number of "smaller neighbor" incidences equals the number of gaps. -/
-theorem sum_smaller_eq_gaps {n : ℕ} (ns : NordicSquare n) :
-    (∑ c : Cell n, (Finset.univ.filter fun c' ↦ Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ)).card) =
-      2 * (n * (n - 1)) := by
-  have e1 : ∀ c : Cell n, (Finset.univ.filter fun c' ↦ Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ)).card =
-      ∑ c' : Cell n, (if Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ) then 1 else 0) := by
-    intro c
-    rw [Finset.card_filter]
-  rw [Finset.sum_congr rfl (fun c _ ↦ e1 c)]
-  rw [← Finset.sum_product']
-  rw [← Finset.card_filter, Finset.univ_product_univ, ← Fintype.card_subtype]
-  exact card_decPair ns
-
-theorem answer_eq (n : ℕ) : 2 * (n + 1) ^ 2 - 2 * (n + 1) + 1 = 2 * ((n + 1) * n) + 1 := by
-  have hsq : (n + 1) ^ 2 = (n + 1) * n + (n + 1) := by ring
-  omega
-
 
 /-!
 ### Counting uphill paths by their last cell
 
-Let `N(c)` be the number of uphill paths ending at the cell `c`, and let `s(c)` be the
-number of neighbours of `c` with a smaller value. Removing the last cell of a path
-gives the recurrence
-
+Let `N(c)` be the number of uphill paths ending at `c`, and let `smaller(c)` be the
+set of neighbours of `c` with a smaller value. Removing the last cell of a path gives:
 * `N(c) = 1` if `c` is a valley,
-* `N(c) = ∑ N(c')` over the smaller neighbours `c'` of `c` otherwise.
+* `N(c) = ∑ c' ∈ smaller(c), N(c')` otherwise.
 
-Hence `N(c) ≥ 1` for all `c`, and so `N(c) ≥ s(c) + [c is a valley]`, with equality
-for every cell of a good square. Summing over `c`, and using that `∑ s(c)` is the
-number of pairs of adjacent cells, gives both the lower bound and the exact count
-for good squares.
+Hence `N(c) ≥ 1` for all `c`, so `N(c) ≥ |smaller(c)| + [c is a valley]`. Summing over `c`
+and using that `∑ |smaller(c)| = 2 * n * (n - 1)` gives the lower bound `2 * n * (n - 1) + 1`.
 -/
 
 /-- The neighbours of a cell with a smaller value. -/
@@ -490,14 +152,15 @@ theorem NordicSquare.mem_smaller {n : ℕ} {ns : NordicSquare n} {c c' : Cell n}
     c' ∈ ns.smaller c ↔ Adjacent c c' ∧ (ns c' : ℕ) < (ns c : ℕ) := by
   simp [NordicSquare.smaller]
 
-theorem NordicSquare.smaller_eq_empty_of_valley {n : ℕ} {ns : NordicSquare n} {c : Cell n}
-    (h : ns.Valley c) : ns.smaller c = ∅ :=
-  Finset.filter_eq_empty_iff.mpr fun c' _ ⟨hadj, hlt⟩ ↦ absurd (h c' hadj) (lt_asymm hlt)
-
-theorem NordicSquare.smaller_nonempty_of_not_valley {n : ℕ} {ns : NordicSquare n} {c : Cell n}
-    (h : ¬ ns.Valley c) : (ns.smaller c).Nonempty :=
-  let ⟨c', h1, h2⟩ := ns.exists_smaller_neighbor h
-  ⟨c', NordicSquare.mem_smaller.mpr ⟨h1, h2⟩⟩
+theorem NordicSquare.smaller_eq_empty_iff {n : ℕ} {ns : NordicSquare n} {c : Cell n} :
+    ns.smaller c = ∅ ↔ ns.Valley c := by
+  rw [Finset.eq_empty_iff_forall_notMem]
+  refine ⟨fun h c' hadj ↦ ?_, fun hv c' hc' ↦ ?_⟩
+  · by_contra hlt
+    exact h c' (ns.mem_smaller.mpr ⟨hadj, lt_of_le_of_ne (not_lt.1 hlt)
+      (ns.value_ne_of_adjacent hadj).symm⟩)
+  · obtain ⟨hadj, hlt⟩ := ns.mem_smaller.mp hc'
+    exact absurd (hv c' hadj) (lt_asymm hlt)
 
 /-- The last cell of an uphill path. -/
 def NordicSquare.UphillPath.last {n : ℕ} {ns : NordicSquare n} (p : ns.UphillPath) : Cell n :=
@@ -521,40 +184,31 @@ def NordicSquare.singletonPath {n : ℕ} (ns : NordicSquare n) (c : Cell n) (h :
   adjacent := List.isChain_singleton _
   increasing := List.isChain_singleton _
 
-/-- Extend an uphill path by a larger neighbour of its last cell. -/
+/-- Dropping the last cell of an uphill path of length at least 2. -/
+def NordicSquare.UphillPath.dropLast {n : ℕ} {ns : NordicSquare n} (p : ns.UphillPath)
+    (h : 2 ≤ p.cells.length) : ns.UphillPath where
+  cells := p.cells.dropLast
+  nonempty := by rw [List.ne_nil_iff_length_pos, List.length_dropLast]; omega
+  first_valley := by rw [List.head_dropLast]; exact p.first_valley
+  adjacent := p.adjacent.dropLast
+  increasing := p.increasing.dropLast
+
+/-- Extending a nonempty chain by one element related to its last element. -/
+lemma isChain_concat {α : Type*} {R : α → α → Prop} {l : List α} {c : α}
+    (hl : l ≠ []) (hc : l.IsChain R) (h : R (l.getLast hl) c) : (l ++ [c]).IsChain R :=
+  hc.append (List.isChain_singleton _) fun _ hx _ hy ↦ by
+    rw [(List.getLast_eq_iff_getLast?_eq_some hl).mp rfl, Option.mem_some] at hx
+    rw [List.head?_singleton, Option.mem_some] at hy
+    rwa [← hx, ← hy]
+
+/-- Extending an uphill path by a larger neighbour of its last cell. -/
 def NordicSquare.UphillPath.snoc {n : ℕ} {ns : NordicSquare n} (p : ns.UphillPath) (c : Cell n)
     (hadj : Adjacent p.last c) (hlt : (ns p.last : ℕ) < (ns c : ℕ)) : ns.UphillPath where
   cells := p.cells ++ [c]
   nonempty := by simp
-  first_valley := by
-    rw [List.head_append_of_ne_nil p.nonempty]
-    exact p.first_valley
-  adjacent := by
-    apply List.IsChain.append p.adjacent (List.isChain_singleton _)
-    intro x hx y hy
-    rw [(List.getLast_eq_iff_getLast?_eq_some p.nonempty).mp rfl, Option.mem_some] at hx
-    rw [List.head?_singleton, Option.mem_some] at hy
-    rw [← hx, ← hy]
-    exact hadj
-  increasing := by
-    apply List.IsChain.append p.increasing (List.isChain_singleton _)
-    intro x hx y hy
-    rw [(List.getLast_eq_iff_getLast?_eq_some p.nonempty).mp rfl, Option.mem_some] at hx
-    rw [List.head?_singleton, Option.mem_some] at hy
-    rw [← hx, ← hy]
-    exact hlt
-
-/-- A path that does not end at a valley has at least two cells. -/
-theorem NordicSquare.UphillPath.two_le_length {n : ℕ} {ns : NordicSquare n} (p : ns.UphillPath)
-    (h : ¬ ns.Valley p.last) : 2 ≤ p.cells.length := by
-  by_contra hle
-  have hpos := List.length_pos_iff_ne_nil.2 p.nonempty
-  obtain ⟨a, ha⟩ := List.length_eq_one_iff.1 (by omega : p.cells.length = 1)
-  apply h
-  have hfv := p.first_valley
-  simp only [NordicSquare.UphillPath.last, ha, List.head_singleton,
-    List.getLast_singleton] at hfv ⊢
-  exact hfv
+  first_valley := by rw [List.head_append_of_ne_nil p.nonempty]; exact p.first_valley
+  adjacent := isChain_concat p.nonempty p.adjacent hadj
+  increasing := isChain_concat p.nonempty p.increasing hlt
 
 /-- Exactly one uphill path ends at a valley. -/
 theorem NordicSquare.card_pathsTo_of_valley {n : ℕ} {ns : NordicSquare n} {c : Cell n}
@@ -562,12 +216,15 @@ theorem NordicSquare.card_pathsTo_of_valley {n : ℕ} {ns : NordicSquare n} {c :
   rw [Finset.card_eq_one]
   refine ⟨ns.singletonPath c h, Finset.eq_singleton_iff_unique_mem.mpr ⟨?_, fun p hp ↦ ?_⟩⟩
   · simp [NordicSquare.mem_pathsTo, NordicSquare.UphillPath.last, NordicSquare.singletonPath]
-  · have hp' : p.cells.getLast p.nonempty = c := NordicSquare.mem_pathsTo.mp hp
+  · have hp' : p.cells.getLast p.nonempty = c := ns.mem_pathsTo.mp hp
     apply NordicSquare.UphillPath.ext
     have hlen : p.cells.length = 1 := by
       by_contra hne
       have hpos := List.length_pos_iff_ne_nil.2 p.nonempty
-      obtain ⟨hadj, hlt⟩ := p.penultimate_props (by omega)
+      have hne' : p.cells.dropLast ≠ [] := by
+        rw [List.ne_nil_iff_length_pos, List.length_dropLast]; omega
+      have hadj := p.adjacent.rel_getLast_dropLast hne'
+      have hlt := p.increasing.rel_getLast_dropLast hne'
       rw [hp'] at hadj hlt
       exact absurd (h _ hadj.symm) (lt_asymm hlt)
     obtain ⟨a, ha⟩ := List.length_eq_one_iff.1 hlen
@@ -575,53 +232,54 @@ theorem NordicSquare.card_pathsTo_of_valley {n : ℕ} {ns : NordicSquare n} {c :
     change p.cells = [c]
     rw [ha, hp']
 
-/-- The paths ending at a non-valley are the paths ending at one of its smaller
-neighbours, extended by one cell. -/
+/-- The paths ending at a non-valley correspond to paths ending at its smaller neighbours. -/
 theorem NordicSquare.card_pathsTo_of_not_valley {n : ℕ} {ns : NordicSquare n} {c : Cell n}
     (h : ¬ ns.Valley c) :
     (ns.pathsTo c).card = ∑ c' ∈ ns.smaller c, (ns.pathsTo c').card := by
-  have hlen : ∀ p ∈ ns.pathsTo c, 2 ≤ p.cells.length := fun p hp ↦
-    p.two_le_length (by rwa [NordicSquare.mem_pathsTo.mp hp])
-  have hsm : ∀ q ∈ Finset.univ.filter fun q : ns.UphillPath ↦ q.last ∈ ns.smaller c,
-      Adjacent q.last c ∧ (ns q.last : ℕ) < (ns c : ℕ) := fun q hq ↦
-    let h' := NordicSquare.mem_smaller.mp (Finset.mem_filter.mp hq).2
-    ⟨h'.1.symm, h'.2⟩
-  have h1 : (ns.pathsTo c).card =
-      (Finset.univ.filter fun q : ns.UphillPath ↦ q.last ∈ ns.smaller c).card := by
+  classical
+  have hlen : ∀ p ∈ ns.pathsTo c, 2 ≤ p.cells.length := fun p hp ↦ by
+    by_contra hlt
+    have hpos := List.length_pos_iff_ne_nil.2 p.nonempty
+    obtain ⟨a, ha⟩ := List.length_eq_one_iff.1 (by omega : p.cells.length = 1)
+    have hlast : a = c := by simpa [NordicSquare.UphillPath.last, ha] using ns.mem_pathsTo.mp hp
+    have hfv := p.first_valley
+    simp only [ha, List.head_singleton, hlast] at hfv
+    exact h hfv
+  have hmem : ∀ q ∈ (ns.smaller c).biUnion ns.pathsTo,
+      Adjacent q.last c ∧ (ns q.last : ℕ) < (ns c : ℕ) := fun q hq ↦ by
+    obtain ⟨c', hc', hqc'⟩ := Finset.mem_biUnion.mp hq
+    rw [← ns.mem_pathsTo.mp hqc'] at hc'
+    have h' := ns.mem_smaller.mp hc'
+    exact ⟨h'.1.symm, h'.2⟩
+  have hbij : (ns.pathsTo c).card = ((ns.smaller c).biUnion ns.pathsTo).card := by
     refine Finset.card_bij' (fun p hp ↦ p.dropLast (hlen p hp))
-      (fun q hq ↦ q.snoc c (hsm q hq).1 (hsm q hq).2) ?_ ?_ ?_ ?_
+      (fun q hq ↦ q.snoc c (hmem q hq).1 (hmem q hq).2) ?_ ?_ ?_ ?_
     · intro p hp
-      have hp' : p.cells.getLast p.nonempty = c := NordicSquare.mem_pathsTo.mp hp
-      obtain ⟨hadj, hlt⟩ := p.penultimate_props (hlen p hp)
+      have hp' : p.cells.getLast p.nonempty = c := ns.mem_pathsTo.mp hp
+      have hne' : p.cells.dropLast ≠ [] := (p.dropLast (hlen p hp)).nonempty
+      have hadj := p.adjacent.rel_getLast_dropLast hne'
+      have hlt := p.increasing.rel_getLast_dropLast hne'
       rw [hp'] at hadj hlt
-      exact Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, NordicSquare.mem_smaller.mpr ⟨hadj.symm, hlt⟩⟩
-    · intro q hq
-      rw [NordicSquare.mem_pathsTo]
-      exact List.getLast_append_singleton _
+      exact Finset.mem_biUnion.mpr ⟨(p.dropLast (hlen p hp)).last,
+        ns.mem_smaller.mpr ⟨hadj.symm, hlt⟩, ns.mem_pathsTo.mpr rfl⟩
+    · intro q _
+      exact ns.mem_pathsTo.mpr (List.getLast_append_singleton _)
     · intro p hp
-      have hp' : p.cells.getLast p.nonempty = c := NordicSquare.mem_pathsTo.mp hp
       apply NordicSquare.UphillPath.ext
       change p.cells.dropLast ++ [c] = p.cells
-      rw [← hp']
+      rw [← ns.mem_pathsTo.mp hp]
       exact List.dropLast_append_getLast p.nonempty
-    · intro q hq
+    · intro q _
       apply NordicSquare.UphillPath.ext
-      change (q.cells ++ [c]).dropLast = q.cells
       exact List.dropLast_concat
-  have h2 : (Finset.univ.filter fun q : ns.UphillPath ↦ q.last ∈ ns.smaller c).card =
-      ∑ c' ∈ ns.smaller c, (ns.pathsTo c').card := by
-    refine (Finset.card_eq_sum_card_fiberwise (f := fun q : ns.UphillPath ↦ q.last)
-      (s := Finset.univ.filter fun q : ns.UphillPath ↦ q.last ∈ ns.smaller c)
-      (t := ns.smaller c) (fun q hq ↦ (Finset.mem_filter.mp hq).2)).trans ?_
-    refine Finset.sum_congr rfl fun c' hc' ↦ ?_
-    congr 1
-    ext q
-    simp only [NordicSquare.pathsTo, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨fun hq ↦ hq.2, fun hq ↦ ⟨hq ▸ hc', hq⟩⟩
-  rw [h1, h2]
+  rw [hbij, Finset.card_biUnion]
+  intro c₁ _ c₂ _ hne
+  dsimp only [Function.onFun]
+  rw [Finset.disjoint_left]
+  intro p hp₁ hp₂
+  exact hne ((ns.mem_pathsTo.mp hp₁).symm.trans (ns.mem_pathsTo.mp hp₂))
 
-/-- The number of uphill paths, counted by last cell. -/
+/-- The total number of uphill paths, partitioned by last cell. -/
 theorem NordicSquare.card_uphillPath {n : ℕ} (ns : NordicSquare n) :
     Nat.card ns.UphillPath = ∑ c : Cell n, (ns.pathsTo c).card := by
   rw [Nat.card_eq_fintype_card, ← Finset.card_univ,
@@ -638,1762 +296,563 @@ theorem NordicSquare.one_le_card_pathsTo {n : ℕ} (ns : NordicSquare n) (c : Ce
   | _ k ih =>
     intro c hk
     by_cases hv : ns.Valley c
-    · rw [NordicSquare.card_pathsTo_of_valley hv]
-    · rw [NordicSquare.card_pathsTo_of_not_valley hv]
-      obtain ⟨c', hc'⟩ := NordicSquare.smaller_nonempty_of_not_valley hv
-      calc 1 ≤ (ns.pathsTo c').card :=
-            ih _ (hk ▸ (NordicSquare.mem_smaller.mp hc').2) c' rfl
+    · rw [ns.card_pathsTo_of_valley hv]
+    · rw [ns.card_pathsTo_of_not_valley hv]
+      have hne : (ns.smaller c).Nonempty :=
+        Finset.ne_empty_iff_nonempty.mp (mt ns.smaller_eq_empty_iff.mp hv)
+      obtain ⟨c', hc'⟩ := hne
+      calc 1 ≤ (ns.pathsTo c').card := ih _ (hk ▸ (ns.mem_smaller.mp hc').2) c' rfl
         _ ≤ _ := Finset.single_le_sum (f := fun c' ↦ (ns.pathsTo c').card)
             (fun _ _ ↦ Nat.zero_le _) hc'
 
-/-- The key inequality: `N(c) ≥ s(c) + [c is a valley]`. -/
-theorem NordicSquare.le_card_pathsTo {n : ℕ} (ns : NordicSquare n) (c : Cell n) :
-    (ns.smaller c).card + (if ns.Valley c then 1 else 0) ≤ (ns.pathsTo c).card := by
-  by_cases hv : ns.Valley c
-  · simp [NordicSquare.smaller_eq_empty_of_valley hv, hv, NordicSquare.card_pathsTo_of_valley hv]
-  · rw [ite_eq_right hv, add_zero, NordicSquare.card_pathsTo_of_not_valley hv, Finset.card_eq_sum_ones]
-    exact Finset.sum_le_sum fun c' _ ↦ ns.one_le_card_pathsTo c'
+/-! ### Counting adjacent pairs -/
 
-/-- `∑ s(c)` is the number of pairs of adjacent cells. -/
+/-- In `Fin n`, there are `2 * (n - 1)` ordered pairs at distance `1`. -/
+lemma sum_dist_one (n : ℕ) :
+    ∑ a : Fin n, ∑ b : Fin n, (if Nat.dist a.1 b.1 = 1 then 1 else 0) = 2 * (n - 1) := by
+  have hstep : ∑ a : Fin n, ∑ b : Fin n, (if a.1 + 1 = b.1 then 1 else 0) = n - 1 := by
+    cases n with
+    | zero => simp
+    | succ m =>
+      have hinner (a : Fin (m + 1)) :
+          ∑ b : Fin (m + 1), (if a.1 + 1 = b.1 then 1 else 0) = if a = Fin.last m then 0 else 1 := by
+        by_cases ha : a = Fin.last m
+        · rw [ite_eq_left ha]
+          exact Finset.sum_eq_zero fun b _ ↦ ite_eq_right (by subst ha; have := b.2; simp; omega)
+        · have hlt : a.1 + 1 < m + 1 := by
+            have := a.2; have hne : a.1 ≠ m := fun h ↦ ha (Fin.ext h); omega
+          rw [ite_eq_right ha, Finset.sum_eq_single ⟨a.1 + 1, hlt⟩]
+          · simp
+          · intro b _ hb; exact ite_eq_right fun h ↦ hb (Fin.ext h.symm)
+          · intro h; exact absurd (Finset.mem_univ _) h
+      simp_rw [hinner, Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const,
+        Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+        Fintype.card_fin, Nat.nsmul_eq_mul, mul_one]
+  have hsplit (a b : Fin n) :
+      (if Nat.dist a.1 b.1 = 1 then 1 else 0) =
+      (if a.1 + 1 = b.1 then 1 else 0) + (if b.1 + 1 = a.1 then 1 else 0) := by
+    unfold Nat.dist; split_ifs <;> omega
+  simp_rw [hsplit, Finset.sum_add_distrib]
+  rw [hstep, Finset.sum_comm, hstep]
+  omega
+
+/-- The total number of smaller-neighbour incidences equals `2 * n * (n - 1)`, the number of
+unordered adjacent pairs on the `n × n` grid. -/
 theorem NordicSquare.sum_card_smaller {n : ℕ} (ns : NordicSquare n) :
-    ∑ c : Cell n, (ns.smaller c).card = 2 * (n * (n - 1)) :=
-  sum_smaller_eq_gaps ns
+    ∑ c : Cell n, (ns.smaller c).card = 2 * n * (n - 1) := by
+  have hadj_total : ∑ x : Cell n, ∑ y : Cell n, (if Adjacent x y then 1 else 0) =
+      4 * n * (n - 1) := by
+    have hcell (r c : Fin n) :
+        ∑ y : Cell n, (if Adjacent (r, c) y then 1 else 0) =
+        (∑ c' : Fin n, if Nat.dist c.1 c'.1 = 1 then 1 else 0) +
+        (∑ r' : Fin n, if Nat.dist r.1 r'.1 = 1 then 1 else 0) := by
+      have hsplit : ∀ y : Cell n,
+          (if Adjacent (r, c) y then 1 else 0) =
+          (if r = y.1 ∧ Nat.dist c.1 y.2.1 = 1 then 1 else 0) +
+          (if c = y.2 ∧ Nat.dist r.1 y.1.1 = 1 then 1 else 0) := fun ⟨r', c'⟩ ↦ by
+        by_cases hr : r = r' <;> by_cases hc : c = c'
+        · simp [Adjacent, Nat.dist, hr, hc]
+        · simp [Adjacent, Nat.dist, hr, hc]
+        · simp [Adjacent, Nat.dist, hr, hc]
+        · have h1 : 1 ≤ Nat.dist r.1 r'.1 := by
+            have : r.1 ≠ r'.1 := fun h ↦ hr (Fin.ext h); unfold Nat.dist; omega
+          have h2 : 1 ≤ Nat.dist c.1 c'.1 := by
+            have : c.1 ≠ c'.1 := fun h ↦ hc (Fin.ext h); unfold Nat.dist; omega
+          have hna : ¬ Adjacent (r, c) (r', c') := by unfold Adjacent; dsimp; omega
+          simp [hna, hr, hc]
+      simp_rw [hsplit, Finset.sum_add_distrib, Fintype.sum_prod_type]
+      congr 1
+      · rw [Finset.sum_eq_single r]
+        · simp
+        · intro r' _ hr; exact Finset.sum_eq_zero fun _ _ ↦ ite_eq_right fun h ↦ hr h.1.symm
+        · intro h; exact absurd (Finset.mem_univ _) h
+      · refine Finset.sum_congr rfl fun r' _ ↦ ?_
+        rw [Finset.sum_eq_single c]
+        · simp
+        · intro c' _ hc; exact ite_eq_right fun h ↦ hc h.1.symm
+        · intro h; exact absurd (Finset.mem_univ _) h
+    rw [Fintype.sum_prod_type]
+    simp_rw [hcell, Finset.sum_add_distrib, sum_dist_one]
+    rw [Finset.sum_comm (f := fun (r : Fin n) (_ : Fin n) ↦
+      ∑ r' : Fin n, if Nat.dist r.1 r'.1 = 1 then 1 else 0)]
+    simp_rw [sum_dist_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin, Nat.nsmul_eq_mul]
+    have hmul : n * (2 * (n - 1)) = 2 * n * (n - 1) := by rw [← mul_assoc, mul_comm n 2]
+    rw [hmul, ← two_mul, ← mul_assoc, ← mul_assoc]
+    rfl
+  have hsym : ∑ x : Cell n, ∑ y : Cell n, (if Adjacent x y then 1 else 0) =
+      2 * ∑ c : Cell n, (ns.smaller c).card := by
+    have hpart (x y : Cell n) :
+        (if Adjacent x y then 1 else 0) =
+        (if Adjacent x y ∧ (ns y : ℕ) < (ns x : ℕ) then 1 else 0) +
+        (if Adjacent y x ∧ (ns x : ℕ) < (ns y : ℕ) then 1 else 0) := by
+      by_cases hadj : Adjacent x y
+      · rcases lt_or_gt_of_ne (ns.value_ne_of_adjacent hadj) with h | h <;>
+          simp [hadj, hadj.symm, h, lt_asymm h]
+      · simp [hadj, show ¬ Adjacent y x from fun h ↦ hadj h.symm]
+    simp_rw [hpart, Finset.sum_add_distrib]
+    rw [Finset.sum_comm (f := fun x y ↦ if Adjacent y x ∧ (ns x : ℕ) < (ns y : ℕ) then 1 else 0)]
+    simp_rw [← Finset.card_filter]
+    change ∑ x, (ns.smaller x).card + ∑ x, (ns.smaller x).card = _
+    omega
+  have h4 : 4 * n * (n - 1) = 2 * (2 * n * (n - 1)) := by
+    rw [← mul_assoc, ← mul_assoc]; rfl
+  omega
 
 /-- **Lower bound**: every Nordic square on an `n × n` board has at least
 `2 * n * (n - 1) + 1` uphill paths. -/
 theorem lower_bound {n : ℕ} (hn : 1 ≤ n) (ns : NordicSquare n) :
     2 * n * (n - 1) + 1 ≤ Nat.card ns.UphillPath := by
-  -- The cell with the smallest value is a valley.
   have : Nonempty (Cell n) := ⟨(⟨0, hn⟩, ⟨0, hn⟩)⟩
   obtain ⟨v, -, hmin⟩ := Finset.exists_min_image Finset.univ (fun c : Cell n ↦ (ns c : ℕ))
     Finset.univ_nonempty
-  have hv : ns.Valley v := ns.valley_of_no_smaller_neighbor fun ⟨c', _, hlt⟩ ↦
-    absurd (hmin c' (Finset.mem_univ _)) (not_le.mpr hlt)
+  have hv : ns.Valley v := ns.smaller_eq_empty_iff.mp <|
+    Finset.filter_eq_empty_iff.mpr fun c' _ ⟨_, hlt⟩ ↦
+      absurd (hmin c' (Finset.mem_univ _)) (not_le.mpr hlt)
   have h1 : 1 ≤ ∑ c : Cell n, (if ns.Valley c then 1 else 0) := by
     have h := Finset.single_le_sum (f := fun c : Cell n ↦ if ns.Valley c then 1 else 0)
       (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ v)
     rwa [ite_eq_left hv] at h
+  have hle : ∀ c : Cell n,
+      (ns.smaller c).card + (if ns.Valley c then 1 else 0) ≤ (ns.pathsTo c).card := by
+    intro c
+    by_cases hvc : ns.Valley c
+    · simp [ns.smaller_eq_empty_iff.mpr hvc, hvc, ns.card_pathsTo_of_valley hvc]
+    · rw [ite_eq_right hvc, add_zero, ns.card_pathsTo_of_not_valley hvc, Finset.card_eq_sum_ones]
+      exact Finset.sum_le_sum fun c' _ ↦ ns.one_le_card_pathsTo c'
   calc 2 * n * (n - 1) + 1
       ≤ ∑ c : Cell n, (ns.smaller c).card + ∑ c : Cell n, (if ns.Valley c then 1 else 0) := by
-        rw [ns.sum_card_smaller, mul_assoc]
-        exact Nat.add_le_add_left h1 _
+        rw [ns.sum_card_smaller]; omega
     _ = ∑ c : Cell n, ((ns.smaller c).card + (if ns.Valley c then 1 else 0)) :=
         Finset.sum_add_distrib.symm
-    _ ≤ ∑ c : Cell n, (ns.pathsTo c).card := Finset.sum_le_sum fun c _ ↦ ns.le_card_pathsTo c
+    _ ≤ ∑ c : Cell n, (ns.pathsTo c).card := Finset.sum_le_sum fun c _ ↦ hle c
     _ = Nat.card ns.UphillPath := ns.card_uphillPath.symm
 
-/-- In a good square, a cell that is neither a valley nor a hill has exactly one
-smaller neighbour. -/
-theorem NordicSquare.Good.exists_smaller_eq_singleton {n : ℕ} {ns : NordicSquare n}
-    (hg : ns.Good) {c : Cell n} (hv : ¬ ns.Valley c) (hh : ¬ ns.Hill c) :
-    ∃ c', ns.smaller c = {c'} ∧ ¬ ns.Hill c' := by
-  obtain ⟨c', ⟨hadj, hlt⟩, hu⟩ := hg.one_smaller c hv hh
-  refine ⟨c', Finset.eq_singleton_iff_unique_mem.mpr
-    ⟨NordicSquare.mem_smaller.mpr ⟨hadj, hlt⟩, fun x hx ↦ hu x (NordicSquare.mem_smaller.mp hx)⟩,
-    fun hh' ↦ absurd (hh' c hadj.symm) (lt_asymm hlt)⟩
+/-!
+### Abstract construction from an induced rooted tree
 
-/-- In a good square, exactly one uphill path ends at each cell that is not a hill. -/
-theorem NordicSquare.Good.card_pathsTo_of_not_hill {n : ℕ} {ns : NordicSquare n}
-    (hg : ns.Good) (c : Cell n) (hh : ¬ ns.Hill c) : (ns.pathsTo c).card = 1 := by
-  suffices H : ∀ k (c : Cell n), (ns c : ℕ) = k → ¬ ns.Hill c → (ns.pathsTo c).card = 1 from
-    H _ c rfl hh
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    intro c hk hh
-    by_cases hv : ns.Valley c
-    · exact NordicSquare.card_pathsTo_of_valley hv
-    · obtain ⟨c', hc', hh'⟩ := hg.exists_smaller_eq_singleton hv hh
-      have hlt : (ns c' : ℕ) < (ns c : ℕ) :=
-        (NordicSquare.mem_smaller.mp (hc' ▸ Finset.mem_singleton_self c')).2
-      rw [NordicSquare.card_pathsTo_of_not_valley hv, hc', Finset.sum_singleton]
-      exact ih _ (hk ▸ hlt) c' rfl hh'
+To achieve equality `2 * n * (n - 1) + 1`, it suffices to partition the `n × n` grid into:
+* a subset `T` whose induced subgraph is a rooted tree (captured by a parent relation
+  `isParent` with a strictly decreasing `depth`), and
+* its complement `Tᶜ`, which is an independent set (every cell outside `T` has at least one
+  neighbour, and all its neighbours lie in `T`).
 
-/-- In a good square, the key inequality is an equality. -/
-theorem NordicSquare.Good.card_pathsTo {n : ℕ} {ns : NordicSquare n} (hg : ns.Good)
-    (c : Cell n) :
-    (ns.pathsTo c).card = (ns.smaller c).card + (if ns.Valley c then 1 else 0) := by
-  by_cases hv : ns.Valley c
-  · simp [NordicSquare.smaller_eq_empty_of_valley hv, hv, NordicSquare.card_pathsTo_of_valley hv]
-  rw [ite_eq_right hv, add_zero]
-  by_cases hh : ns.Hill c
-  · -- The neighbours of a hill are not hills.
-    rw [NordicSquare.card_pathsTo_of_not_valley hv, Finset.card_eq_sum_ones]
-    refine Finset.sum_congr rfl fun c' hc' ↦ hg.card_pathsTo_of_not_hill c' fun hh' ↦ ?_
-    have hadj := (NordicSquare.mem_smaller.mp hc').1
-    exact hg.hills_independent c c' hh hh' hadj.ne hadj
-  · obtain ⟨c', hc', -⟩ := hg.exists_smaller_eq_singleton hv hh
-    rw [hg.card_pathsTo_of_not_hill c hh, hc', Finset.card_singleton]
+Ordering `T` before `Tᶜ`, ordered by `depth` within `T` (breaking ties arbitrarily), produces
+a Nordic square in which `N(c) = 1` for every `c ∈ T`, and `N(c) = |smaller(c)|` for every
+`c ∉ T`, yielding exactly `2 * n * (n - 1) + 1` uphill paths.
+-/
 
-/-- **Counting theorem**: a good Nordic square on an `n × n` board
-has exactly `2 * n * (n - 1) + 1` uphill paths. -/
-theorem NordicSquare.good_count {n : ℕ} (ns : NordicSquare n) (hg : ns.Good) :
-    Nat.card ns.UphillPath = 2 * n * (n - 1) + 1 := by
-  obtain ⟨v, hv, hu⟩ := hg.valley_unique
-  have h1 : ∑ c : Cell n, (if ns.Valley c then 1 else 0) = 1 := by
-    rw [Finset.sum_eq_single v (fun c _ hc ↦ ite_eq_right fun h ↦ hc (hu c h))
-      (fun h ↦ absurd (Finset.mem_univ v) h), ite_eq_left hv]
-  rw [ns.card_uphillPath, Finset.sum_congr rfl (fun c _ ↦ hg.card_pathsTo c),
-    Finset.sum_add_distrib, ns.sum_card_smaller, h1, mul_assoc]
+/-- An induced rooted tree in the `n × n` grid whose complement is an independent set. -/
+structure TreeLayout (n : ℕ) where
+  inTree : Cell n → Bool
+  root : Cell n
+  isParent : Cell n → Cell n → Prop
+  depth : Cell n → ℕ
+  root_inTree : inTree root = true
+  root_no_parent : ∀ y, ¬ isParent root y
+  indep : ∀ {x y}, inTree x = false → Adjacent x y → inTree y = true
+  parent_adj : ∀ {x y}, isParent x y → Adjacent x y
+  parent_exists : ∀ {x}, inTree x = true → x ≠ root →
+    ∃ y, isParent x y ∧ inTree y = true
+  parent_unique : ∀ {x y z}, isParent x y → isParent x z → y = z
+  parent_depth : ∀ {x y}, inTree x = true → inTree y = true → isParent x y → depth y < depth x
+  adj_parent : ∀ {x y}, inTree x = true → inTree y = true → Adjacent x y →
+    isParent x y ∨ isParent y x
 
-/-- Every Nordic square on the `1 × 1` board is good. -/
-theorem good_of_one (ns : NordicSquare 1) : ns.Good := by
-  have hna : ∀ c c' : Cell 1, ¬ Adjacent c c' := fun c c' h ↦ h.ne (Subsingleton.elim _ _)
-  exact
-    { valley_unique := ⟨(0, 0), fun c' h ↦ absurd h (hna _ _), fun _ _ ↦ Subsingleton.elim _ _⟩
-      one_smaller := fun c hv ↦ absurd (fun c' h ↦ absurd h (hna _ _)) hv
-      hills_independent := fun _ _ _ _ _ h ↦ hna _ _ h }
+/-- Lexicographic key placing tree cells before non-tree cells, ordered by depth within the tree,
+with coordinates breaking ties. -/
+def TreeLayout.key {n : ℕ} (L : TreeLayout n) (c : Cell n) :
+    Bool ×ₗ ℕ ×ₗ Fin n ×ₗ Fin n :=
+  toLex (!L.inTree c, toLex (L.depth c, toLex c))
 
-/-- The column offset of the construction (handles the case `m % 3 = 1`). -/
+lemma TreeLayout.key_injective {n : ℕ} (L : TreeLayout n) : Function.Injective L.key := by
+  intro x y h
+  simp only [TreeLayout.key, EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq] at h
+  exact h.2.2
+
+lemma TreeLayout.key_lt_of_inTree {n : ℕ} (L : TreeLayout n) {x y : Cell n}
+    (hx : L.inTree x = true) (hy : L.inTree y = false) : L.key x < L.key y :=
+  Prod.Lex.left _ _ (by simp [hx, hy])
+
+lemma TreeLayout.key_lt_of_depth {n : ℕ} (L : TreeLayout n) {x y : Cell n}
+    (hT : L.inTree x = L.inTree y) (hd : L.depth x < L.depth y) : L.key x < L.key y := by
+  unfold TreeLayout.key
+  rw [hT]
+  exact Prod.Lex.right _ (Prod.Lex.left _ _ hd)
+
+/-- Order isomorphism from the image of `L.key` to `Fin (n ^ 2)`. -/
+noncomputable def TreeLayout.keyIso {n : ℕ} (L : TreeLayout n) :
+    ↥(Finset.univ.image L.key) ≃o Fin (n ^ 2) :=
+  ((Finset.univ.image L.key).orderIsoOfFin <| by
+    rw [Finset.card_image_of_injective _ L.key_injective, Finset.card_univ,
+      Fintype.card_prod, Fintype.card_fin, pow_two]).symm
+
+/-- The Nordic square obtained by ranking all cells according to `L.key`. -/
+noncomputable def TreeLayout.toNordicSquare {n : ℕ} (L : TreeLayout n) : NordicSquare n :=
+  let e₁ : Cell n ≃ ↥(Finset.univ.image L.key) := Equiv.ofBijective
+    (fun c ↦ ⟨L.key c, Finset.mem_image_of_mem _ (Finset.mem_univ c)⟩)
+    ⟨fun _ _ h ↦ L.key_injective (congrArg Subtype.val h),
+     fun ⟨_, hy⟩ ↦ by obtain ⟨c, -, rfl⟩ := Finset.mem_image.mp hy; exact ⟨c, rfl⟩⟩
+  let e₃ : Fin (n ^ 2) ≃ Finset.Icc 1 (n ^ 2) :=
+    { toFun := fun k ↦ ⟨k.1 + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+      invFun := fun y ↦ ⟨y.1 - 1, by have := Finset.mem_Icc.mp y.2; omega⟩
+      left_inv := fun k ↦ Fin.ext (by simp)
+      right_inv := fun y ↦ Subtype.ext (by have := Finset.mem_Icc.mp y.2; simp; omega) }
+  e₁.trans (L.keyIso.toEquiv.trans e₃)
+
+lemma TreeLayout.toNordicSquare_lt_iff {n : ℕ} (L : TreeLayout n) (x y : Cell n) :
+    (L.toNordicSquare x : ℕ) < (L.toNordicSquare y : ℕ) ↔ L.key x < L.key y := by
+  show (L.keyIso ⟨L.key x, _⟩).1 + 1 < (L.keyIso ⟨L.key y, _⟩).1 + 1 ↔ L.key x < L.key y
+  rw [Nat.add_lt_add_iff_right, ← Fin.lt_def, L.keyIso.lt_iff_lt]
+  rfl
+
+/-- Any `TreeLayout` yields a Nordic square with exactly `2 * n * (n - 1) + 1` uphill paths. -/
+theorem TreeLayout.card_uphillPath {n : ℕ} (L : TreeLayout n) :
+    Nat.card L.toNordicSquare.UphillPath = 2 * n * (n - 1) + 1 := by
+  set ns := L.toNordicSquare
+  have hroot_valley : ns.Valley L.root := by
+    intro y hadj
+    rw [L.toNordicSquare_lt_iff]
+    cases hy : L.inTree y
+    · exact L.key_lt_of_inTree L.root_inTree hy
+    · rcases L.adj_parent L.root_inTree hy hadj with hp | hp
+      · exact absurd hp (L.root_no_parent y)
+      · exact L.key_lt_of_depth (by rw [L.root_inTree, hy])
+          (L.parent_depth hy L.root_inTree hp)
+  have htree_smaller : ∀ x, L.inTree x = true → x ≠ L.root →
+      ∃ y, ns.smaller x = {y} ∧ L.inTree y = true := by
+    intro x hx hne
+    obtain ⟨y, hp, hy⟩ := L.parent_exists hx hne
+    refine ⟨y, Finset.eq_singleton_iff_unique_mem.mpr ⟨?_, fun z hz ↦ ?_⟩, hy⟩
+    · exact ns.mem_smaller.mpr ⟨L.parent_adj hp, (L.toNordicSquare_lt_iff y x).mpr
+        (L.key_lt_of_depth (by rw [hy, hx]) (L.parent_depth hx hy hp))⟩
+    · obtain ⟨hadj_z, hlt_z⟩ := ns.mem_smaller.mp hz
+      rw [L.toNordicSquare_lt_iff] at hlt_z
+      have hzT : L.inTree z = true := by
+        cases h : L.inTree z
+        · exact absurd (L.key_lt_of_inTree hx h) (lt_asymm hlt_z)
+        · rfl
+      rcases L.adj_parent hx hzT hadj_z with hxz | hzx
+      · exact L.parent_unique hxz hp
+      · exact absurd (L.key_lt_of_depth (by rw [hx, hzT]) (L.parent_depth hzT hx hzx))
+          (lt_asymm hlt_z)
+  have htree_paths : ∀ x, L.inTree x = true → (ns.pathsTo x).card = 1 := by
+    suffices H : ∀ k x, (ns x : ℕ) = k → L.inTree x = true → (ns.pathsTo x).card = 1 from
+      fun x hx ↦ H _ x rfl hx
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      intro x hk hx
+      by_cases hxr : x = L.root
+      · exact hxr ▸ ns.card_pathsTo_of_valley hroot_valley
+      · obtain ⟨y, hsm, hy⟩ := htree_smaller x hx hxr
+        have hnv : ¬ ns.Valley x := mt ns.smaller_eq_empty_iff.mpr (by rw [hsm]; simp)
+        have hlt : (ns y : ℕ) < (ns x : ℕ) :=
+          (ns.mem_smaller.mp (hsm ▸ Finset.mem_singleton_self y)).2
+        rw [ns.card_pathsTo_of_not_valley hnv, hsm, Finset.sum_singleton]
+        exact ih _ (hk ▸ hlt) y rfl hy
+  have hcell : ∀ x, (ns.pathsTo x).card = (ns.smaller x).card + if x = L.root then 1 else 0 := by
+    intro x
+    by_cases hxr : x = L.root
+    · subst hxr
+      simp [ns.smaller_eq_empty_iff.mpr hroot_valley, ns.card_pathsTo_of_valley hroot_valley]
+    · rw [ite_eq_right hxr, add_zero]
+      cases hx : L.inTree x
+      · -- Since `x ≠ L.root`, the board has side at least 2, so `x` has an adjacent cell.
+        have hn2 : 2 ≤ n := by
+          by_contra hlt
+          have hx1 := x.1.2
+          have hn1 : n = 1 := by omega
+          subst hn1
+          exact hxr (Subsingleton.elim x L.root)
+        obtain ⟨y, hadj⟩ : ∃ y : Cell n, Adjacent x y := by
+          by_cases hi : x.1.1 = 0
+          · exact ⟨(⟨1, by omega⟩, x.2), by simp [Adjacent, Nat.dist, hi]⟩
+          · exact ⟨(⟨x.1.1 - 1, by omega⟩, x.2), by
+              simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero]; omega⟩
+        have hnv : ¬ ns.Valley x := fun hv ↦
+          lt_asymm ((L.toNordicSquare_lt_iff _ _).mp (hv y hadj))
+            (L.key_lt_of_inTree (L.indep hx hadj) hx)
+        rw [ns.card_pathsTo_of_not_valley hnv, Finset.card_eq_sum_ones]
+        exact Finset.sum_congr rfl fun y hy ↦
+          htree_paths y (L.indep hx (ns.mem_smaller.mp hy).1)
+      · obtain ⟨y, hsm, -⟩ := htree_smaller x hx hxr
+        rw [htree_paths x hx, hsm, Finset.card_singleton]
+  rw [ns.card_uphillPath, Finset.sum_congr rfl fun x _ ↦ hcell x,
+    Finset.sum_add_distrib, ns.sum_card_smaller, Finset.sum_ite_eq']
+  simp
+
+/-!
+### Concrete tree layout: the comb-strip construction
+
+For all `m ≥ 1`, we use the standard 6-column-periodic comb-strip pattern (shifted by 1 column
+when `m % 3 = 1` so no comb tooth falls on the right boundary without its backbone; this also
+handles `m = 1` uniformly since `(0, 0)` lands at pattern column `1`):
+
+```
+j mod 6:  0   1   2 | 3   4   5
+r = 0:    . ← . ← . ← .   #   . ←
+              ↑       ↑       ↓
+r = 1:    #   .   #   . ← . ← .
+              ↑           ↑
+r = 2:    . → . ← .   #   .   #
+              ↑           ↑
+r = 3:    #   .   #   . → . ← .
+```
+
+Here `.` denotes tree cells (`isTreeJ`), `#` denotes non-tree cells (an independent set),
+arrows show `parentDir`, and `depthJ` is the exact distance to `(0, 0)` along the arrows.
+-/
+
+/-- Column offset ensuring that no right-boundary column has pattern residue `0 (mod 3)`. -/
 def pOffset (m : ℕ) : ℕ := if m % 3 = 1 then 1 else 0
 
-/-- Whether a cell with pattern-column residue `jm6 = j % 6` and row `r` is a tree
-cell of the construction (its complement are the hills). -/
-def isTreeJ (jm6 : ℕ) (r : ℕ) : Bool :=
-  if jm6 = 1 then true
-  else if jm6 = 4 then r ≥ 1
-  else if jm6 = 0 ∨ jm6 = 2 then r % 2 = 0
-  else r % 2 = 1 ∨ r = 0
+/-- Whether pattern column residue `jm6` and row `r` is in the tree. -/
+def isTreeJ (jm6 r : ℕ) : Bool :=
+  match jm6 with
+  | 1 => true
+  | 4 => decide (1 ≤ r)
+  | 0 | 2 => decide (r % 2 = 0)
+  | _ => decide (r % 2 = 1 ∨ r = 0)
 
-/-- Whether a cell of the board is a tree cell of the construction. -/
-def isTree (m : ℕ) (x : Fin m × Fin m) : Bool :=
-  isTreeJ ((x.2.1 + pOffset m) % 6) x.1.1
+/-- The four cardinal directions for parent pointers. -/
+inductive Dir
+  | left | right | up | down
+  deriving DecidableEq
 
-/-- The position of column-in-strip `cs` within its row in the strip order. -/
-def cspos (cs : ℕ) : ℕ := if cs = 1 then 0 else if cs = 0 then 1 else 2
+/-- Direction from a tree cell `(r, j)` to its parent in the comb-strip tree. -/
+def parentDir (jm6 r : ℕ) : Dir :=
+  match jm6, r with
+  | 0, 0 => .left
+  | 0, _ => .right
+  | 1, 0 => .left
+  | 1, _ => .up
+  | 2, _ => .left
+  | 3, 0 => .left
+  | 3, 1 => .up
+  | 3, _ => .right
+  | 4, 1 => .left
+  | 4, _ => .up
+  | 5, 0 => .down
+  | 5, _ => .left
+  | _, _ => .left
 
-/-- `cspos` is at most 2. -/
-theorem cspos_le (cs : ℕ) : cspos cs ≤ 2 := by
-  by_cases h1 : cs = 1 <;> by_cases h0 : cs = 0 <;> simp [cspos, h1, h0]
+/-- Exact tree depth of a cell at pattern column `j` and row `r`. -/
+def depthJ (j r : ℕ) : ℕ :=
+  8 * (j / 6) +
+  match j % 6, r with
+  | 0, 0 => 0
+  | 1, r => 1 + r
+  | 2, 0 => 2
+  | 0, r | 2, r => 2 + r
+  | 3, 0 => 3
+  | 3, 1 => 4
+  | 4, r => 4 + r
+  | 5, 1 => 6
+  | 5, 0 => 7
+  | 3, r | 5, r => 5 + r
+  | _, _ => 0
 
-/-- `cspos` is injective on `{0, 1, 2}`. -/
-theorem cspos_injective {a b : ℕ} (ha : a ≤ 2) (hb : b ≤ 2) (h : cspos a = cspos b) : a = b := by
-  unfold cspos at h
-  interval_cases a <;> interval_cases b <;> simp_all
+/-- `IsDir d x y` means `y` is the neighbour of `x` in direction `d`. -/
+def IsDir {m : ℕ} (d : Dir) (x y : Cell m) : Prop :=
+  match d with
+  | .left  => y.1.1 = x.1.1 ∧ y.2.1 + 1 = x.2.1
+  | .right => y.1.1 = x.1.1 ∧ y.2.1 = x.2.1 + 1
+  | .up    => y.2.1 = x.2.1 ∧ y.1.1 + 1 = x.1.1
+  | .down  => y.2.1 = x.2.1 ∧ y.1.1 = x.1.1 + 1
 
-/-- The within-strip order key of a cell (pattern column `j`, row `r`). -/
-def subKey (_m : ℕ) (j : ℕ) (r : ℕ) : ℕ :=
-  if (j / 3) % 2 = 0 then
-    if r = 0 then j % 3
-    else 3 + 3 * (r - 1) + cspos (j % 3)
-  else
-    if r = 0 then (if j % 3 = 0 then 0 else 4)
-    else if r = 1 then 1 + (j % 3)
-    else 5 + 3 * (r - 2) + cspos (j % 3)
+lemma IsDir.unique {m : ℕ} {d : Dir} {x y z : Cell m} (hy : IsDir d x y) (hz : IsDir d x z) :
+    y = z := by
+  cases d <;> exact Prod.ext (Fin.ext (by simp only [IsDir] at hy hz; omega))
+    (Fin.ext (by simp only [IsDir] at hy hz; omega))
 
-/-- The within-strip key is less than `3 * m`. -/
-theorem subKey_lt {m j r : ℕ} (hr : r < m) (hm : 2 ≤ m) : subKey m j r < 3 * m := by
-  unfold subKey
-  by_cases hs : (j / 3) % 2 = 0
-  · rw [ite_eq_left hs]
-    by_cases hr0 : r = 0
-    · rw [ite_eq_left hr0]
-      have : j % 3 < 3 := Nat.mod_lt _ (by omega)
-      omega
-    · rw [ite_eq_right hr0]
-      have := cspos_le (j % 3)
-      omega
-  · rw [ite_eq_right hs]
-    by_cases hr0 : r = 0
-    · rw [ite_eq_left hr0]
-      split <;> omega
-    · rw [ite_eq_right hr0]
-      by_cases hr1 : r = 1
-      · rw [ite_eq_left hr1]
-        have : j % 3 < 3 := Nat.mod_lt _ (by omega)
-        omega
-      · rw [ite_eq_right hr1]
-        have := cspos_le (j % 3)
-        omega
+lemma IsDir.adjacent {m : ℕ} {d : Dir} {x y : Cell m} (h : IsDir d x y) : Adjacent x y := by
+  cases d <;> simp only [IsDir, Adjacent, Nat.dist] at h ⊢ <;> omega
 
-/-- The key function of the construction: tree cells come first (in strip order),
-then the hills (in column-major order). -/
-def keyFn (m : ℕ) (x : Fin m × Fin m) : ℕ :=
-  if isTree m x = true then (3 * m) * ((x.2.1 + pOffset m) / 3) + subKey m (x.2.1 + pOffset m) x.1.1
-  else m * m + 3 * m + (x.2.1 * m + x.1.1)
-
-/-- The tree key is less than `m * m + 3 * m`. -/
-theorem keyFn_tree_lt {m : ℕ} (hm : 2 ≤ m) (x : Fin m × Fin m) (hT : isTree m x = true) :
-    keyFn m x < m * m + 3 * m := by
-  unfold keyFn
-  rw [ite_eq_left hT]
-  have hsub := subKey_lt (j := x.2.1 + pOffset m) x.1.2 hm
-  have hj : (x.2.1 + pOffset m) / 3 ≤ m / 3 := by
-    apply Nat.div_le_div_right
-    unfold pOffset
-    split <;> omega
-  have h3m : 3 * (m / 3) ≤ m := by
-    have h := Nat.div_add_mod m 3
-    omega
-  have hle : (3 * m) * ((x.2.1 + pOffset m) / 3) ≤ (3 * m) * (m / 3) :=
-    Nat.mul_le_mul_left (3 * m) hj
-  have hle2 : m * (3 * (m / 3)) ≤ m * m := Nat.mul_le_mul_left m h3m
-  have hring : (3 * m) * (m / 3) = m * (3 * (m / 3)) := by ring
+lemma adjacent_iff_isDir {m : ℕ} {x y : Cell m} :
+    Adjacent x y ↔ IsDir .left x y ∨ IsDir .right x y ∨ IsDir .up x y ∨ IsDir .down x y := by
+  simp only [Adjacent, Nat.dist, IsDir]
   omega
 
-/-- The subKey determines the row (within a strip, for tree cells). -/
-theorem subKey_inj {m j r₁ r₂ : ℕ} (h : subKey m j r₁ = subKey m j r₂) : r₁ = r₂ := by
-  unfold subKey at h
-  by_cases hs : (j / 3) % 2 = 0
-  · simp only [ite_eq_left hs] at h
-    by_cases hr1 : r₁ = 0
-    · simp only [ite_eq_left hr1] at h
-      by_cases hr2 : r₂ = 0
-      · simp only [ite_eq_left hr2] at h
-        exact hr1.trans hr2.symm
-      · simp only [ite_eq_right hr2] at h
-        have hc := cspos_le (j % 3)
-        have hmod : j % 3 < 3 := Nat.mod_lt _ (by omega)
-        omega
-    · simp only [ite_eq_right hr1] at h
-      by_cases hr2 : r₂ = 0
-      · simp only [ite_eq_left hr2] at h
-        have hc := cspos_le (j % 3)
-        have hmod : j % 3 < 3 := Nat.mod_lt _ (by omega)
-        omega
-      · simp only [ite_eq_right hr2] at h
-        have hc := cspos_le (j % 3)
-        have hd : 3 * (r₁ - 1) = 3 * (r₂ - 1) := by omega
-        have := Nat.mul_left_cancel (by omega : 0 < 3) hd
-        omega
-  · simp only [ite_eq_right hs] at h
-    by_cases hr1 : r₁ = 0
-    · simp only [ite_eq_left hr1] at h
-      by_cases hr2 : r₂ = 0
-      · simp only [ite_eq_left hr2] at h
-        exact hr1.trans hr2.symm
-      · simp only [ite_eq_right hr2] at h
-        by_cases hr2' : r₂ = 1
-        · simp only [ite_eq_left hr2'] at h
-          have hmod : j % 3 < 3 := Nat.mod_lt _ (by omega)
-          have hc := cspos_le (j % 3)
-          split at h <;> omega
-        · simp only [ite_eq_right hr2'] at h
-          have hmod : j % 3 < 3 := Nat.mod_lt _ (by omega)
-          have hc := cspos_le (j % 3)
-          split at h <;> omega
-    · simp only [ite_eq_right hr1] at h
-      by_cases hr1' : r₁ = 1
-      · simp only [ite_eq_left hr1'] at h
-        by_cases hr2 : r₂ = 0
-        · simp only [ite_eq_left hr2] at h
-          have hmod : j % 3 < 3 := Nat.mod_lt _ (by omega)
-          split at h <;> omega
-        · simp only [ite_eq_right hr2] at h
-          by_cases hr2' : r₂ = 1
-          · simp only [ite_eq_left hr2'] at h
-            exact hr1'.trans hr2'.symm
-          · simp only [ite_eq_right hr2'] at h
-            have hmod : j % 3 < 3 := Nat.mod_lt _ (by omega)
-            have hc := cspos_le (j % 3)
-            omega
-      · simp only [ite_eq_right hr1'] at h
-        by_cases hr2 : r₂ = 0
-        · simp only [ite_eq_left hr2] at h
-          have hmod : j % 3 < 3 := Nat.mod_lt _ (by omega)
-          have hc := cspos_le (j % 3)
-          split at h <;> omega
-        · simp only [ite_eq_right hr2] at h
-          by_cases hr2' : r₂ = 1
-          · simp only [ite_eq_left hr2'] at h
-            have hmod : j % 3 < 3 := Nat.mod_lt _ (by omega)
-            have hc := cspos_le (j % 3)
-            omega
-          · simp only [ite_eq_right hr2'] at h
-            have hc := cspos_le (j % 3)
-            have hd : 3 * (r₁ - 2) = 3 * (r₂ - 2) := by omega
-            have := Nat.mul_left_cancel (by omega : 0 < 3) hd
-            omega
+lemma isTreeJ_of_false_horiz {j r : ℕ} (h : isTreeJ (j % 6) r = false) :
+    isTreeJ ((j + 1) % 6) r = true ∧ (1 ≤ j → isTreeJ ((j - 1) % 6) r = true) := by
+  have h6 : j % 6 < 6 := Nat.mod_lt j (by omega)
+  refine ⟨?_, fun hj1 ↦ ?_⟩
+  · rw [show (j + 1) % 6 = (j % 6 + 1) % 6 by omega]
+    interval_cases j % 6 <;> simp [isTreeJ] at h ⊢ <;> omega
+  · rw [show (j - 1) % 6 = (j % 6 + 5) % 6 by omega]
+    interval_cases j % 6 <;> simp [isTreeJ] at h ⊢ <;> omega
 
-/-- The subKey of a tree cell determines its row and column-in-strip jointly. -/
-theorem subKey_inj_both {m j₁ j₂ r₁ r₂ : ℕ} (hs : j₁ / 3 = j₂ / 3)
-    (hT1 : isTreeJ (j₁ % 6) r₁ = true) (hT2 : isTreeJ (j₂ % 6) r₂ = true)
-    (h : subKey m j₁ r₁ = subKey m j₂ r₂) : r₁ = r₂ ∧ j₁ % 3 = j₂ % 3 := by
-  have hc1 : j₁ % 3 < 3 := Nat.mod_lt _ (by omega)
-  have hc2 : j₂ % 3 < 3 := Nat.mod_lt _ (by omega)
-  have hcp1 := cspos_le (j₁ % 3)
-  have hcp2 := cspos_le (j₂ % 3)
-  unfold subKey at h
-  by_cases hp : (j₁ / 3) % 2 = 0
-  · -- even strip: subKey < 3 iff r = 0, otherwise cspos determines the column
-    have hp2 : (j₂ / 3) % 2 = 0 := by omega
-    simp only [ite_eq_left hp, ite_eq_left hp2] at h
-    by_cases hr1 : r₁ = 0
-    · simp only [ite_eq_left hr1] at h
-      by_cases hr2 : r₂ = 0
-      · simp only [ite_eq_left hr2] at h
-        exact ⟨hr1.trans hr2.symm, h⟩
-      · simp only [ite_eq_right hr2] at h
-        omega
-    · simp only [ite_eq_right hr1] at h
-      by_cases hr2 : r₂ = 0
-      · simp only [ite_eq_left hr2] at h
-        omega
-      · simp only [ite_eq_right hr2] at h
-        have hr : r₁ = r₂ := by omega
-        have hcp : cspos (j₁ % 3) = cspos (j₂ % 3) := by omega
-        exact ⟨hr, cspos_injective (by omega) (by omega) hcp⟩
-  · -- odd strip: the ranges {0, 4}, {1, 2, 3}, [5, ∞) separate r = 0, r = 1, r ≥ 2
-    have hp2 : ¬(j₂ / 3) % 2 = 0 := by omega
-    simp only [ite_eq_right hp, ite_eq_right hp2] at h
-    by_cases hr1 : r₁ = 0
-    · simp only [ite_eq_left hr1] at h
-      by_cases hr2 : r₂ = 0
-      · simp only [ite_eq_left hr2] at h
-        refine ⟨hr1.trans hr2.symm, ?_⟩
-        have hj16 : j₁ % 6 = j₁ % 3 + 3 := by omega
-        have hj26 : j₂ % 6 = j₂ % 3 + 3 := by omega
-        have hc1ne : j₁ % 3 ≠ 1 := by
-          intro hc
-          rw [hr1, hj16, hc] at hT1
-          simp [isTreeJ] at hT1
-        have hc2ne : j₂ % 3 ≠ 1 := by
-          intro hc
-          rw [hr2, hj26, hc] at hT2
-          simp [isTreeJ] at hT2
-        split at h <;> split at h <;> omega
-      · simp only [ite_eq_right hr2] at h
-        by_cases hr2' : r₂ = 1
-        · simp only [ite_eq_left hr2'] at h
-          split at h <;> omega
-        · simp only [ite_eq_right hr2'] at h
-          split at h <;> omega
-    · simp only [ite_eq_right hr1] at h
-      by_cases hr1' : r₁ = 1
-      · simp only [ite_eq_left hr1'] at h
-        by_cases hr2 : r₂ = 0
-        · simp only [ite_eq_left hr2] at h
-          split at h <;> omega
-        · simp only [ite_eq_right hr2] at h
-          by_cases hr2' : r₂ = 1
-          · simp only [ite_eq_left hr2'] at h
-            exact ⟨hr1'.trans hr2'.symm, by omega⟩
-          · simp only [ite_eq_right hr2'] at h
-            omega
-      · simp only [ite_eq_right hr1'] at h
-        by_cases hr2 : r₂ = 0
-        · simp only [ite_eq_left hr2] at h
-          split at h <;> omega
-        · simp only [ite_eq_right hr2] at h
-          by_cases hr2' : r₂ = 1
-          · simp only [ite_eq_left hr2'] at h
-            omega
-          · simp only [ite_eq_right hr2'] at h
-            have hr : r₁ = r₂ := by omega
-            have hcp : cspos (j₁ % 3) = cspos (j₂ % 3) := by omega
-            exact ⟨hr, cspos_injective (by omega) (by omega) hcp⟩
+lemma isTreeJ_of_false_vert {j r : ℕ} (h : isTreeJ (j % 6) r = false) :
+    isTreeJ (j % 6) (r + 1) = true ∧ (1 ≤ r → isTreeJ (j % 6) (r - 1) = true) := by
+  have h6 : j % 6 < 6 := Nat.mod_lt j (by omega)
+  interval_cases j % 6 <;> simp [isTreeJ] at h ⊢ <;> omega
 
-/-- The key function is injective. -/
-theorem keyFn_injective {m : ℕ} (hm : 2 ≤ m) : Function.Injective (keyFn m) := by
-  intro x y hxy
-  unfold keyFn at hxy
-  by_cases ht1 : isTree m x = true <;> by_cases ht2 : isTree m y = true
-  · -- both tree
-    rw [ite_eq_left ht1, ite_eq_left ht2] at hxy
-    have hK : 0 < 3 * m := by omega
-    have hsub1 := subKey_lt (j := x.2.1 + pOffset m) x.1.2 hm
-    have hsub2 := subKey_lt (j := y.2.1 + pOffset m) y.1.2 hm
-    have hs : (x.2.1 + pOffset m) / 3 = (y.2.1 + pOffset m) / 3 := by
-      have h1 := congrArg (· / (3 * m)) hxy
-      rw [Nat.mul_add_div hK, Nat.mul_add_div hK] at h1
-      rw [Nat.div_eq_of_lt hsub1, Nat.div_eq_of_lt hsub2] at h1
-      omega
-    have hsub : subKey m (x.2.1 + pOffset m) x.1.1 = subKey m (y.2.1 + pOffset m) y.1.1 := by
-      rw [hs] at hxy
-      exact Nat.add_left_cancel hxy
-    obtain ⟨hr, hcs⟩ := subKey_inj_both hs ht1 ht2 hsub
-    have hj : x.2.1 + pOffset m = y.2.1 + pOffset m := Nat.ext_div_mod hs hcs
-    have hx2 : x.2.1 = y.2.1 := by omega
-    have hx1 : x.1.1 = y.1.1 := hr
-    exact Prod.ext (Fin.ext hx1) (Fin.ext hx2)
-  · -- tree vs hill: key x < BIG ≤ key y
-    rw [ite_eq_left ht1] at hxy
-    have hlt := keyFn_tree_lt hm x ht1
-    rw [ite_eq_right ht2] at hxy
-    rw [keyFn, ite_eq_left ht1] at hlt
-    omega
-  · rw [ite_eq_left ht2] at hxy
-    have hlt := keyFn_tree_lt hm y ht2
-    rw [ite_eq_right ht1] at hxy
-    rw [keyFn, ite_eq_left ht2] at hlt
-    omega
-  · -- both hill
-    rw [ite_eq_right ht1, ite_eq_right ht2] at hxy
-    have h1 : x.2.1 * m + x.1.1 = y.2.1 * m + y.1.1 := by omega
-    have hdiv : (x.2.1 * m + x.1.1) / m = (y.2.1 * m + y.1.1) / m := by rw [h1]
-    rw [Nat.mul_comm x.2.1 m, Nat.mul_comm y.2.1 m] at hdiv
-    rw [Nat.mul_add_div (by omega : 0 < m), Nat.mul_add_div (by omega : 0 < m)] at hdiv
-    rw [Nat.div_eq_of_lt x.1.2, Nat.div_eq_of_lt y.1.2, add_zero, add_zero] at hdiv
-    have hx2 : x.2.1 = y.2.1 := hdiv
-    rw [hx2] at h1
-    have hx1 : x.1.1 = y.1.1 := Nat.add_left_cancel h1
-    exact Prod.ext (Fin.ext hx1) (Fin.ext hx2)
+lemma parentDir_left_spec {j r : ℕ} (hT : isTreeJ (j % 6) r = true)
+    (hd : parentDir (j % 6) r = .left) :
+    (j ≤ 1 → r = 0) ∧ (1 ≤ j → isTreeJ ((j - 1) % 6) r = true ∧ depthJ (j - 1) r < depthJ j r) := by
+  have h6 : j % 6 < 6 := Nat.mod_lt j (by omega)
+  interval_cases hj : j % 6 <;> rcases r with _ | _ | r <;>
+    simp only [isTreeJ, parentDir, decide_eq_true_eq] at hT hd <;>
+    try contradiction
+  all_goals
+    refine ⟨by omega, fun hj1 ↦ ?_⟩
+    have hm : (j - 1) % 6 = (j % 6 + 5) % 6 := by omega
+    rw [hj] at hm
+    first
+    | (have hq : (j - 1) / 6 = j / 6 - 1 := by omega
+       simp [isTreeJ, depthJ, hm, hj, hq]; omega)
+    | (have hq : (j - 1) / 6 = j / 6 := by omega
+       simp [isTreeJ, depthJ, hm, hj, hq])
 
-/-- The linear order on cells induced by the key function. -/
-@[reducible] noncomputable def cellOrder (m : ℕ) (hm : 2 ≤ m) : LinearOrder (Fin m × Fin m) :=
-  LinearOrder.lift' (keyFn m) (keyFn_injective hm)
-
-/-- The cell type equipped with the key order (a synonym to avoid instance clashes). -/
-def OrderedCell (m : ℕ) := Fin m × Fin m
-
-instance {m : ℕ} : Fintype (OrderedCell m) := inferInstanceAs (Fintype (Fin m × Fin m))
-
-instance {m : ℕ} : DecidableEq (OrderedCell m) := inferInstanceAs (DecidableEq (Fin m × Fin m))
-
-/-- The identity map from cells to ordered cells. -/
-def OrderedCell.of {m : ℕ} : Cell m ≃ OrderedCell m := Equiv.refl _
-
-/-- The key function is injective for all `m`. -/
-theorem keyFn_injective' (m : ℕ) : Function.Injective (keyFn m) := by
-  rcases Nat.lt_or_ge m 2 with hm | hm
-  · interval_cases m <;> exact Function.injective_of_subsingleton _
-  · exact keyFn_injective hm
-
-/-- The linear order on ordered cells given by the key function. -/
-noncomputable instance OrderedCell.instLinearOrder {m : ℕ} : LinearOrder (OrderedCell m) :=
-  LinearOrder.lift' (keyFn m) (keyFn_injective' m)
-
-/-- The order isomorphism between all cells (with the key order) and `Fin (m ^ 2)`. -/
-noncomputable def nsOfIso {m : ℕ} (_hm : 2 ≤ m) :
-    ↥(Finset.univ : Finset (OrderedCell m)) ≃o Fin (m ^ 2) := by
-  have hcard : (Finset.univ : Finset (OrderedCell m)).card = m ^ 2 := by
-    rw [Finset.card_univ]
-    show Fintype.card (Fin m × Fin m) = m ^ 2
-    rw [Fintype.card_prod, Fintype.card_fin, pow_two]
-  exact (Finset.orderIsoOfFin (Finset.univ : Finset (OrderedCell m)) hcard).symm
-
-/-- The constructed Nordic square: values are positions in the key order plus one. -/
-noncomputable def nsOf {m : ℕ} (hm : 2 ≤ m) : NordicSquare m := by
-  exact {
-  toFun := fun c ↦ ⟨((nsOfIso hm) ⟨OrderedCell.of c, Finset.mem_univ _⟩).1 + 1, by
-    rw [Finset.mem_Icc]
-    have h2 := ((nsOfIso hm) ⟨OrderedCell.of c, Finset.mem_univ _⟩).2
-    omega⟩
-  invFun := fun y ↦ ((nsOfIso hm).symm ⟨y.1 - 1, by
-    have h2 := y.2
-    rw [Finset.mem_Icc] at h2
-    omega⟩).1
-  left_inv := fun c ↦ by
-    have hlt : ((nsOfIso hm) ⟨OrderedCell.of c, Finset.mem_univ _⟩).1 + 1 - 1 < m ^ 2 := by
-      have h2 := ((nsOfIso hm) ⟨OrderedCell.of c, Finset.mem_univ _⟩).2
-      omega
-    show ((nsOfIso hm).symm ⟨((nsOfIso hm) ⟨OrderedCell.of c, Finset.mem_univ _⟩).1 + 1 - 1, hlt⟩).1 = c
-    have h : (⟨((nsOfIso hm) ⟨OrderedCell.of c, Finset.mem_univ _⟩).1 + 1 - 1, hlt⟩ : Fin (m ^ 2)) =
-        (nsOfIso hm) ⟨OrderedCell.of c, Finset.mem_univ _⟩ := by
-      apply Fin.ext
-      simp only [Nat.add_sub_cancel]
-    rw [h, (nsOfIso hm).symm_apply_apply]
-    rfl
-  right_inv := fun y ↦ by
-    show ⟨((nsOfIso hm) ((nsOfIso hm).symm ⟨y.1 - 1, _⟩)).1 + 1, _⟩ = y
-    simp only [(nsOfIso hm).apply_symm_apply]
-    have h2 := y.2
-    rw [Finset.mem_Icc] at h2
-    exact Subtype.ext (Nat.sub_add_cancel h2.1)
-  }
-
-/-- Comparison of values in the constructed square is comparison of keys. -/
-theorem nsOf_lt_iff {m : ℕ} (hm : 2 ≤ m) (c c' : Fin m × Fin m) :
-    (nsOf hm c : ℕ) < (nsOf hm c' : ℕ) ↔ keyFn m c < keyFn m c' := by
-  have h1 : (nsOf hm c : ℕ) = ((nsOfIso hm) ⟨OrderedCell.of c, Finset.mem_univ _⟩).1 + 1 := rfl
-  have h2 : (nsOf hm c' : ℕ) = ((nsOfIso hm) ⟨OrderedCell.of c', Finset.mem_univ _⟩).1 + 1 := rfl
-  rw [h1, h2, Nat.add_lt_add_iff_right]
-  show (nsOfIso hm) ⟨OrderedCell.of c, Finset.mem_univ _⟩ <
-      (nsOfIso hm) ⟨OrderedCell.of c', Finset.mem_univ _⟩ ↔ keyFn m c < keyFn m c'
-  rw [(nsOfIso hm).lt_iff_lt]
-  exact Iff.rfl
-
-/-- Characterization of tree cells by column residue and row. -/
-lemma isTreeJ_true_iff {c r : ℕ} (hc : c < 6) :
-    isTreeJ c r = true ↔
-      c = 1 ∨ (c = 4 ∧ r ≥ 1) ∨ ((c = 0 ∨ c = 2) ∧ r % 2 = 0) ∨
-        ((c = 3 ∨ c = 5) ∧ (r % 2 = 1 ∨ r = 0)) := by
-  unfold isTreeJ
-  by_cases h1 : c = 1
-  · rw [ite_eq_left h1]
-    exact iff_of_true rfl (Or.inl h1)
-  · rw [ite_eq_right h1]
-    by_cases h4 : c = 4
-    · rw [ite_eq_left h4, decide_eq_true_eq]
-      constructor
-      · intro hr
-        exact Or.inr (Or.inl ⟨h4, hr⟩)
-      · rintro (h | ⟨-, hr⟩ | ⟨⟨h0 | h2⟩, -⟩ | ⟨⟨h3 | h5⟩, -⟩)
-        · omega
-        · exact hr
-        · omega
-        · omega
-        · omega
-        · omega
-    · rw [ite_eq_right h4]
-      by_cases h02 : c = 0 ∨ c = 2
-      · rw [ite_eq_left h02, decide_eq_true_eq]
-        constructor
-        · intro hr
-          exact Or.inr (Or.inr (Or.inl ⟨h02, hr⟩))
-        · rintro (h | ⟨h4', -⟩ | ⟨-, hr⟩ | ⟨⟨h3 | h5⟩, -⟩)
-          · omega
-          · omega
-          · exact hr
-          · omega
-          · omega
-      · rw [ite_eq_right h02, decide_eq_true_eq]
-        constructor
-        · intro hr
-          exact Or.inr (Or.inr (Or.inr ⟨by omega, hr⟩))
-        · rintro (h | ⟨h4', -⟩ | ⟨h02', -⟩ | ⟨-, hr⟩)
-          · omega
-          · omega
-          · omega
-          · exact hr
-
-/-- The root cell of the construction (its global key minimum). -/
-def rootCell (m : ℕ) (hm : 2 ≤ m) : Cell m := (⟨0, by omega⟩, ⟨0, by omega⟩)
-
-theorem rootCell_isTree (m : ℕ) (hm : 2 ≤ m) : isTree m (rootCell m hm) = true := by
-  unfold isTree isTreeJ pOffset rootCell
-  split <;> simp
-
-theorem rootCell_key_min (m : ℕ) (hm : 2 ≤ m) (x : Cell m) (hx : x ≠ rootCell m hm) :
-    keyFn m (rootCell m hm) < keyFn m x := by
-  have hpoff : pOffset m ≤ 1 := by
-    unfold pOffset
-    split <;> omega
-  have hrootT : isTree m (rootCell m hm) = true := rootCell_isTree m hm
-  have hrootkey : keyFn m (rootCell m hm) = pOffset m := by
-    have e1 : (rootCell m hm).1.1 = 0 := rfl
-    have e2 : (rootCell m hm).2.1 = 0 := rfl
-    have h3 : (0 + pOffset m) / 3 = 0 := Nat.div_eq_of_lt (by omega)
-    have hmod : (0 + pOffset m) % 3 = pOffset m := by
-      rw [Nat.zero_add]
-      exact Nat.mod_eq_of_lt (by omega)
-    unfold keyFn subKey
-    rw [ite_eq_left hrootT, e1, e2, h3, ite_eq_left (Nat.zero_mod 2), ite_eq_left rfl, hmod]
-    simp
-  rw [hrootkey]
-  by_cases hT : isTree m x = true
-  · unfold keyFn
-    rw [ite_eq_left hT]
-    by_cases hj : (x.2.1 + pOffset m) / 3 = 0
-    · have hj3 : x.2.1 + pOffset m < 3 := by omega
-      unfold subKey
-      have hs : ((x.2.1 + pOffset m) / 3) % 2 = 0 := by omega
-      rw [ite_eq_left hs]
-      by_cases hr : x.1.1 = 0
-      · rw [ite_eq_left hr]
-        by_cases hx2 : x.2.1 = 0
-        · exact absurd (by
-            rw [Prod.ext_iff]
-            exact ⟨Fin.ext hr, Fin.ext hx2⟩) hx
-        · rw [hj, Nat.mod_eq_of_lt hj3]
-          omega
-      · rw [ite_eq_right hr, hj]
-        omega
-    · have h1 : 1 ≤ (x.2.1 + pOffset m) / 3 := by omega
-      have hge : 3 * m ≤ (3 * m) * ((x.2.1 + pOffset m) / 3) :=
-        le_mul_of_one_le_right' h1
-      have h6 : 6 ≤ 3 * m := by
-        have := Nat.mul_le_mul_left 3 hm
-        omega
-      omega
-  · unfold keyFn
-    rw [ite_eq_right hT]
-    have h4 : 4 ≤ m * m := by
-      have := Nat.mul_le_mul hm hm
-      omega
-    have h6 : 6 ≤ 3 * m := by
-      have := Nat.mul_le_mul_left 3 hm
-      omega
+lemma parentDir_right_spec {j r : ℕ} (hT : isTreeJ (j % 6) r = true)
+    (hd : parentDir (j % 6) r = .right) :
+    j % 3 = 0 ∧ isTreeJ ((j + 1) % 6) r = true ∧ depthJ (j + 1) r < depthJ j r := by
+  have h6 : j % 6 < 6 := Nat.mod_lt j (by omega)
+  interval_cases hj : j % 6 <;> rcases r with _ | _ | r <;>
+    simp only [isTreeJ, parentDir, decide_eq_true_eq] at hT hd <;>
+    try contradiction
+  all_goals
+    have hm : (j + 1) % 6 = j % 6 + 1 := by omega
+    have hq : (j + 1) / 6 = j / 6 := by omega
+    rw [hj] at hm
+    simp [isTreeJ, depthJ, hm, hj, hq]
     omega
 
-theorem tree_key_lt_hill {m : ℕ} (hm : 2 ≤ m) (x y : Cell m)
-    (hx : isTree m x = true) (hy : isTree m y = false) : keyFn m x < keyFn m y := by
-  have hlt := keyFn_tree_lt hm x hx
-  have hy' : ¬ isTree m y = true := by
-    rw [hy]
-    simp
-  unfold keyFn at hlt ⊢
-  rw [ite_eq_left hx] at hlt
-  rw [ite_eq_left hx, ite_eq_right hy']
-  omega
+lemma parentDir_up_spec {j r : ℕ} (hT : isTreeJ (j % 6) r = true)
+    (hd : parentDir (j % 6) r = .up) :
+    1 ≤ r ∧ isTreeJ (j % 6) (r - 1) = true ∧ depthJ j (r - 1) < depthJ j r := by
+  have h6 : j % 6 < 6 := Nat.mod_lt j (by omega)
+  interval_cases hj : j % 6 <;> rcases r with _ | _ | r <;>
+    simp only [isTreeJ, parentDir, decide_eq_true_eq] at hT hd <;>
+    try contradiction
+  all_goals
+    simp [isTreeJ, depthJ, hj]
 
-/-- A tree cell in an earlier strip has a smaller key. -/
-lemma keyFn_lt_of_strip_lt {m : ℕ} (hm : 2 ≤ m) (jy jx : ℕ) {y : Cell m}
-    (hyT : isTree m y = true) {x : Cell m} (hxT : isTree m x = true)
-    (hjy : y.2.1 + pOffset m = jy) (hjx : x.2.1 + pOffset m = jx)
-    (hst : jy / 3 < jx / 3) (hry : y.1.1 < m) :
-    keyFn m y < keyFn m x := by
-  unfold keyFn
-  rw [ite_eq_left hyT, ite_eq_left hxT, hjy, hjx]
-  have hsub := subKey_lt (m := m) (j := jy) hry hm
-  have e1 : (3 * m) * (jy / 3) + 3 * m = (3 * m) * (jy / 3 + 1) := by ring
-  have e2 : (3 * m) * (jy / 3 + 1) ≤ (3 * m) * (jx / 3) :=
-    Nat.mul_le_mul_left (3 * m) (by omega)
-  omega
+lemma parentDir_down_spec {j r : ℕ} (hT : isTreeJ (j % 6) r = true)
+    (hd : parentDir (j % 6) r = .down) :
+    j % 6 = 5 ∧ r = 0 ∧ isTreeJ (j % 6) (r + 1) = true ∧ depthJ j (r + 1) < depthJ j r := by
+  have h6 : j % 6 < 6 := Nat.mod_lt j (by omega)
+  interval_cases hj : j % 6 <;> rcases r with _ | _ | r <;>
+    simp only [isTreeJ, parentDir, decide_eq_true_eq] at hT hd <;>
+    try contradiction
+  simp [isTreeJ, depthJ, hj]
 
-lemma cspos_zero : cspos 0 = 1 := by decide
+lemma tree_edge_horiz {j r : ℕ} (h1 : isTreeJ (j % 6) r = true)
+    (h2 : isTreeJ ((j + 1) % 6) r = true) :
+    parentDir (j % 6) r = .right ∨ parentDir ((j + 1) % 6) r = .left := by
+  have h6 : j % 6 < 6 := Nat.mod_lt j (by omega)
+  interval_cases hj : j % 6
+  all_goals
+    have hm : (j + 1) % 6 = (j % 6 + 1) % 6 := by omega
+    rw [hm, hj] at h2 ⊢
+    rcases r with _ | _ | r <;>
+      simp [isTreeJ, parentDir] at h1 h2 ⊢
+  all_goals omega
 
-/-- `cspos` at `1`. -/
-lemma cspos_one : cspos 1 = 0 := by decide
+lemma tree_edge_vert {j r : ℕ} (h1 : isTreeJ (j % 6) r = true)
+    (h2 : isTreeJ (j % 6) (r + 1) = true) :
+    parentDir (j % 6) r = .down ∨ parentDir (j % 6) (r + 1) = .up := by
+  have h6 : j % 6 < 6 := Nat.mod_lt j (by omega)
+  interval_cases hj : j % 6 <;> rcases r with _ | _ | r <;>
+    simp [isTreeJ, parentDir] at h1 h2 ⊢
+  all_goals omega
 
-/-- `cspos` at `2`. -/
-lemma cspos_two : cspos 2 = 2 := by decide
-
-lemma isTreeJ_zero_zero : isTreeJ 0 0 = true := by decide
-
-lemma isTreeJ_one (r : ℕ) : isTreeJ 1 r = true := by
-  unfold isTreeJ
-  rw [ite_eq_left rfl]
-
-lemma isTreeJ_two_zero : isTreeJ 2 0 = true := by decide
-
-lemma isTreeJ_three_zero : isTreeJ 3 0 = true := by decide
-
-lemma isTreeJ_three_one : isTreeJ 3 1 = true := by decide
-
-lemma isTreeJ_four {r : ℕ} (hr : 1 ≤ r) : isTreeJ 4 r = true := by
-  unfold isTreeJ
-  rw [ite_eq_right (by norm_num : ¬((4 : ℕ) = 1)), ite_eq_left rfl, decide_eq_true_eq]
-  exact hr
-
-lemma isTreeJ_five_zero : isTreeJ 5 0 = true := by decide
-
-lemma isTreeJ_five_one : isTreeJ 5 1 = true := by decide
-
-/-- `subKey` at row `0` of an even strip. -/
-lemma subKey_even_zero {m j : ℕ} (hj : (j / 3) % 2 = 0) : subKey m j 0 = j % 3 := by
-  unfold subKey
-  rw [ite_eq_left hj, ite_eq_left rfl]
-
-/-- `subKey` at a positive row of an even strip. -/
-lemma subKey_even_of_ne_zero {m j r : ℕ} (hj : (j / 3) % 2 = 0) (hr : r ≠ 0) :
-    subKey m j r = 3 + 3 * (r - 1) + cspos (j % 3) := by
-  unfold subKey
-  rw [ite_eq_left hj, ite_eq_right hr]
-
-/-- `subKey` at row `0` of an odd strip. -/
-lemma subKey_odd_zero {m j : ℕ} (hj : (j / 3) % 2 ≠ 0) :
-    subKey m j 0 = (if j % 3 = 0 then 0 else 4) := by
-  unfold subKey
-  rw [ite_eq_right hj, ite_eq_left rfl]
-
-/-- `subKey` at row `1` of an odd strip. -/
-lemma subKey_odd_one {m j : ℕ} (hj : (j / 3) % 2 ≠ 0) :
-    subKey m j 1 = 1 + j % 3 := by
-  unfold subKey
-  rw [ite_eq_right hj, ite_eq_right (by norm_num : ¬((1 : ℕ) = 0)), ite_eq_left rfl]
-
-/-- `subKey` at a row `≥ 2` of an odd strip. -/
-lemma subKey_odd_of_ge_two {m j r : ℕ} (hj : (j / 3) % 2 ≠ 0) (hr : 2 ≤ r) :
-    subKey m j r = 5 + 3 * (r - 2) + cspos (j % 3) := by
-  unfold subKey
-  rw [ite_eq_right hj, ite_eq_right (by omega : r ≠ 0), ite_eq_right (by omega : r ≠ 1)]
-
-/-- Between two tree cells in the same strip, the key order is the `subKey` order. -/
-lemma keyFn_lt_of_same_strip {m : ℕ} (jy jx : ℕ) {y : Cell m}
-    (hyT : isTree m y = true) {x : Cell m} (hxT : isTree m x = true)
-    (hjy : y.2.1 + pOffset m = jy) (hjx : x.2.1 + pOffset m = jx)
-    (hst : jy / 3 = jx / 3) (hsub : subKey m jy y.1.1 < subKey m jx x.1.1) :
-    keyFn m y < keyFn m x := by
-  unfold keyFn
-  rw [ite_eq_left hyT, ite_eq_left hxT, hjy, hjx, hst]
-  omega
-
-/-- A tree cell in an earlier strip has a smaller key. -/
-theorem parent_exists {m : ℕ} (hm : 2 ≤ m) (x : Cell m)
-    (hx : isTree m x = true) (hx0 : x ≠ rootCell m hm) :
-    ∃ y : Cell m, Adjacent x y ∧ isTree m y = true ∧ keyFn m y < keyFn m x := by
-  obtain ⟨r, c⟩ := x
-  have hr : r.1 < m := r.2
-  have hc : c.1 < m := c.2
-  have hoff : pOffset m ≤ 1 := by unfold pOffset; split <;> omega
-  set j : ℕ := c.1 + pOffset m with hj
-  have hT : isTreeJ (j % 6) r.1 = true := hx
-  have hne_root : ¬ (r.1 = 0 ∧ c.1 = 0) := by
-    rintro ⟨h0, h1⟩
-    apply hx0
-    unfold rootCell
-    rw [Prod.ext_iff]
-    exact ⟨Fin.ext h0, Fin.ext h1⟩
-  have h6cases : j % 6 = 0 ∨ j % 6 = 1 ∨ j % 6 = 2 ∨ j % 6 = 3 ∨ j % 6 = 4 ∨
-      j % 6 = 5 := by
-    have hlt := Nat.mod_lt j (by norm_num : 0 < 6)
+/-- The comb-strip `TreeLayout` on an `m × m` board for every `m ≥ 1`. -/
+def combTreeLayout (m : ℕ) (hm : 1 ≤ m) : TreeLayout m where
+  inTree x := isTreeJ ((x.2.1 + pOffset m) % 6) x.1.1
+  root := (⟨0, hm⟩, ⟨0, hm⟩)
+  isParent x y := IsDir (parentDir ((x.2.1 + pOffset m) % 6) x.1.1) x y
+  depth x := depthJ (x.2.1 + pOffset m) x.1.1
+  root_inTree := by dsimp only; unfold pOffset; split_ifs <;> decide
+  root_no_parent y hp := by
+    have hdir : parentDir ((0 + pOffset m) % 6) 0 = .left := by
+      unfold pOffset; split_ifs <;> decide
+    dsimp only at hp
+    rw [hdir] at hp
+    simp only [IsDir] at hp
     omega
-  rcases h6cases with h6 | h6 | h6 | h6 | h6 | h6
-  · -- even strip, column `0` of the strip: tree rows are the even rows
-    rw [h6] at hT
-    have hcond : r.1 % 2 = 0 := by
-      unfold isTreeJ at hT
-      rw [ite_eq_right (by norm_num : ¬((0 : ℕ) = 1)), ite_eq_right (by norm_num : ¬((0 : ℕ) = 4)),
-        ite_eq_left (by norm_num : (0 : ℕ) = 0 ∨ (0 : ℕ) = 2), decide_eq_true_eq] at hT
-      exact hT
-    rcases Nat.eq_zero_or_pos r.1 with h0 | h0
-    · -- `x = (0, c)`: the parent is the last row-0 cell of the previous strip
-      have hj6 : 6 ≤ j := by
-        by_contra hlt
-        have hj0 : j = 0 := by omega
-        have hc0 : c.1 = 0 := by omega
-        exact hne_root ⟨h0, hc0⟩
-      have hc1 : ↑c - 1 < m := by omega
-      have hyT : isTree m (r, ⟨c.1 - 1, hc1⟩) = true := by
-        show isTreeJ ((c.1 - 1 + pOffset m) % 6) r.1 = true
-        rw [show c.1 - 1 + pOffset m = j - 1 by omega, show (j - 1) % 6 = 5 by omega, h0]
-        exact isTreeJ_five_zero
-      refine ⟨(r, ⟨c.1 - 1, by omega⟩), ?_, hyT, ?_⟩
-      · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero, Nat.zero_add]
-        omega
-      · exact keyFn_lt_of_strip_lt hm (j - 1) j hyT hx
-          (by show c.1 - 1 + pOffset m = j - 1; omega) hj.symm (by omega) hr
-    · -- `x = (r, c)` with `r ≥ 2` even: the parent is the middle-column cell `(r, c+1)`
-      have hr2 : 2 ≤ r.1 := by omega
-      have hc1 : c.1 + 1 < m := by
-        by_cases hm3 : m % 3 = 1
-        · have h1 : pOffset m = 1 := by unfold pOffset; rw [ite_eq_left hm3]
-          omega
-        · have h0' : pOffset m = 0 := by unfold pOffset; rw [ite_eq_right hm3]
-          omega
-      have hyT : isTree m (r, ⟨c.1 + 1, hc1⟩) = true := by
-        show isTreeJ ((c.1 + 1 + pOffset m) % 6) r.1 = true
-        rw [show c.1 + 1 + pOffset m = j + 1 by omega, show (j + 1) % 6 = 1 by omega]
-        exact isTreeJ_one _
-      refine ⟨(r, ⟨c.1 + 1, by omega⟩), ?_, hyT, ?_⟩
-      · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero, Nat.zero_add]
-        omega
-      · have hsub : subKey m (j + 1) r.1 < subKey m j r.1 := by
-          rw [subKey_even_of_ne_zero (by omega : ((j + 1) / 3) % 2 = 0) (by omega : r.1 ≠ 0),
-            subKey_even_of_ne_zero (by omega : (j / 3) % 2 = 0) (by omega : r.1 ≠ 0),
-            show (j + 1) % 3 = 1 by omega, show j % 3 = 0 by omega, cspos_one, cspos_zero]
-          omega
-        exact keyFn_lt_of_same_strip (j + 1) j hyT hx
-          (by show c.1 + 1 + pOffset m = j + 1; omega) hj.symm (by omega) hsub
-  · -- even strip, column `1` of the strip: all rows are tree cells
-    rcases Nat.eq_zero_or_pos r.1 with h0 | h0
-    · -- `x = (0, c)`: the parent is `(0, c-1)`, the strip's first cell (or the root)
-      have hc1 : 1 ≤ c.1 := by
-        by_contra hlt
-        have hc0 : c.1 = 0 := by omega
-        exact hne_root ⟨h0, hc0⟩
-      have hyT : isTree m (r, ⟨c.1 - 1, by omega⟩) = true := by
-        show isTreeJ ((c.1 - 1 + pOffset m) % 6) r.1 = true
-        rw [show c.1 - 1 + pOffset m = j - 1 by omega, show (j - 1) % 6 = 0 by omega, h0]
-        exact isTreeJ_zero_zero
-      refine ⟨(r, ⟨c.1 - 1, by omega⟩), ?_, hyT, ?_⟩
-      · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero, Nat.zero_add]
-        omega
-      · have hsub : subKey m (j - 1) r.1 < subKey m j r.1 := by
-          rw [h0, subKey_even_zero (by omega : ((j - 1) / 3) % 2 = 0),
-            subKey_even_zero (by omega : (j / 3) % 2 = 0)]
-          omega
-        exact keyFn_lt_of_same_strip (j - 1) j hyT hx
-          (by show c.1 - 1 + pOffset m = j - 1; omega) hj.symm (by omega) hsub
-    · -- `x = (r, c)` with `r ≥ 1`: the parent is `(r-1, c)` directly above
-      have hyT : isTree m (⟨r.1 - 1, by omega⟩, c) = true := by
-        show isTreeJ (j % 6) (r.1 - 1) = true
-        rw [h6]
-        exact isTreeJ_one _
-      refine ⟨(⟨r.1 - 1, by omega⟩, c), ?_, hyT, ?_⟩
-      · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero]
-        omega
-      · have hsub : subKey m j (r.1 - 1) < subKey m j r.1 := by
-          by_cases h1 : r.1 = 1
-          · rw [h1]
-            show subKey m j 0 < subKey m j 1
-            rw [subKey_even_zero (by omega : (j / 3) % 2 = 0),
-              subKey_even_of_ne_zero (by omega : (j / 3) % 2 = 0) (by norm_num : (1 : ℕ) ≠ 0),
-              show j % 3 = 1 by omega, cspos_one]
-            omega
-          · have hr2 : 2 ≤ r.1 := by omega
-            rw [subKey_even_of_ne_zero (by omega : (j / 3) % 2 = 0) (by omega : r.1 - 1 ≠ 0),
-              subKey_even_of_ne_zero (by omega : (j / 3) % 2 = 0) (by omega : r.1 ≠ 0),
-              show j % 3 = 1 by omega, cspos_one]
-            omega
-        exact keyFn_lt_of_same_strip j j hyT hx hj.symm hj.symm rfl hsub
-  · -- even strip, column `2` of the strip: tree rows are the even rows
-    rw [h6] at hT
-    have hcond : r.1 % 2 = 0 := by
-      unfold isTreeJ at hT
-      rw [ite_eq_right (by norm_num : ¬((2 : ℕ) = 1)), ite_eq_right (by norm_num : ¬((2 : ℕ) = 4)),
-        ite_eq_left (by norm_num : (2 : ℕ) = 0 ∨ (2 : ℕ) = 2), decide_eq_true_eq] at hT
-      exact hT
-    rcases Nat.eq_zero_or_pos r.1 with h0 | h0
-    · -- `x = (0, c)`: the parent is `(0, c-1)`, the middle cell of row `0` in this strip
-      have hc1 : 1 ≤ c.1 := by omega
-      have hyT : isTree m (r, ⟨c.1 - 1, by omega⟩) = true := by
-        show isTreeJ ((c.1 - 1 + pOffset m) % 6) r.1 = true
-        rw [show c.1 - 1 + pOffset m = j - 1 by omega, show (j - 1) % 6 = 1 by omega]
-        exact isTreeJ_one _
-      refine ⟨(r, ⟨c.1 - 1, by omega⟩), ?_, hyT, ?_⟩
-      · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero, Nat.zero_add]
-        omega
-      · have hsub : subKey m (j - 1) r.1 < subKey m j r.1 := by
-          rw [h0, subKey_even_zero (by omega : ((j - 1) / 3) % 2 = 0),
-            subKey_even_zero (by omega : (j / 3) % 2 = 0)]
-          omega
-        exact keyFn_lt_of_same_strip (j - 1) j hyT hx
-          (by show c.1 - 1 + pOffset m = j - 1; omega) hj.symm (by omega) hsub
-    · -- `x = (r, c)` with `r ≥ 2` even: the parent is `(r, c-1)`
-      have hr2 : 2 ≤ r.1 := by omega
-      have hc1 : 1 ≤ c.1 := by omega
-      have hyT : isTree m (r, ⟨c.1 - 1, by omega⟩) = true := by
-        show isTreeJ ((c.1 - 1 + pOffset m) % 6) r.1 = true
-        rw [show c.1 - 1 + pOffset m = j - 1 by omega, show (j - 1) % 6 = 1 by omega]
-        exact isTreeJ_one _
-      refine ⟨(r, ⟨c.1 - 1, by omega⟩), ?_, hyT, ?_⟩
-      · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero, Nat.zero_add]
-        omega
-      · have hsub : subKey m (j - 1) r.1 < subKey m j r.1 := by
-          rw [subKey_even_of_ne_zero (by omega : ((j - 1) / 3) % 2 = 0) (by omega : r.1 ≠ 0),
-            subKey_even_of_ne_zero (by omega : (j / 3) % 2 = 0) (by omega : r.1 ≠ 0),
-            show (j - 1) % 3 = 1 by omega, show j % 3 = 2 by omega, cspos_one, cspos_two]
-          omega
-        exact keyFn_lt_of_same_strip (j - 1) j hyT hx
-          (by show c.1 - 1 + pOffset m = j - 1; omega) hj.symm (by omega) hsub
-  · -- odd strip, column `0` of the strip: tree rows are row `0` and the odd rows
-    rw [h6] at hT
-    have hcond : r.1 % 2 = 1 ∨ r.1 = 0 := by
-      unfold isTreeJ at hT
-      rw [ite_eq_right (by norm_num : ¬((3 : ℕ) = 1)), ite_eq_right (by norm_num : ¬((3 : ℕ) = 4)),
-        ite_eq_right (by norm_num : ¬((3 : ℕ) = 0 ∨ (3 : ℕ) = 2)), decide_eq_true_eq] at hT
-      exact hT
-    rcases Nat.eq_zero_or_pos r.1 with h0 | h0
-    · -- `x = (0, c)`: the parent is the last row-0 cell of the previous strip
-      have hc1 : 1 ≤ c.1 := by omega
-      have hyT : isTree m (r, ⟨c.1 - 1, by omega⟩) = true := by
-        show isTreeJ ((c.1 - 1 + pOffset m) % 6) r.1 = true
-        rw [show c.1 - 1 + pOffset m = j - 1 by omega, show (j - 1) % 6 = 2 by omega, h0]
-        exact isTreeJ_two_zero
-      refine ⟨(r, ⟨c.1 - 1, by omega⟩), ?_, hyT, ?_⟩
-      · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero, Nat.zero_add]
-        omega
-      · exact keyFn_lt_of_strip_lt hm (j - 1) j hyT hx
-          (by show c.1 - 1 + pOffset m = j - 1; omega) hj.symm (by omega) hr
-    · have hcond1 : r.1 % 2 = 1 := by
-        rcases hcond with h | h
-        · exact h
-        · omega
-      by_cases h1 : r.1 = 1
-      · -- `x = (1, c)`: the parent is `(0, c)` directly above
-        have hyT : isTree m (⟨0, by omega⟩, c) = true := by
-          show isTreeJ (j % 6) 0 = true
-          rw [h6]
-          exact isTreeJ_three_zero
-        refine ⟨(⟨0, by omega⟩, c), ?_, hyT, ?_⟩
-        · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero]
-          omega
-        · have hsub : subKey m j 0 < subKey m j r.1 := by
-            rw [h1, subKey_odd_zero (by omega : (j / 3) % 2 ≠ 0),
-              subKey_odd_one (by omega : (j / 3) % 2 ≠ 0), show j % 3 = 0 by omega, ite_eq_left rfl]
-            omega
-          exact keyFn_lt_of_same_strip j j hyT hx hj.symm hj.symm rfl hsub
-      · -- `x = (r, c)` with `r ≥ 3` odd: the parent is `(r, c+1)`
-        have hr3 : 3 ≤ r.1 := by omega
-        have hc1 : c.1 + 1 < m := by
-          by_cases hm3 : m % 3 = 1
-          · have h1' : pOffset m = 1 := by unfold pOffset; rw [ite_eq_left hm3]
-            omega
-          · have h0' : pOffset m = 0 := by unfold pOffset; rw [ite_eq_right hm3]
-            omega
-        have hyT : isTree m (r, ⟨c.1 + 1, by omega⟩) = true := by
-          show isTreeJ ((c.1 + 1 + pOffset m) % 6) r.1 = true
-          rw [show c.1 + 1 + pOffset m = j + 1 by omega, show (j + 1) % 6 = 4 by omega]
-          exact isTreeJ_four (by omega : 1 ≤ r.1)
-        refine ⟨(r, ⟨c.1 + 1, by omega⟩), ?_, hyT, ?_⟩
-        · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero, Nat.zero_add]
-          omega
-        · have hsub : subKey m (j + 1) r.1 < subKey m j r.1 := by
-            rw [subKey_odd_of_ge_two (by omega : ((j + 1) / 3) % 2 ≠ 0) (by omega : 2 ≤ r.1),
-              subKey_odd_of_ge_two (by omega : (j / 3) % 2 ≠ 0) (by omega : 2 ≤ r.1),
-              show (j + 1) % 3 = 1 by omega, show j % 3 = 0 by omega, cspos_one, cspos_zero]
-            omega
-          exact keyFn_lt_of_same_strip (j + 1) j hyT hx
-            (by show c.1 + 1 + pOffset m = j + 1; omega) hj.symm (by omega) hsub
-  · -- odd strip, column `1` of the strip: tree rows are the rows `≥ 1`
-    rw [h6] at hT
-    have hr1 : 1 ≤ r.1 := by
-      unfold isTreeJ at hT
-      rw [ite_eq_right (by norm_num : ¬((4 : ℕ) = 1)), ite_eq_left rfl, decide_eq_true_eq] at hT
-      exact hT
-    by_cases h1 : r.1 = 1
-    · -- `x = (1, c)`: the parent is `(1, c-1)`
-      have hc1 : 1 ≤ c.1 := by omega
-      have hyT : isTree m (r, ⟨c.1 - 1, by omega⟩) = true := by
-        show isTreeJ ((c.1 - 1 + pOffset m) % 6) r.1 = true
-        rw [show c.1 - 1 + pOffset m = j - 1 by omega, show (j - 1) % 6 = 3 by omega, h1]
-        exact isTreeJ_three_one
-      refine ⟨(r, ⟨c.1 - 1, by omega⟩), ?_, hyT, ?_⟩
-      · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero, Nat.zero_add]
-        omega
-      · have hsub : subKey m (j - 1) r.1 < subKey m j r.1 := by
-          rw [h1, subKey_odd_one (by omega : ((j - 1) / 3) % 2 ≠ 0),
-            subKey_odd_one (by omega : (j / 3) % 2 ≠ 0),
-            show (j - 1) % 3 = 0 by omega, show j % 3 = 1 by omega]
-          omega
-        exact keyFn_lt_of_same_strip (j - 1) j hyT hx
-          (by show c.1 - 1 + pOffset m = j - 1; omega) hj.symm (by omega) hsub
-    · -- `x = (r, c)` with `r ≥ 2`: the parent is `(r-1, c)` directly above
-      have hr2 : 2 ≤ r.1 := by omega
-      have hyT : isTree m (⟨r.1 - 1, by omega⟩, c) = true := by
-        show isTreeJ (j % 6) (r.1 - 1) = true
-        rw [h6]
-        exact isTreeJ_four (by omega : 1 ≤ r.1 - 1)
-      refine ⟨(⟨r.1 - 1, by omega⟩, c), ?_, hyT, ?_⟩
-      · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero]
-        omega
-      · have hsub : subKey m j (r.1 - 1) < subKey m j r.1 := by
-          by_cases h2 : r.1 = 2
-          · rw [h2]
-            show subKey m j 1 < subKey m j 2
-            rw [subKey_odd_one (by omega : (j / 3) % 2 ≠ 0),
-              subKey_odd_of_ge_two (by omega : (j / 3) % 2 ≠ 0) (by norm_num : (2 : ℕ) ≤ 2),
-              show j % 3 = 1 by omega, cspos_one]
-            omega
-          · have hr3 : 3 ≤ r.1 := by omega
-            rw [subKey_odd_of_ge_two (by omega : (j / 3) % 2 ≠ 0) (by omega : 2 ≤ r.1 - 1),
-              subKey_odd_of_ge_two (by omega : (j / 3) % 2 ≠ 0) (by omega : 2 ≤ r.1),
-              show j % 3 = 1 by omega, cspos_one]
-            omega
-        exact keyFn_lt_of_same_strip j j hyT hx hj.symm hj.symm rfl hsub
-  · -- odd strip, column `2` of the strip: tree rows are row `0` and the odd rows
-    rw [h6] at hT
-    have hcond : r.1 % 2 = 1 ∨ r.1 = 0 := by
-      unfold isTreeJ at hT
-      rw [ite_eq_right (by norm_num : ¬((5 : ℕ) = 1)), ite_eq_right (by norm_num : ¬((5 : ℕ) = 4)),
-        ite_eq_right (by norm_num : ¬((5 : ℕ) = 0 ∨ (5 : ℕ) = 2)), decide_eq_true_eq] at hT
-      exact hT
-    rcases Nat.eq_zero_or_pos r.1 with h0 | h0
-    · -- `x = (0, c)`: the parent is `(1, c)` directly below
-      have hyT : isTree m (⟨1, by omega⟩, c) = true := by
-        show isTreeJ (j % 6) 1 = true
-        rw [h6]
-        exact isTreeJ_five_one
-      refine ⟨(⟨1, by omega⟩, c), ?_, hyT, ?_⟩
-      · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero]
-        omega
-      · have hsub : subKey m j 1 < subKey m j r.1 := by
-          rw [h0, subKey_odd_one (by omega : (j / 3) % 2 ≠ 0),
-            subKey_odd_zero (by omega : (j / 3) % 2 ≠ 0), show j % 3 = 2 by omega,
-            ite_eq_right (by norm_num : ¬((2 : ℕ) = 0))]
-          omega
-        exact keyFn_lt_of_same_strip j j hyT hx hj.symm hj.symm rfl hsub
-    · have hcond1 : r.1 % 2 = 1 := by
-        rcases hcond with h | h
-        · exact h
-        · omega
-      by_cases h1 : r.1 = 1
-      · -- `x = (1, c)`: the parent is `(1, c-1)`
-        have hc1 : 1 ≤ c.1 := by omega
-        have hyT : isTree m (r, ⟨c.1 - 1, by omega⟩) = true := by
-          show isTreeJ ((c.1 - 1 + pOffset m) % 6) r.1 = true
-          rw [show c.1 - 1 + pOffset m = j - 1 by omega, show (j - 1) % 6 = 4 by omega, h1]
-          exact isTreeJ_four (by norm_num : 1 ≤ 1)
-        refine ⟨(r, ⟨c.1 - 1, by omega⟩), ?_, hyT, ?_⟩
-        · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero, Nat.zero_add]
-          omega
-        · have hsub : subKey m (j - 1) r.1 < subKey m j r.1 := by
-            rw [h1, subKey_odd_one (by omega : ((j - 1) / 3) % 2 ≠ 0),
-              subKey_odd_one (by omega : (j / 3) % 2 ≠ 0),
-              show (j - 1) % 3 = 1 by omega, show j % 3 = 2 by omega]
-            omega
-          exact keyFn_lt_of_same_strip (j - 1) j hyT hx
-            (by show c.1 - 1 + pOffset m = j - 1; omega) hj.symm (by omega) hsub
-      · -- `x = (r, c)` with `r ≥ 3` odd: the parent is `(r, c-1)`
-        have hr3 : 3 ≤ r.1 := by omega
-        have hc1 : 1 ≤ c.1 := by omega
-        have hyT : isTree m (r, ⟨c.1 - 1, by omega⟩) = true := by
-          show isTreeJ ((c.1 - 1 + pOffset m) % 6) r.1 = true
-          rw [show c.1 - 1 + pOffset m = j - 1 by omega, show (j - 1) % 6 = 4 by omega]
-          exact isTreeJ_four (by omega : 1 ≤ r.1)
-        refine ⟨(r, ⟨c.1 - 1, by omega⟩), ?_, hyT, ?_⟩
-        · simp only [Adjacent, Nat.dist, Nat.sub_self, Nat.add_zero, Nat.zero_add]
-          omega
-        · have hsub : subKey m (j - 1) r.1 < subKey m j r.1 := by
-            rw [subKey_odd_of_ge_two (by omega : ((j - 1) / 3) % 2 ≠ 0) (by omega : 2 ≤ r.1),
-              subKey_odd_of_ge_two (by omega : (j / 3) % 2 ≠ 0) (by omega : 2 ≤ r.1),
-              show (j - 1) % 3 = 1 by omega, show j % 3 = 2 by omega, cspos_one, cspos_two]
-            omega
-          exact keyFn_lt_of_same_strip (j - 1) j hyT hx
-            (by show c.1 - 1 + pOffset m = j - 1; omega) hj.symm (by omega) hsub
-
-
-theorem keyFn_tree_eq {m : ℕ} (x : Cell m) (hx : isTree m x = true) :
-    keyFn m x = 3 * m * ((x.2.1 + pOffset m) / 3) + subKey m (x.2.1 + pOffset m) x.1.1 := by
-  unfold keyFn
-  rw [ite_eq_left hx]
-
-/-- `subKey` in an even strip, row `0`. -/
-
-theorem subKey_even_pos {m j r : ℕ} (hs : (j / 3) % 2 = 0) (hr : 1 ≤ r) :
-    subKey m j r = 3 + 3 * (r - 1) + cspos (j % 3) := by
-  unfold subKey
-  rw [ite_eq_left hs, ite_eq_right (by omega : ¬ r = 0)]
-
-/-- If the tree cell `y` directly below the tree cell `x` has smaller key, then `x`
-has pattern column `5` (mod 6) and row `0`. -/
-
-theorem rule_down {m : ℕ} (_hm : 2 ≤ m) (x y : Cell m)
-    (hx : isTree m x = true) (hy : isTree m y = true)
-    (hcol : y.2.1 = x.2.1) (hrow : y.1.1 = x.1.1 + 1)
-    (hyk : keyFn m y < keyFn m x) :
-    (x.2.1 + pOffset m) % 6 = 5 ∧ x.1.1 = 0 := by
-  rw [keyFn_tree_eq x hx, keyFn_tree_eq y hy] at hyk
-  rw [hcol, hrow] at hyk
-  unfold isTree at hx
-  generalize hjd : x.2.1 + pOffset m = j at *
-  generalize hrd : x.1.1 = r at *
-  have hsub : subKey m j (r + 1) < subKey m j r := by omega
-  have hmod : j % 3 < 3 := Nat.mod_lt _ (by omega)
-  have hcp := cspos_le (j % 3)
-  by_cases hs : (j / 3) % 2 = 0
-  · by_cases hr : r = 0
-    · subst hr
-      rw [subKey_even_zero hs, subKey_even_pos hs (show 1 ≤ (0 : ℕ) + 1 by omega)] at hsub
-      omega
-    · have hr1 : 1 ≤ r := by omega
-      rw [subKey_even_pos hs (show 1 ≤ r + 1 by omega), subKey_even_pos hs hr1] at hsub
-      omega
-  · by_cases hr : r = 0
-    · subst hr
-      rw [show (0 : ℕ) + 1 = 1 from rfl, subKey_odd_one hs, subKey_odd_zero hs] at hsub
-      by_cases hc0 : j % 3 = 0
-      · rw [ite_eq_left hc0] at hsub
-        omega
-      · rw [ite_eq_right hc0] at hsub
-        have hj6 : j % 6 = j % 3 + 3 := by omega
-        by_cases hc1 : j % 3 = 1
-        · rw [hj6, hc1] at hx
-          simp [isTreeJ] at hx
-        · have hc2 : j % 3 = 2 := by omega
-          exact ⟨by omega, rfl⟩
-    · have hr1 : 1 ≤ r := by omega
-      by_cases hr1e : r = 1
-      · subst hr1e
-        rw [show (1 : ℕ) + 1 = 2 from rfl, subKey_odd_of_ge_two hs (show 2 ≤ (2 : ℕ) by omega),
-          subKey_odd_one hs] at hsub
-        omega
-      · have hr2 : 2 ≤ r := by omega
-        rw [subKey_odd_of_ge_two hs (by omega), subKey_odd_of_ge_two hs hr2] at hsub
-        omega
-
-/-- If the tree cell `y` directly above the tree cell `x` has smaller key, then `x`
-has pattern column `1` (mod 6) with a positive row, or pattern column `3` and row `1`,
-or pattern column `4` and row at least `2`. -/
-theorem rule_up {m : ℕ} (_hm : 2 ≤ m) (x y : Cell m)
-    (hx : isTree m x = true) (hy : isTree m y = true)
-    (hcol : y.2.1 = x.2.1) (hrow : y.1.1 + 1 = x.1.1)
-    (hyk : keyFn m y < keyFn m x) :
-    (x.2.1 + pOffset m) % 6 = 1 ∧ 1 ≤ x.1.1 ∨
-      (x.2.1 + pOffset m) % 6 = 3 ∧ x.1.1 = 1 ∨
-        (x.2.1 + pOffset m) % 6 = 4 ∧ 2 ≤ x.1.1 := by
-  rw [keyFn_tree_eq x hx, keyFn_tree_eq y hy] at hyk
-  have hry : y.1.1 = x.1.1 - 1 := by omega
-  rw [hcol, hry] at hyk
-  unfold isTree at hx hy
-  rw [hcol, hry] at hy
-  generalize hjd : x.2.1 + pOffset m = j at *
-  generalize hrd : x.1.1 = r at *
-  have hr1 : 1 ≤ r := by omega
-  have hsub : subKey m j (r - 1) < subKey m j r := by omega
-  by_cases hs : (j / 3) % 2 = 0
-  · have hj6 : j % 6 = j % 3 := by omega
-    by_cases hc0 : j % 3 = 0
-    · rw [hj6, hc0] at hx hy
-      simp [isTreeJ] at hx hy
-      omega
-    · by_cases hc1 : j % 3 = 1
-      · exact Or.inl ⟨by omega, hr1⟩
-      · have hc2 : j % 3 = 2 := by omega
-        rw [hj6, hc2] at hx hy
-        simp [isTreeJ] at hx hy
-        omega
-  · have hj6 : j % 6 = j % 3 + 3 := by omega
-    by_cases hr1e : r = 1
-    · subst hr1e
-      rw [show (1 : ℕ) - 1 = 0 from rfl, subKey_odd_zero hs, subKey_odd_one hs] at hsub
-      by_cases hc0 : j % 3 = 0
-      · exact Or.inr (Or.inl ⟨by omega, rfl⟩)
-      · rw [ite_eq_right hc0] at hsub
-        have hmod : j % 3 < 3 := Nat.mod_lt _ (by omega)
-        omega
-    · have hr2 : 2 ≤ r := by omega
-      by_cases hc1 : j % 3 = 1
-      · exact Or.inr (Or.inr ⟨by omega, hr2⟩)
-      · by_cases hc0 : j % 3 = 0
-        · rw [hj6, hc0] at hx hy
-          simp [isTreeJ] at hx hy
-          omega
-        · have hc2 : j % 3 = 2 := by omega
-          rw [hj6, hc2] at hx hy
-          simp [isTreeJ] at hx hy
-          omega
-
-/-- If the tree cell `y` directly left of the tree cell `x` has smaller key, then the
-pattern column and row of `x` satisfy one of six mutually exclusive signatures. -/
-theorem rule_left {m : ℕ} (_hm : 2 ≤ m) (x y : Cell m)
-    (hx : isTree m x = true) (hy : isTree m y = true)
-    (hrow : y.1.1 = x.1.1) (hcol : y.2.1 + 1 = x.2.1)
-    (hyk : keyFn m y < keyFn m x) :
-    (x.2.1 + pOffset m) % 6 = 0 ∧ x.1.1 = 0 ∨
-      (x.2.1 + pOffset m) % 6 = 3 ∧ x.1.1 = 0 ∨
-        (x.2.1 + pOffset m) % 6 = 1 ∧ x.1.1 = 0 ∨
-          (x.2.1 + pOffset m) % 6 = 2 ∨
-            (x.2.1 + pOffset m) % 6 = 4 ∧ x.1.1 = 1 ∨
-              (x.2.1 + pOffset m) % 6 = 5 ∧ 1 ≤ x.1.1 := by
-  rw [keyFn_tree_eq x hx, keyFn_tree_eq y hy] at hyk
-  rw [hrow] at hyk
-  unfold isTree at hx hy
-  rw [hrow] at hy
-  generalize hjd : x.2.1 + pOffset m = j at *
-  generalize hjyd : y.2.1 + pOffset m = jy at *
-  generalize hrd : x.1.1 = r at *
-  have hjj : jy + 1 = j := by omega
-  by_cases hc0 : j % 3 = 0
-  · by_cases hs : (j / 3) % 2 = 0
-    · have hj6 : j % 6 = 0 := by omega
-      have hjy6 : jy % 6 = 5 := by omega
-      rw [hj6] at hx
-      rw [hjy6] at hy
-      simp [isTreeJ] at hx hy
-      exact Or.inl ⟨hj6, by omega⟩
-    · have hj6 : j % 6 = 3 := by omega
-      have hjy6 : jy % 6 = 2 := by omega
-      rw [hj6] at hx
-      rw [hjy6] at hy
-      simp [isTreeJ] at hx hy
-      exact Or.inr (Or.inl ⟨hj6, by omega⟩)
-  · by_cases hc1 : j % 3 = 1
-    · have hsd : jy / 3 = j / 3 := by omega
-      rw [hsd] at hyk
-      have hsub : subKey m jy r < subKey m j r := by omega
-      have hjy3 : jy % 3 = 0 := by omega
-      by_cases hs : (j / 3) % 2 = 0
-      · have hsye : (jy / 3) % 2 = 0 := by omega
-        by_cases hr : r = 0
-        · subst hr
-          have hj6 : j % 6 = 1 := by omega
-          exact Or.inr (Or.inr (Or.inl ⟨hj6, rfl⟩))
-        · have hr1 : 1 ≤ r := by omega
-          rw [subKey_even_pos hsye hr1, subKey_even_pos hs hr1] at hsub
-          rw [hjy3, hc1, cspos_zero, cspos_one] at hsub
-          omega
-      · have hsye : ¬ (jy / 3) % 2 = 0 := by omega
-        by_cases hr : r = 0
-        · subst hr
-          have hj6 : j % 6 = 4 := by omega
-          rw [hj6] at hx
-          simp [isTreeJ] at hx
-        · by_cases hr1 : r = 1
-          · subst hr1
-            have hj6 : j % 6 = 4 := by omega
-            exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hj6, rfl⟩))))
-          · have hr2 : 2 ≤ r := by omega
-            rw [subKey_odd_of_ge_two hsye hr2, subKey_odd_of_ge_two hs hr2] at hsub
-            rw [hjy3, hc1, cspos_zero, cspos_one] at hsub
-            omega
-    · have hc2 : j % 3 = 2 := by omega
-      have hsd : jy / 3 = j / 3 := by omega
-      rw [hsd] at hyk
-      have hsub : subKey m jy r < subKey m j r := by omega
-      have hjy3 : jy % 3 = 1 := by omega
-      by_cases hs : (j / 3) % 2 = 0
-      · have hj6 : j % 6 = 2 := by omega
-        exact Or.inr (Or.inr (Or.inr (Or.inl hj6)))
-      · have hsye : ¬ (jy / 3) % 2 = 0 := by omega
-        by_cases hr : r = 0
-        · subst hr
-          rw [subKey_odd_zero hsye, subKey_odd_zero hs] at hsub
-          rw [hjy3, hc2] at hsub
-          simp at hsub
-        · have hr1 : 1 ≤ r := by omega
-          have hj6 : j % 6 = 5 := by omega
-          exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hj6, hr1⟩))))
-
-/-- If the tree cell `y` directly right of the tree cell `x` has smaller key, then `x`
-has pattern column `0` (mod 6) and row at least `2`, or pattern column `3` and row at
-least `3`. -/
-theorem rule_right {m : ℕ} (hm : 2 ≤ m) (x y : Cell m)
-    (hx : isTree m x = true) (hy : isTree m y = true)
-    (hrow : y.1.1 = x.1.1) (hcol : y.2.1 = x.2.1 + 1)
-    (hyk : keyFn m y < keyFn m x) :
-    (x.2.1 + pOffset m) % 6 = 0 ∧ 2 ≤ x.1.1 ∨
-      (x.2.1 + pOffset m) % 6 = 3 ∧ 3 ≤ x.1.1 := by
-  rw [keyFn_tree_eq x hx, keyFn_tree_eq y hy] at hyk
-  rw [hrow] at hyk
-  have hrm : x.1.1 < m := x.1.2
-  unfold isTree at hx hy
-  rw [hrow] at hy
-  generalize hjd : x.2.1 + pOffset m = j at *
-  generalize hjyd : y.2.1 + pOffset m = jy at *
-  generalize hrd : x.1.1 = r at *
-  have hjj : jy = j + 1 := by omega
-  by_cases hc0 : j % 3 = 0
-  · have hsd : jy / 3 = j / 3 := by omega
-    rw [hsd] at hyk
-    have hsub : subKey m jy r < subKey m j r := by omega
-    have hjy3 : jy % 3 = 1 := by omega
-    by_cases hs : (j / 3) % 2 = 0
-    · have hsye : (jy / 3) % 2 = 0 := by omega
-      by_cases hr : r = 0
-      · subst hr
-        rw [subKey_even_zero hsye, subKey_even_zero hs] at hsub
-        rw [hjy3, hc0] at hsub
-        omega
-      · have hr1 : 1 ≤ r := by omega
-        have hj6 : j % 6 = 0 := by omega
-        rw [hj6] at hx
-        simp [isTreeJ] at hx
-        exact Or.inl ⟨hj6, by omega⟩
-    · have hsye : ¬ (jy / 3) % 2 = 0 := by omega
-      by_cases hr : r = 0
-      · subst hr
-        rw [subKey_odd_zero hsye, subKey_odd_zero hs] at hsub
-        rw [hjy3, hc0] at hsub
-        simp at hsub
-      · by_cases hr1 : r = 1
-        · subst hr1
-          rw [subKey_odd_one hsye, subKey_odd_one hs] at hsub
-          rw [hjy3, hc0] at hsub
-          omega
-        · have hr2 : 2 ≤ r := by omega
-          have hj6 : j % 6 = 3 := by omega
-          rw [hj6] at hx
-          simp [isTreeJ] at hx
-          exact Or.inr ⟨hj6, by omega⟩
-  · by_cases hc1 : j % 3 = 1
-    · have hsd : jy / 3 = j / 3 := by omega
-      rw [hsd] at hyk
-      have hsub : subKey m jy r < subKey m j r := by omega
-      have hjy3 : jy % 3 = 2 := by omega
-      by_cases hs : (j / 3) % 2 = 0
-      · have hsye : (jy / 3) % 2 = 0 := by omega
-        by_cases hr : r = 0
-        · subst hr
-          rw [subKey_even_zero hsye, subKey_even_zero hs] at hsub
-          rw [hjy3, hc1] at hsub
-          omega
-        · have hr1 : 1 ≤ r := by omega
-          rw [subKey_even_pos hsye hr1, subKey_even_pos hs hr1] at hsub
-          rw [hjy3, hc1, cspos_two, cspos_one] at hsub
-          omega
-      · have hsye : ¬ (jy / 3) % 2 = 0 := by omega
-        by_cases hr : r = 0
-        · subst hr
-          rw [subKey_odd_zero hsye, subKey_odd_zero hs] at hsub
-          rw [hjy3, hc1] at hsub
-          simp at hsub
-        · by_cases hr1 : r = 1
-          · subst hr1
-            rw [subKey_odd_one hsye, subKey_odd_one hs] at hsub
-            rw [hjy3, hc1] at hsub
-            omega
-          · have hr2 : 2 ≤ r := by omega
-            rw [subKey_odd_of_ge_two hsye hr2, subKey_odd_of_ge_two hs hr2] at hsub
-            rw [hjy3, hc1, cspos_two, cspos_one] at hsub
-            omega
-    · have hc2 : j % 3 = 2 := by omega
-      have hsd : jy / 3 = j / 3 + 1 := by omega
-      have hB : 3 * m * (jy / 3) = 3 * m * (j / 3) + 3 * m := by
-        rw [hsd]
-        ring
-      have hsublt : subKey m j r < 3 * m := subKey_lt (j := j) hrm hm
-      omega
-
-/-- Two adjacent cells differ by one in exactly one coordinate. -/
-
-theorem adjacent_dir {n : ℕ} {x y : Cell n} (h : Adjacent x y) :
-    (x.1.1 = y.1.1 ∧ x.2.1 = y.2.1 + 1) ∨ (x.1.1 = y.1.1 ∧ y.2.1 = x.2.1 + 1) ∨
-      (x.2.1 = y.2.1 ∧ x.1.1 = y.1.1 + 1) ∨ (x.2.1 = y.2.1 ∧ y.1.1 = x.1.1 + 1) := by
-  have hd := h.dist
-  omega
-
-
-theorem smaller_neighbor_unique {m : ℕ} (hm : 2 ≤ m) (x y z : Cell m)
-    (hx : isTree m x = true) (hy : isTree m y = true) (hz : isTree m z = true)
-    (hxy : Adjacent x y) (hxz : Adjacent x z)
-    (hyk : keyFn m y < keyFn m x) (hzk : keyFn m z < keyFn m x) : y = z := by
-  have dirY := adjacent_dir hxy
-  have dirZ := adjacent_dir hxz
-  rcases dirY with ⟨hyr, hyc⟩ | ⟨hyr, hyc⟩ | ⟨hyc, hyr⟩ | ⟨hyc, hyr⟩ <;>
-    rcases dirZ with ⟨hzr, hzc⟩ | ⟨hzr, hzc⟩ | ⟨hzc, hzr⟩ | ⟨hzc, hzr⟩
-  · exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
-  · exfalso
-    have s1 := rule_left hm x y hx hy hyr.symm hyc.symm hyk
-    have s2 := rule_right hm x z hx hz hzr.symm hzc hzk
-    omega
-  · exfalso
-    have s1 := rule_left hm x y hx hy hyr.symm hyc.symm hyk
-    have s2 := rule_up hm x z hx hz hzc.symm hzr.symm hzk
-    omega
-  · exfalso
-    have s1 := rule_left hm x y hx hy hyr.symm hyc.symm hyk
-    have s2 := rule_down hm x z hx hz hzc.symm hzr hzk
-    omega
-  · exfalso
-    have s1 := rule_right hm x y hx hy hyr.symm hyc hyk
-    have s2 := rule_left hm x z hx hz hzr.symm hzc.symm hzk
-    omega
-  · exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
-  · exfalso
-    have s1 := rule_right hm x y hx hy hyr.symm hyc hyk
-    have s2 := rule_up hm x z hx hz hzc.symm hzr.symm hzk
-    omega
-  · exfalso
-    have s1 := rule_right hm x y hx hy hyr.symm hyc hyk
-    have s2 := rule_down hm x z hx hz hzc.symm hzr hzk
-    omega
-  · exfalso
-    have s1 := rule_up hm x y hx hy hyc.symm hyr.symm hyk
-    have s2 := rule_left hm x z hx hz hzr.symm hzc.symm hzk
-    omega
-  · exfalso
-    have s1 := rule_up hm x y hx hy hyc.symm hyr.symm hyk
-    have s2 := rule_right hm x z hx hz hzr.symm hzc hzk
-    omega
-  · exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
-  · exfalso
-    have s1 := rule_up hm x y hx hy hyc.symm hyr.symm hyk
-    have s2 := rule_down hm x z hx hz hzc.symm hzr hzk
-    omega
-  · exfalso
-    have s1 := rule_down hm x y hx hy hyc.symm hyr hyk
-    have s2 := rule_left hm x z hx hz hzr.symm hzc.symm hzk
-    omega
-  · exfalso
-    have s1 := rule_down hm x y hx hy hyc.symm hyr hyk
-    have s2 := rule_right hm x z hx hz hzr.symm hzc hzk
-    omega
-  · exfalso
-    have s1 := rule_down hm x y hx hy hyc.symm hyr hyk
-    have s2 := rule_up hm x z hx hz hzc.symm hzr.symm hzk
-    omega
-  · exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
-
-theorem hill_neighbor_tree {m : ℕ} (x y : Cell m)
-    (hx : isTree m x = false) (hxy : Adjacent x y) : isTree m y = true := by
-  have hd := hxy.dist
-  unfold isTree at hx ⊢
-  have hcx : (x.2.1 + pOffset m) % 6 < 6 := Nat.mod_lt _ (by norm_num)
-  have hcy : (y.2.1 + pOffset m) % 6 < 6 := Nat.mod_lt _ (by norm_num)
-  rw [isTreeJ_true_iff hcy]
-  have hxt : ¬ isTreeJ ((x.2.1 + pOffset m) % 6) x.1.1 = true := by
-    rw [hx]
-    exact Bool.false_ne_true
-  rw [isTreeJ_true_iff hcx] at hxt
-  omega
-
-theorem tree_not_hill {m : ℕ} (hm : 2 ≤ m) (x : Cell m)
-    (hx : isTree m x = true) : ∃ y : Cell m, Adjacent x y ∧ keyFn m x < keyFn m y := by
-  obtain ⟨a, b⟩ := x
-  have ha : a.1 < m := a.2
-  have hb : b.1 < m := b.2
-  have hoff : pOffset m = 0 ∨ pOffset m = 1 := by
-    by_cases h : m % 3 = 1 <;> simp [pOffset, h]
-  have hoff1 : pOffset m = 1 ↔ m % 3 = 1 := by
-    by_cases h : m % 3 = 1 <;> simp [pOffset, h]
-  have hcsp0 : cspos 0 = 1 := by simp [cspos]
-  have hcsp1 : cspos 1 = 0 := by simp [cspos]
-  have hcsp2 : cspos 2 = 2 := by simp [cspos]
-  -- a hill cell has a larger key than the tree cell `x`
-  have hill_lt : ∀ y : Cell m, isTree m y = false → keyFn m (a, b) < keyFn m y := by
-    exact fun y hy => tree_key_lt_hill hm (a, b) y hx hy
-  -- a tree cell in the same strip with a larger subKey has a larger key
-  have tree_lt : ∀ y : Cell m, isTree m y = true →
-      (y.2.1 + pOffset m) / 3 = (b.1 + pOffset m) / 3 →
-      subKey m (b.1 + pOffset m) a.1 < subKey m (y.2.1 + pOffset m) y.1.1 →
-      keyFn m (a, b) < keyFn m y := by
-    exact fun y hy hs hsk =>
-      keyFn_lt_of_same_strip (b.1 + pOffset m) (y.2.1 + pOffset m) hx hy rfl rfl
-        hs.symm hsk
-  have hx' : isTreeJ ((b.1 + pOffset m) % 6) a.1 = true := hx
-  have h6lt : (b.1 + pOffset m) % 6 < 6 := Nat.mod_lt _ (by omega)
-  have h6cases : (b.1 + pOffset m) % 6 = 0 ∨ (b.1 + pOffset m) % 6 = 1 ∨
-      (b.1 + pOffset m) % 6 = 2 ∨ (b.1 + pOffset m) % 6 = 3 ∨
-      (b.1 + pOffset m) % 6 = 4 ∨ (b.1 + pOffset m) % 6 = 5 := by omega
-  rcases h6cases with hk | hk | hk | hk | hk | hk
-  · -- pattern column 0 (even strip, edge column): tree iff row even
-    have hxc : isTreeJ 0 a.1 = true := by rw [hk] at hx'; exact hx'
-    simp [isTreeJ] at hxc
-    by_cases hr0 : a.1 = 0
-    · -- top row: the backbone cell to the right has subKey 1 > 0
-      have hb1 : b.1 + 1 < m := by omega
-      refine ⟨(⟨0, by omega⟩, ⟨b.1 + 1, hb1⟩), ?_, ?_⟩
-      · show Nat.dist a.1 0 + Nat.dist b.1 (b.1 + 1) = 1
-        simp only [Nat.dist]
-        omega
-      · apply tree_lt
-        · show isTreeJ ((b.1 + 1 + pOffset m) % 6) 0 = true
-          have h6y : (b.1 + 1 + pOffset m) % 6 = 1 := by omega
-          rw [h6y]
-          simp [isTreeJ]
-        · show (b.1 + 1 + pOffset m) / 3 = (b.1 + pOffset m) / 3
-          omega
-        · show subKey m (b.1 + pOffset m) a.1 < subKey m (b.1 + 1 + pOffset m) 0
-          rw [hr0]
-          unfold subKey
-          have hp : ((b.1 + pOffset m) / 3) % 2 = 0 := by omega
-          have hp' : ((b.1 + 1 + pOffset m) / 3) % 2 = 0 := by omega
-          simp only [ite_eq_left hp, ite_eq_left hp', ite_true]
-          have hJ3 : (b.1 + pOffset m) % 3 = 0 := by omega
-          have hJ'3 : (b.1 + 1 + pOffset m) % 3 = 1 := by omega
-          rw [hJ3, hJ'3]
-          omega
-    · -- even row ≥ 2: the cell above is a hill
-      refine ⟨(⟨a.1 - 1, by omega⟩, b), ?_, ?_⟩
-      · show Nat.dist a.1 (a.1 - 1) + Nat.dist b.1 b.1 = 1
-        simp only [Nat.dist]
-        omega
-      · apply hill_lt
-        show isTreeJ ((b.1 + pOffset m) % 6) (a.1 - 1) = false
-        rw [hk]
-        have hd : ¬ (a.1 - 1) % 2 = 0 := by omega
-        simp [isTreeJ, hd]
-  · -- pattern column 1 (the backbone): all rows are trees
-    by_cases hrm : a.1 + 1 < m
-    · -- the cell below has a larger subKey
-      refine ⟨(⟨a.1 + 1, hrm⟩, b), ?_, ?_⟩
-      · show Nat.dist a.1 (a.1 + 1) + Nat.dist b.1 b.1 = 1
-        simp only [Nat.dist]
-        omega
-      · apply tree_lt
-        · show isTreeJ ((b.1 + pOffset m) % 6) (a.1 + 1) = true
-          rw [hk]
-          simp [isTreeJ]
-        · show (b.1 + pOffset m) / 3 = (b.1 + pOffset m) / 3
-          rfl
-        · show subKey m (b.1 + pOffset m) a.1 < subKey m (b.1 + pOffset m) (a.1 + 1)
-          unfold subKey
-          have hp : ((b.1 + pOffset m) / 3) % 2 = 0 := by omega
-          simp only [ite_eq_left hp]
-          have hR' : ¬ a.1 + 1 = 0 := by omega
-          have hJ3 : (b.1 + pOffset m) % 3 = 1 := by omega
-          by_cases hr0 : a.1 = 0
-          · simp only [ite_eq_left hr0, ite_eq_right hR']
-            rw [hJ3, hcsp1]
-            omega
-          · simp only [ite_eq_right hr0, ite_eq_right hR']
-            rw [hJ3, hcsp1]
-            omega
-    · -- bottom row: use a horizontal neighbor
-      by_cases hre : a.1 % 2 = 0
-      · by_cases hb0 : b.1 = 0
-        · -- leftmost column (offset 1): the right neighbor (pattern 2) is a larger tree
-          have hoffv : pOffset m = 1 := by omega
-          refine ⟨(a, ⟨1, by omega⟩), ?_, ?_⟩
-          · show Nat.dist a.1 a.1 + Nat.dist b.1 1 = 1
-            simp only [Nat.dist]
-            omega
-          · apply tree_lt
-            · show isTreeJ ((1 + pOffset m) % 6) a.1 = true
-              have h6y : (1 + pOffset m) % 6 = 2 := by omega
-              rw [h6y]
-              simp [isTreeJ, hre]
-            · show (1 + pOffset m) / 3 = (b.1 + pOffset m) / 3
-              omega
-            · show subKey m (b.1 + pOffset m) a.1 < subKey m (1 + pOffset m) a.1
-              unfold subKey
-              have hp : ((b.1 + pOffset m) / 3) % 2 = 0 := by omega
-              have hp' : ((1 + pOffset m) / 3) % 2 = 0 := by omega
-              simp only [ite_eq_left hp, ite_eq_left hp']
-              have hL0 : ¬ a.1 = 0 := by omega
-              simp only [ite_eq_right hL0]
-              have hJ3 : (b.1 + pOffset m) % 3 = 1 := by omega
-              have hJ'3 : (1 + pOffset m) % 3 = 2 := by omega
-              rw [hJ3, hJ'3, hcsp1, hcsp2]
-              omega
-        · -- the left neighbor (pattern 0) is a tree with a larger subKey
-          have hb1 : 1 ≤ b.1 := by omega
-          refine ⟨(a, ⟨b.1 - 1, by omega⟩), ?_, ?_⟩
-          · show Nat.dist a.1 a.1 + Nat.dist b.1 (b.1 - 1) = 1
-            simp only [Nat.dist]
-            omega
-          · apply tree_lt
-            · show isTreeJ ((b.1 - 1 + pOffset m) % 6) a.1 = true
-              have h6y : (b.1 - 1 + pOffset m) % 6 = 0 := by omega
-              rw [h6y]
-              simp [isTreeJ, hre]
-            · show (b.1 - 1 + pOffset m) / 3 = (b.1 + pOffset m) / 3
-              omega
-            · show subKey m (b.1 + pOffset m) a.1 < subKey m (b.1 - 1 + pOffset m) a.1
-              unfold subKey
-              have hp : ((b.1 + pOffset m) / 3) % 2 = 0 := by omega
-              have hp' : ((b.1 - 1 + pOffset m) / 3) % 2 = 0 := by omega
-              simp only [ite_eq_left hp, ite_eq_left hp']
-              have hL0 : ¬ a.1 = 0 := by omega
-              simp only [ite_eq_right hL0]
-              have hJ3 : (b.1 + pOffset m) % 3 = 1 := by omega
-              have hJ'3 : (b.1 - 1 + pOffset m) % 3 = 0 := by omega
-              rw [hJ3, hJ'3, hcsp1, hcsp0]
-              omega
-      · -- odd bottom row: a horizontal neighbor is a hill
-        have hro : a.1 % 2 = 1 := by omega
-        by_cases hb0 : b.1 = 0
-        · have hoffv : pOffset m = 1 := by omega
-          refine ⟨(a, ⟨1, by omega⟩), ?_, ?_⟩
-          · show Nat.dist a.1 a.1 + Nat.dist b.1 1 = 1
-            simp only [Nat.dist]
-            omega
-          · apply hill_lt
-            show isTreeJ ((1 + pOffset m) % 6) a.1 = false
-            have h6y : (1 + pOffset m) % 6 = 2 := by omega
-            rw [h6y]
-            have hd : ¬ a.1 % 2 = 0 := by omega
-            simp [isTreeJ, hd]
-        · have hb1 : 1 ≤ b.1 := by omega
-          refine ⟨(a, ⟨b.1 - 1, by omega⟩), ?_, ?_⟩
-          · show Nat.dist a.1 a.1 + Nat.dist b.1 (b.1 - 1) = 1
-            simp only [Nat.dist]
-            omega
-          · apply hill_lt
-            show isTreeJ ((b.1 - 1 + pOffset m) % 6) a.1 = false
-            have h6y : (b.1 - 1 + pOffset m) % 6 = 0 := by omega
-            rw [h6y]
-            have hd : ¬ a.1 % 2 = 0 := by omega
-            simp [isTreeJ, hd]
-  · -- pattern column 2 (even strip, edge column): tree iff row even
-    have hxc : isTreeJ 2 a.1 = true := by rw [hk] at hx'; exact hx'
-    simp [isTreeJ] at hxc
-    by_cases hr0 : a.1 = 0
-    · -- top row: the cell below is a hill
-      refine ⟨(⟨1, by omega⟩, b), ?_, ?_⟩
-      · show Nat.dist a.1 1 + Nat.dist b.1 b.1 = 1
-        simp only [Nat.dist]
-        omega
-      · apply hill_lt
-        show isTreeJ ((b.1 + pOffset m) % 6) 1 = false
-        rw [hk]
-        have hd : ¬ (1 : ℕ) % 2 = 0 := by omega
-        simp [isTreeJ, hd]
-    · -- even row ≥ 2: the cell above is a hill
-      refine ⟨(⟨a.1 - 1, by omega⟩, b), ?_, ?_⟩
-      · show Nat.dist a.1 (a.1 - 1) + Nat.dist b.1 b.1 = 1
-        simp only [Nat.dist]
-        omega
-      · apply hill_lt
-        show isTreeJ ((b.1 + pOffset m) % 6) (a.1 - 1) = false
-        rw [hk]
-        have hd : ¬ (a.1 - 1) % 2 = 0 := by omega
-        simp [isTreeJ, hd]
-  · -- pattern column 3 (odd strip, edge column): tree iff row 0 or odd
-    have hxc : isTreeJ 3 a.1 = true := by rw [hk] at hx'; exact hx'
-    simp [isTreeJ] at hxc
-    by_cases hr0 : a.1 = 0
-    · -- top row: the cell to the right (pattern 4) is a hill
-      have hb1 : b.1 + 1 < m := by omega
-      refine ⟨(⟨0, by omega⟩, ⟨b.1 + 1, hb1⟩), ?_, ?_⟩
-      · show Nat.dist a.1 0 + Nat.dist b.1 (b.1 + 1) = 1
-        simp only [Nat.dist]
-        omega
-      · apply hill_lt
-        show isTreeJ ((b.1 + 1 + pOffset m) % 6) 0 = false
-        have h6y : (b.1 + 1 + pOffset m) % 6 = 4 := by omega
-        rw [h6y]
-        have hd : ¬ (0 : ℕ) ≥ 1 := by omega
-        simp [isTreeJ, hd]
-    · -- odd row: the cell to the left (pattern 2) is a hill
-      have hro : a.1 % 2 = 1 := by omega
-      have hb1 : 1 ≤ b.1 := by omega
-      refine ⟨(a, ⟨b.1 - 1, by omega⟩), ?_, ?_⟩
-      · show Nat.dist a.1 a.1 + Nat.dist b.1 (b.1 - 1) = 1
-        simp only [Nat.dist]
-        omega
-      · apply hill_lt
-        show isTreeJ ((b.1 - 1 + pOffset m) % 6) a.1 = false
-        have h6y : (b.1 - 1 + pOffset m) % 6 = 2 := by omega
-        rw [h6y]
-        have hd : ¬ a.1 % 2 = 0 := by omega
-        simp [isTreeJ, hd]
-  · -- pattern column 4 (odd strip, backbone): tree iff row ≥ 1
-    have hxc : isTreeJ 4 a.1 = true := by rw [hk] at hx'; exact hx'
-    simp [isTreeJ] at hxc
-    by_cases hrm : a.1 + 1 < m
-    · -- the cell below has a larger subKey
-      refine ⟨(⟨a.1 + 1, hrm⟩, b), ?_, ?_⟩
-      · show Nat.dist a.1 (a.1 + 1) + Nat.dist b.1 b.1 = 1
-        simp only [Nat.dist]
-        omega
-      · apply tree_lt
-        · show isTreeJ ((b.1 + pOffset m) % 6) (a.1 + 1) = true
-          rw [hk]
-          have hd : a.1 + 1 ≥ 1 := by omega
-          simp [isTreeJ, hd]
-        · show (b.1 + pOffset m) / 3 = (b.1 + pOffset m) / 3
-          rfl
-        · show subKey m (b.1 + pOffset m) a.1 < subKey m (b.1 + pOffset m) (a.1 + 1)
-          unfold subKey
-          have hp : ¬ ((b.1 + pOffset m) / 3) % 2 = 0 := by omega
-          simp only [ite_eq_right hp]
-          have hR0' : ¬ a.1 + 1 = 0 := by omega
-          have hR1' : ¬ a.1 + 1 = 1 := by omega
-          have hJ3 : (b.1 + pOffset m) % 3 = 1 := by omega
-          by_cases hr1 : a.1 = 1
-          · have hL0 : ¬ a.1 = 0 := by omega
-            simp only [ite_eq_right hL0, ite_eq_left hr1, ite_eq_right hR0', ite_eq_right hR1']
-            rw [hJ3, hcsp1]
-            omega
-          · have hL0 : ¬ a.1 = 0 := by omega
-            simp only [ite_eq_right hL0, ite_eq_right hr1, ite_eq_right hR0', ite_eq_right hR1']
-            rw [hJ3, hcsp1]
-            omega
-    · -- bottom row: use the left neighbor (pattern 3)
-      have hb1 : 1 ≤ b.1 := by omega
-      by_cases hre : a.1 % 2 = 0
-      · -- even bottom row: the left neighbor is a hill
-        refine ⟨(a, ⟨b.1 - 1, by omega⟩), ?_, ?_⟩
-        · show Nat.dist a.1 a.1 + Nat.dist b.1 (b.1 - 1) = 1
-          simp only [Nat.dist]
-          omega
-        · apply hill_lt
-          show isTreeJ ((b.1 - 1 + pOffset m) % 6) a.1 = false
-          have h6y : (b.1 - 1 + pOffset m) % 6 = 3 := by omega
-          rw [h6y]
-          have hd : ¬ (a.1 % 2 = 1 ∨ a.1 = 0) := by omega
-          simp [isTreeJ, hd]
-      · -- odd bottom row: the left neighbor is a tree with a larger subKey
-        have hro : a.1 % 2 = 1 := by omega
-        refine ⟨(a, ⟨b.1 - 1, by omega⟩), ?_, ?_⟩
-        · show Nat.dist a.1 a.1 + Nat.dist b.1 (b.1 - 1) = 1
-          simp only [Nat.dist]
-          omega
-        · apply tree_lt
-          · show isTreeJ ((b.1 - 1 + pOffset m) % 6) a.1 = true
-            have h6y : (b.1 - 1 + pOffset m) % 6 = 3 := by omega
-            rw [h6y]
-            have hd : a.1 % 2 = 1 ∨ a.1 = 0 := Or.inl hro
-            simp [isTreeJ, hd]
-          · show (b.1 - 1 + pOffset m) / 3 = (b.1 + pOffset m) / 3
-            omega
-          · show subKey m (b.1 + pOffset m) a.1 < subKey m (b.1 - 1 + pOffset m) a.1
-            unfold subKey
-            have hp : ¬ ((b.1 + pOffset m) / 3) % 2 = 0 := by omega
-            have hp' : ¬ ((b.1 - 1 + pOffset m) / 3) % 2 = 0 := by omega
-            simp only [ite_eq_right hp, ite_eq_right hp']
-            have hL0 : ¬ a.1 = 0 := by omega
-            have hL1 : ¬ a.1 = 1 := by omega
-            simp only [ite_eq_right hL0, ite_eq_right hL1]
-            have hJ3 : (b.1 + pOffset m) % 3 = 1 := by omega
-            have hJ'3 : (b.1 - 1 + pOffset m) % 3 = 0 := by omega
-            rw [hJ3, hJ'3, hcsp1, hcsp0]
-            omega
-  · -- pattern column 5 (odd strip, edge column): tree iff row 0 or odd
-    have hxc : isTreeJ 5 a.1 = true := by rw [hk] at hx'; exact hx'
-    simp [isTreeJ] at hxc
-    by_cases hr0 : a.1 = 0
-    · -- top row: the cell to the left (pattern 4) is a hill
-      have hb1 : 1 ≤ b.1 := by omega
-      refine ⟨(⟨0, by omega⟩, ⟨b.1 - 1, by omega⟩), ?_, ?_⟩
-      · show Nat.dist a.1 0 + Nat.dist b.1 (b.1 - 1) = 1
-        simp only [Nat.dist]
-        omega
-      · apply hill_lt
-        show isTreeJ ((b.1 - 1 + pOffset m) % 6) 0 = false
-        have h6y : (b.1 - 1 + pOffset m) % 6 = 4 := by omega
-        rw [h6y]
-        have hd : ¬ (0 : ℕ) ≥ 1 := by omega
-        simp [isTreeJ, hd]
-    · by_cases hr1 : a.1 = 1
-      · -- row 1: the cell above (row 0) has subKey 4 > 3
-        refine ⟨(⟨0, by omega⟩, b), ?_, ?_⟩
-        · show Nat.dist a.1 0 + Nat.dist b.1 b.1 = 1
-          simp only [Nat.dist]
-          omega
-        · apply tree_lt
-          · show isTreeJ ((b.1 + pOffset m) % 6) 0 = true
-            rw [hk]
-            simp [isTreeJ]
-          · show (b.1 + pOffset m) / 3 = (b.1 + pOffset m) / 3
-            rfl
-          · show subKey m (b.1 + pOffset m) a.1 < subKey m (b.1 + pOffset m) 0
-            rw [hr1]
-            unfold subKey
-            have hp : ¬ ((b.1 + pOffset m) / 3) % 2 = 0 := by omega
-            simp only [ite_eq_right hp]
-            have hL0 : ¬ (1 : ℕ) = 0 := by omega
-            have hJ3 : (b.1 + pOffset m) % 3 = 2 := by omega
-            have hJ3ne : ¬ (b.1 + pOffset m) % 3 = 0 := by omega
-            simp only [ite_eq_right hL0, ite_eq_right hJ3ne, ite_true]
-            rw [hJ3]
-            omega
-      · -- odd row ≥ 3: the cell above is a hill
-        have hro : a.1 % 2 = 1 := by omega
-        refine ⟨(⟨a.1 - 1, by omega⟩, b), ?_, ?_⟩
-        · show Nat.dist a.1 (a.1 - 1) + Nat.dist b.1 b.1 = 1
-          simp only [Nat.dist]
-          omega
-        · apply hill_lt
-          show isTreeJ ((b.1 + pOffset m) % 6) (a.1 - 1) = false
-          rw [hk]
-          have hd : ¬ ((a.1 - 1) % 2 = 1 ∨ (a.1 - 1) = 0) := by omega
-          simp [isTreeJ, hd]
-
-/-- **The construction** (the strip pattern from the official IMO 2022 solution, as drawn
-in Evan Chen's IMO 2022 Solution Notes): for every `m ≥ 2` there is a "good" Nordic square
-on the `m × m` board (exactly one valley, every non-hill cell has exactly one
-smaller-valued neighbor, hills are pairwise non-adjacent), which therefore has exactly
-`2 * m * (m - 1) + 1` uphill paths. -/
-theorem nordicSquare_good (m : ℕ) (hm : 2 ≤ m) : ∃ ns : NordicSquare m, ns.Good := by
-  refine ⟨nsOf hm, ?_⟩
-  have hrootT := rootCell_isTree m hm
-  have hill_iff : ∀ c : Cell m, (nsOf hm).Hill c ↔ isTree m c = false := by
-    intro c
-    constructor
-    · intro hh
-      by_contra hT
-      simp only [Bool.not_eq_false] at hT
-      obtain ⟨y, hadj, hlt⟩ := tree_not_hill hm c hT
-      have h1 := hh y hadj
-      rw [nsOf_lt_iff] at h1
-      omega
-    · intro hT c' hadj
-      have hT' := hill_neighbor_tree c c' hT hadj
-      rw [nsOf_lt_iff]
-      exact tree_key_lt_hill hm c' c hT' hT
-  have valley_iff : ∀ c : Cell m, (nsOf hm).Valley c ↔ c = rootCell m hm := by
-    intro c
-    constructor
-    · intro hv
-      by_contra hne
-      by_cases hT : isTree m c = true
-      · obtain ⟨y, hadj, hTy, hlt⟩ := parent_exists hm c hT hne
-        have h1 := hv y hadj
-        rw [nsOf_lt_iff] at h1
-        omega
-      · simp only [Bool.not_eq_true] at hT
-        obtain ⟨y, hadj⟩ := exists_adjacent (by omega) c
-        have hTy := hill_neighbor_tree c y hT hadj
-        have h1 := hv y hadj
-        rw [nsOf_lt_iff] at h1
-        have h2 := tree_key_lt_hill hm y c hTy hT
-        omega
-    · rintro rfl c' hadj
-      rw [nsOf_lt_iff]
-      exact rootCell_key_min m hm c' (Ne.symm (Adjacent.ne hadj))
-  refine ⟨?_, ?_, ?_⟩
-  · -- valley_unique
-    exact ⟨rootCell m hm, (valley_iff _).2 rfl, fun y hy ↦ (valley_iff y).1 hy⟩
-  · -- one_smaller
-    intro c hnv hnh
-    have hcT : isTree m c = true := by
-      by_contra hF
-      simp only [Bool.not_eq_true] at hF
-      exact hnh (hill_iff c |>.2 hF)
-    have hcne : c ≠ rootCell m hm := fun hce ↦ hnv ((valley_iff c).2 hce)
-    obtain ⟨y, hadj, hTy, hlt⟩ := parent_exists hm c hcT hcne
-    refine ⟨y, ⟨hadj, (nsOf_lt_iff hm _ _).2 hlt⟩, fun z hz ↦ ?_⟩
-    obtain ⟨hzadj, hzlt⟩ := hz
-    have hzT : isTree m z = true := by
-      by_contra hF
-      simp only [Bool.not_eq_true] at hF
-      have hgt := tree_key_lt_hill hm c z hcT hF
-      rw [nsOf_lt_iff] at hzlt
-      omega
-    exact (smaller_neighbor_unique hm c y z hcT hTy hzT hadj hzadj hlt
-      ((nsOf_lt_iff hm _ _).1 hzlt)).symm
-  · -- hills_independent
-    intro h₁ h₂ hh₁ hh₂ hne hadj
-    have hF1 := (hill_iff h₁).1 hh₁
-    have hF2 := (hill_iff h₂).1 hh₂
-    have hT2 := hill_neighbor_tree h₁ h₂ hF1 hadj
-    rw [hT2] at hF2
-    simp at hF2
+  indep {x y} hx hadj := by
+    rcases adjacent_iff_isDir.mp hadj with ⟨hr, hc⟩ | ⟨hr, hc⟩ | ⟨hc, hr⟩ | ⟨hc, hr⟩
+    · rw [hr, show y.2.1 + pOffset m = (x.2.1 + pOffset m) - 1 by omega]
+      exact (isTreeJ_of_false_horiz hx).2 (by omega)
+    · rw [hr, show y.2.1 + pOffset m = (x.2.1 + pOffset m) + 1 by omega]
+      exact (isTreeJ_of_false_horiz hx).1
+    · rw [hc, show y.1.1 = x.1.1 - 1 by omega]
+      exact (isTreeJ_of_false_vert hx).2 (by omega)
+    · rw [hc, hr]
+      exact (isTreeJ_of_false_vert hx).1
+  parent_adj hp := IsDir.adjacent hp
+  parent_exists {x} hx hne := by
+    have hoff : pOffset m ≤ 1 := by unfold pOffset; split_ifs <;> omega
+    cases hdir : parentDir ((x.2.1 + pOffset m) % 6) x.1.1
+    · have hspec := parentDir_left_spec hx hdir
+      have hc : 1 ≤ x.2.1 := by
+        by_contra h0
+        have hr0 : x.1.1 = 0 := hspec.1 (by omega)
+        exact hne (Prod.ext (Fin.ext hr0) (Fin.ext (by dsimp; omega)))
+      refine ⟨(x.1, ⟨x.2.1 - 1, by omega⟩), ⟨rfl, by dsimp; omega⟩, ?_⟩
+      dsimp only
+      rw [show x.2.1 - 1 + pOffset m = x.2.1 + pOffset m - 1 by omega]
+      exact (hspec.2 (by omega)).1
+    · have hspec := parentDir_right_spec hx hdir
+      have hc : x.2.1 + 1 < m := by
+        have hx2 := x.2.2
+        unfold pOffset at hspec
+        split_ifs at hspec <;> omega
+      refine ⟨(x.1, ⟨x.2.1 + 1, hc⟩), ⟨rfl, rfl⟩, ?_⟩
+      dsimp only
+      rw [show x.2.1 + 1 + pOffset m = x.2.1 + pOffset m + 1 by omega]
+      exact hspec.2.1
+    · have hspec := parentDir_up_spec hx hdir
+      exact ⟨(⟨x.1.1 - 1, by omega⟩, x.2), ⟨rfl, by dsimp; omega⟩, hspec.2.1⟩
+    · have hspec := parentDir_down_spec hx hdir
+      have hx2 := x.2.2
+      exact ⟨(⟨x.1.1 + 1, by omega⟩, x.2), ⟨rfl, rfl⟩, hspec.2.2.1⟩
+  parent_unique hy hz := IsDir.unique hy hz
+  parent_depth {x y} hx _ hp := by
+    cases hdir : parentDir ((x.2.1 + pOffset m) % 6) x.1.1 <;> rw [hdir] at hp
+    · obtain ⟨hr, hc⟩ := hp
+      rw [hr, show y.2.1 + pOffset m = x.2.1 + pOffset m - 1 by omega]
+      exact ((parentDir_left_spec hx hdir).2 (by omega)).2
+    · obtain ⟨hr, hc⟩ := hp
+      rw [hr, show y.2.1 + pOffset m = x.2.1 + pOffset m + 1 by omega]
+      exact (parentDir_right_spec hx hdir).2.2
+    · obtain ⟨hc, hr⟩ := hp
+      rw [hc, show y.1.1 = x.1.1 - 1 by omega]
+      exact (parentDir_up_spec hx hdir).2.2
+    · obtain ⟨hc, hr⟩ := hp
+      rw [hc, hr]
+      exact (parentDir_down_spec hx hdir).2.2.2
+  adj_parent {x y} hx hy hadj := by
+    have hhoriz : ∀ {a b : Cell m},
+        isTreeJ ((a.2.1 + pOffset m) % 6) a.1.1 = true →
+        isTreeJ ((b.2.1 + pOffset m) % 6) b.1.1 = true →
+        IsDir .right a b →
+        IsDir (parentDir ((a.2.1 + pOffset m) % 6) a.1.1) a b ∨
+        IsDir (parentDir ((b.2.1 + pOffset m) % 6) b.1.1) b a := by
+      intro a b ha hb ⟨hr, hc⟩
+      have hb' : isTreeJ ((a.2.1 + pOffset m + 1) % 6) a.1.1 = true := by
+        rwa [← hr, show a.2.1 + pOffset m + 1 = b.2.1 + pOffset m by omega]
+      rcases tree_edge_horiz ha hb' with h | h
+      · exact Or.inl (by rw [h]; exact ⟨hr, hc⟩)
+      · rw [show a.2.1 + pOffset m + 1 = b.2.1 + pOffset m by omega] at h
+        exact Or.inr (by rw [hr, h]; exact ⟨hr.symm, hc.symm⟩)
+    have hvert : ∀ {a b : Cell m},
+        isTreeJ ((a.2.1 + pOffset m) % 6) a.1.1 = true →
+        isTreeJ ((b.2.1 + pOffset m) % 6) b.1.1 = true →
+        IsDir .down a b →
+        IsDir (parentDir ((a.2.1 + pOffset m) % 6) a.1.1) a b ∨
+        IsDir (parentDir ((b.2.1 + pOffset m) % 6) b.1.1) b a := by
+      intro a b ha hb ⟨hc, hr⟩
+      have hb' : isTreeJ ((a.2.1 + pOffset m) % 6) (a.1.1 + 1) = true := by rwa [← hc, ← hr]
+      rcases tree_edge_vert ha hb' with h | h
+      · exact Or.inl (by rw [h]; exact ⟨hc, hr⟩)
+      · exact Or.inr (by rw [hc, hr, h]; exact ⟨hc.symm, hr.symm⟩)
+    rcases adjacent_iff_isDir.mp hadj with ⟨hr, hc⟩ | h | ⟨hc, hr⟩ | h
+    · exact (hhoriz hy hx ⟨hr.symm, hc.symm⟩).symm
+    · exact hhoriz hx hy h
+    · exact (hvert hy hx ⟨hc.symm, hr.symm⟩).symm
+    · exact hvert hx hy h
 
 snip end
 
@@ -2403,40 +862,22 @@ snip begin
 
 /-- The answer expressed as `2 * n * (n - 1) + 1`. -/
 theorem answer_val (n : ℕ+) : answer n = 2 * (n : ℕ) * ((n : ℕ) - 1) + 1 := by
-  have hn : (n : ℕ) = ((n : ℕ) - 1) + 1 := (Nat.sub_add_cancel n.pos).symm
-  conv_lhs => rw [answer, hn]
-  rw [answer_eq, ← hn, Nat.mul_assoc]
+  have hn : 1 ≤ (n : ℕ) := n.pos
+  have hsq : (n : ℕ) ^ 2 = (n : ℕ) * ((n : ℕ) - 1) + (n : ℕ) := by
+    calc (n : ℕ) ^ 2 = (n : ℕ) * (n : ℕ) := sq _
+      _ = (n : ℕ) * (((n : ℕ) - 1) + 1) := by rw [Nat.sub_add_cancel hn]
+      _ = (n : ℕ) * ((n : ℕ) - 1) + (n : ℕ) := by rw [mul_add, mul_one]
+  dsimp only [answer]
+  rw [hsq, mul_add, ← mul_assoc]
+  omega
 
 snip end
 
 problem imo2022_p6 {n : ℕ+} :
     IsLeast {k : ℕ | ∃ ns : NordicSquare n, #ns.UphillPath = k} (answer n) := by
-  constructor
-  · by_cases h1 : (n : ℕ) = 1
-    · -- the 1×1 board
-      have hn1 : n = 1 := Subtype.ext h1
-      subst hn1
-      rw [show (↑(1 : ℕ+)) = 1 from rfl] at *
-      refine ⟨⟨fun _ ↦ ⟨1, by simp⟩, fun _ ↦ (⟨⟨0, by omega⟩, ⟨0, by omega⟩⟩ : Cell 1),
-        fun c ↦ by obtain ⟨a, b⟩ := c; simp [Fin.ext_iff],
-        fun c ↦ by
-          obtain ⟨a, ha⟩ := c
-          have h2 : a ≤ 1 := by
-            have h := (Finset.mem_Icc.1 ha).2
-            simpa using h
-          have h1 := (Finset.mem_Icc.1 ha).1
-          apply Subtype.ext
-          change 1 = a
-          omega⟩, ?_⟩
-      rw [mk_uphillPath, NordicSquare.good_count _ (good_of_one _)]
-      simp [answer]
-    · -- board of side ≥ 2: the strip construction
-      obtain ⟨ns, hg⟩ := nordicSquare_good (n : ℕ) (by have := n.pos; omega)
-      refine ⟨ns, ?_⟩
-      rw [mk_uphillPath, NordicSquare.good_count ns hg, answer_val]
-  · intro k hk
-    obtain ⟨ns, hns⟩ := hk
-    rw [mk_uphillPath] at hns
+  refine ⟨⟨(combTreeLayout n n.pos).toNordicSquare, ?_⟩, fun k ⟨ns, hns⟩ ↦ ?_⟩
+  · rw [mk_uphillPath, (combTreeLayout n n.pos).card_uphillPath, answer_val]
+  · rw [mk_uphillPath] at hns
     have hk : Nat.card ns.UphillPath = k := mod_cast hns
     rw [answer_val, ← hk]
     exact lower_bound n.pos ns
