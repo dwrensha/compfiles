@@ -42,10 +42,6 @@ example (a b c d e : ℕ)
 lemma lemma2 (A B : Finset U) : A = (A ∩ B) ∪ (A \ B) := by
   ext x; simp
 
-lemma lemma4 (A B C : Finset U) :
-  (A ∩ B) \ C = (A \ C) ∩ (B \ C) := by
-  ext x; simp; tauto
-
 lemma lemma5 (A B C : Finset U) :
   (A \ B) ∩ C = (A \ B) ∩ (C \ B) := by
   ext x; simp; tauto
@@ -85,7 +81,7 @@ problem imo1966_p1 (A B C : Finset U)
     rw [Finset.card_union_of_disjoint] at h2
     · rw [sdiff_sdiff_comm, add_comm, h2]
       rw [← Finset.card_union_of_disjoint]
-      · rw [Finset.inter_comm, lemma4]
+      · rw [Finset.inter_comm, inf_sdiff]
         rw [← lemma5, Finset.union_comm, ← lemma2]
       · unfold Disjoint
         simp

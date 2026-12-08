@@ -54,9 +54,8 @@ lemma residue_mod {n k ℓ : ℕ} (hodd : Odd n) (hℓ1 : 1 ≤ ℓ) (hℓk : �
     rw [mul_pow]
     exact mul_lt_mul_of_pos_right
       (Nat.mod_lt _ (Nat.pow_pos (by lia : (0 : ℕ) < 2))) (Nat.pow_pos hn0)
-  have hnk : n ^ k = (n ^ (k - ℓ) % 2 ^ ℓ) * n ^ ℓ + (2 * n) ^ ℓ * q := by
-    rw [← hq]
-    exact (Nat.add_sub_cancel' hle).symm
+  have hnk : n ^ k = (n ^ (k - ℓ) % 2 ^ ℓ) * n ^ ℓ + (2 * n) ^ ℓ * q :=
+    (Nat.sub_eq_iff_eq_add' hle).mp hq
   rw [hnk, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
 
 /-- The `i`-th base-`b` digit of `m` (counting from the right, starting at `0`)

@@ -103,16 +103,14 @@ lemma pow_card_eq_one (H : Finset ℂ) (h1 : 1 ∈ H) (h0 : ∀ x ∈ H, x ≠ 0
   intro x hx
   have himg : H.image (x * ·) = H := by
     refine Finset.eq_of_subset_of_card_le ?_ ?_
-    · intro y hy
-      obtain ⟨z, hz, rfl⟩ := Finset.mem_image.1 hy
-      exact hmul x hx z hz
+    · exact Finset.image_subset_iff.mpr (hmul x hx)
     · rw [Finset.card_image_of_injective _ (mul_right_injective₀ (h0 x hx))]
   have hprod : ∏ y ∈ H, (x * y) = ∏ y ∈ H, y := by
     conv_rhs => rw [← himg]
     rw [Finset.prod_image fun a _ b _ h ↦ mul_right_injective₀ (h0 x hx) h]
   rw [Finset.prod_mul_distrib, Finset.prod_const] at hprod
   have hne : ∏ y ∈ H, y ≠ 0 := Finset.prod_ne_zero_iff.2 h0
-  exact mul_right_cancel₀ hne (by rw [hprod, one_mul])
+  exact (mul_eq_right₀ hne).mp hprod
 
 /-- The algebra behind the formula for the reflection. -/
 lemma refl_alg {a0 a1 b0 b1 c0 c1 q : ℝ} (hA : a0 ^ 2 + a1 ^ 2 = c0 ^ 2 + c1 ^ 2)

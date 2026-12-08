@@ -56,13 +56,6 @@ snip begin
 
 /-! ### Small arithmetic facts -/
 
-lemma sq_mod_two (n : ℤ) : n ^ 2 % 2 = n % 2 := by
-  rcases Int.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · have h : (k + k) ^ 2 = 2 * (2 * k ^ 2) := by ring
-    lia
-  · have h : (2 * k + 1) ^ 2 = 2 * (2 * k ^ 2 + 2 * k) + 1 := by ring
-    lia
-
 lemma sq_mod_three (n : ℤ) : n ^ 2 % 3 = 0 ∨ n ^ 2 % 3 = 1 := by
   have hr : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by lia
   obtain ⟨k, hk⟩ : ∃ k : ℤ, n = 3 * k + n % 3 := ⟨n / 3, by lia⟩
@@ -95,8 +88,8 @@ lemma step_two {r : ℤ} (hr : 2 ∣ r) {p q : ℤ × ℤ} (h : Move r p q) :
     (p.1 + p.2) % 2 = 0 → (q.1 + q.2) % 2 = 0 := by
   obtain ⟨-, -, hdist⟩ := h
   obtain ⟨c, hc⟩ := hr
-  have e1 := sq_mod_two (p.1 - q.1)
-  have e2 := sq_mod_two (p.2 - q.2)
+  have e1 := Int.sq_emod_two (p.1 - q.1)
+  have e2 := Int.sq_emod_two (p.2 - q.2)
   lia
 
 /-- If `3 ∣ r` and `a² + b² = r`, then `3 ∣ a` and `3 ∣ b`, so a move

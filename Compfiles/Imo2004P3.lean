@@ -88,8 +88,8 @@ lemma mem_rect {m n : ℕ} {c : ℤ × ℤ} :
   · rintro ⟨h1, h2, h3, h4⟩
     simp only [rect, Finset.mem_image, Finset.mem_product, Finset.mem_range]
     refine ⟨(c.1.toNat, c.2.toNat), ⟨?_, ?_⟩, ?_⟩
-    · exact Int.toNat_lt (by lia) |>.mpr (by exact_mod_cast h2)
-    · exact Int.toNat_lt (by lia) |>.mpr (by exact_mod_cast h4)
+    · exact (Int.toNat_lt h1).mpr h2
+    · exact (Int.toNat_lt h3).mpr h4
     · ext <;> simp [h1, h3]
 
 lemma card_rect (m n : ℕ) : (rect m n).card = m * n := by
@@ -706,12 +706,7 @@ lemma tile_decomposition {m n : ℕ} (h : Tileable (rect m n)) :
         rw [heq] at hKm
         exact hole_not_mem_of_hook (hh (φ H) h1) hKm
       refine ⟨K, hh K hK, ?_, hKm⟩
-      rw [Finset.disjoint_left]
-      intro x hxK hxU
-      rw [Finset.mem_union] at hxU
-      rcases hxU with hxU | hxU
-      · exact (Finset.disjoint_left.mp (hd K hK H hH hKH)) hxK hxU
-      · exact (Finset.disjoint_left.mp (hd K hK (φ H) h1 hKφ)) hxK hxU
+      exact Disjoint.sup_right (hd K hK H hH hKH) (hd K hK (φ H) (hφ1 H hH) hKφ)
   have hφinv : ∀ H ∈ 𝒯, φ (φ H) = H := by
     intro H hH
     have hh2 : hole (φ H) ∈ H := (htile H hH).1
@@ -979,8 +974,7 @@ lemma four_dvd_of_tileable {m n : ℕ} (h : Tileable (rect m n)) : 4 ∣ m ∨ 4
     obtain ⟨q, hq⟩ := hevenrow
     exact ⟨q - ∑ T ∈ Tiles, ((T.filter fun c => 4 ∣ c.1)).card / 2, by lia⟩
   have hcard : Even Tiles.card := by
-    have hcs : Tiles.card = ∑ T ∈ Tiles, 1 := by
-      rw [Finset.sum_const, nsmul_eq_mul, Nat.cast_id, mul_one]
+    have hcs : Tiles.card = ∑ T ∈ Tiles, 1 := Finset.card_eq_sum_ones Tiles
     have decomp : ∀ T ∈ Tiles, (1 : ℕ) = ((T.filter fun c => 4 ∣ c.2)).card % 2 +
         ((T.filter fun c => 4 ∣ c.1)).card % 2 := fun T hT' => (hpar T hT').symm
     rw [hcs, Finset.sum_congr rfl decomp, Finset.sum_add_distrib]

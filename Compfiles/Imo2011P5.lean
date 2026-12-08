@@ -39,7 +39,7 @@ problem imo2011_p5 (f : ℤ → ℤ)
       calc f n
         _ = f (n - 0) := by rw [sub_zero]
         _ ∣ f n - f 0 := h n 0
-    exact (Int.dvd_iff_dvd_of_dvd_sub this).mp (dvd_refl (f n))
+    exact dvd_sub_self_left.mp this
 
   have f_neg_n_eq_f_n : ∀ n, f (-n) = f n := by
     intro n

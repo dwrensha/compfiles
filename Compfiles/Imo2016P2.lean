@@ -743,9 +743,7 @@ lemma balanced_of_fibers {κ : Type*} [DecidableEq κ]
       apply Finset.sum_congr rfl
       intro x _
       congr 1
-      ext p
-      simp only [Finset.mem_filter]
-      tauto
+      exact Finset.filter_comm (fun p => f p.1 p.2 = c) (fun p => g p = x) cells
     _ = ∑ x ∈ keys, (cells.filter (fun p ↦ g p = x)).card / 3 := by
       apply Finset.sum_congr rfl
       intro x hx

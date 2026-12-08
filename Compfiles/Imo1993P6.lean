@@ -382,8 +382,6 @@ lemma z2b_zero : z2b 0 = false := rfl
 
 lemma z2b_add : ∀ a b : ZMod 2, (if z2b b then !z2b a else z2b a) = z2b (a + b) := by decide
 
-lemma zadd_self : ∀ a : ZMod 2, a + a = 0 := by decide
-
 lemma one_add_one_zmod : (1 : ZMod 2) + 1 = 0 := by decide
 
 lemma one_add_one_cancel (a : ZMod 2) : (1 + a) + 1 = a := by
@@ -699,7 +697,7 @@ lemma catL {n : ℕ} [NeZero n] (y z : Fin n → ZMod 2) :
       rw [dite_eq_left hp]
     rw [hcat, L_apply]
     have hv : (⟨p.val, hp⟩ : Fin n).val = p.val := rfl
-    rw [hv, add_add_add_comm, zadd_self, zero_add, add_comm]
+    rw [hv, add_add_add_comm, CharTwo.add_self_eq_zero (y _), zero_add, add_comm]
   · have hq : p.val - n < n := by have := p.isLt; lia
     have hsum : (∑ i ∈ Finset.range (p.val + 1),
         cat y z ⟨i % (n + n), Nat.mod_lt i (NeZero.pos _)⟩)
@@ -817,7 +815,7 @@ lemma stepLemma (n : ℕ) [NeZero n] (h2 : 2 ≤ n) (hA : A n) (hB : B n) (hC : 
         show L (L^[M] (fun _ => 1)) j
             + ((L^[M] (fun _ => 1)) (lasti n) + (L^[M] (fun _ => 1)) (lasti n))
           = L (L^[M] (fun _ => 1)) j
-        rw [zadd_self, add_zero]
+        rw [CharTwo.add_self_eq_zero, add_zero]
       · funext j
         show L (L^[M] (fun _ => 1)) j + tot (L^[M] (fun _ => 1))
           = L (L^[M] (fun _ => 1)) j
@@ -840,7 +838,7 @@ lemma stepLemma (n : ℕ) [NeZero n] (h2 : 2 ≤ n) (hA : A n) (hB : B n) (hC : 
         · funext i
           show L (eFn n) i + (eFn n (lasti n) + eFn n (lasti n))
             = (fun _ => (1 : ZMod 2)) i + eFn n i
-          rw [hel, zadd_self, add_zero, L_eFn, Pi.add_apply]
+          rw [hel, CharTwo.add_self_eq_zero, add_zero, L_eFn, Pi.add_apply]
         · funext i
           show L (eFn n) i + tot (eFn n) = eFn n i
           rw [hσ, L_eFn, Pi.add_apply]
@@ -907,7 +905,7 @@ lemma stepLemma (n : ℕ) [NeZero n] (h2 : 2 ≤ n) (hA : A n) (hB : B n) (hC : 
     intro M hM
     by_cases hMn : M ≤ n - 1
     · rw [hPA M hMn, tot_cat]
-      exact zadd_self _
+      exact CharTwo.add_self_eq_zero _
     · have hMr : n - 1 + (M - (n - 1)) = M := by lia
       have hj1 : 1 ≤ M - (n - 1) := by lia
       have hjn : M - (n - 1) ≤ n := by lia

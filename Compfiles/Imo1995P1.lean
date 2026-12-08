@@ -180,12 +180,7 @@ problem imo1995_p1 (A B C D X Y Z P M N : Pt) (ω₁ ω₂ : Sphere Pt)
     exact AffineMap.lineMap_mem_affineSpan_pair _ _ _
   have hB_mem : B ∈ line[ℝ, B, C] := left_mem_affineSpan_pair _ _ _
   have hC_mem : C ∈ line[ℝ, B, C] := right_mem_affineSpan_pair _ _ _
-  have hD_mem : D ∈ line[ℝ, B, C] := by
-    have hD_eq : D = AffineMap.lineMap B C (1 + k₂) := by
-      rw [AffineMap.lineMap_apply, add_smul, one_smul, add_comm, add_vadd, vsub_vadd,
-        ← neg_vsub_eq_vsub_rev B C, smul_neg, ← neg_smul, ← hDC, vsub_vadd]
-    rw [hD_eq]
-    exact AffineMap.lineMap_mem_affineSpan_pair _ _ _
+  have hD_mem : D ∈ line[ℝ, B, C] := Sbtw.right_mem_affineSpan hBCD
   have hX_mem : X ∈ line[ℝ, X, Y] := left_mem_affineSpan_pair _ _ _
   -- Define the concurrency point `Q` on `XY`.
   let Q := AffineMap.lineMap Z P (inner ℝ (X -ᵥ Z) (X -ᵥ Z) / inner ℝ (P -ᵥ Z) (P -ᵥ Z))

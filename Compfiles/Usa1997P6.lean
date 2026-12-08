@@ -97,10 +97,7 @@ problem usa1997_p6 (a : ℕ → ℕ)
   have hpR : (0 : ℝ) < p := by exact_mod_cast hp1
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn1
   -- Lower bound: `a n ≤ n * x`.
-  have h1 : (a n : ℝ) ≤ n * ((a p : ℝ) / p) := by
-    rw [div_le_iff₀ hnR] at hle
-    rw [mul_comm]
-    exact hle
+  have h1 : (a n : ℝ) ≤ n * ((a p : ℝ) / p) := (div_le_iff₀' hnR).mp hle
   -- Upper bound: `n * x < a n + 1`.
   have h2 : (n : ℝ) * ((a p : ℝ) / p) < (a n : ℝ) + 1 := by
     have h : (n : ℝ) * (a p : ℝ) + 1 ≤ (p : ℝ) * (a n : ℝ) + p := by

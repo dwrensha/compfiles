@@ -99,9 +99,6 @@ def sp (n : ℕ) (ε : Bool × Bool × Bool) : Moves n :=
    fun i => (ε.1 ^^ ε.2.1) ^^ (ε.2.2 && e n i),
    fun i => ε.2.1 ^^ (ε.2.2 && e n i)⟩
 
-lemma xor_eq_false_iff {a b : Bool} : ((a ^^ b) = false) ↔ a = b := by
-  cases a <;> cases b <;> simp
-
 lemma applyMoves_vxor {n : ℕ} (v w : Moves n) (t : Token n) :
     applyMoves (Moves.vxor v w) t = (applyMoves v t ^^ applyMoves w t) := by
   obtain ⟨⟨a, b⟩, h⟩ := t
@@ -199,13 +196,13 @@ lemma vxor_eq_zero {n : ℕ} {v w : Moves n} (h : Moves.vxor v w = zeroMove n) :
   apply Moves.ext
   · funext i
     have hx : (v.x i ^^ w.x i) = false := congrFun (congrArg Moves.x h) i
-    exact (xor_eq_false_iff).1 hx
+    exact (bne_eq_false_iff_eq).1 hx
   · funext i
     have hy : (v.y i ^^ w.y i) = false := congrFun (congrArg Moves.y h) i
-    exact (xor_eq_false_iff).1 hy
+    exact (bne_eq_false_iff_eq).1 hy
   · funext i
     have hz : (v.z i ^^ w.z i) = false := congrFun (congrArg Moves.z h) i
-    exact (xor_eq_false_iff).1 hz
+    exact (bne_eq_false_iff_eq).1 hz
 
 /- Counting lemmas for periodic predicates (used to evaluate the weights of
 the extremal configuration). -/
@@ -750,7 +747,7 @@ lemma kernel_of_reduction {n : ℕ} (hn : 0 < n) (hn2 : 2 ≤ n) (v S : Moves n)
     rw [hz0] at hk
     rw [convFin v3.y j j (lt_right (tp_y hj)) hj rfl] at hk
     simp only [Bool.xor_false] at hk
-    rw [xor_eq_false_iff] at hk
+    rw [bne_eq_false_iff_eq] at hk
     rw [← hk]
   have h_z : ∀ j (hj : j < n), v3.z ⟨j, hj⟩ = v3.x ⟨n - 1 - j, lt_n1j hj⟩ := by
     intro j hj
@@ -758,7 +755,7 @@ lemma kernel_of_reduction {n : ℕ} (hn : 0 < n) (hn2 : 2 ≤ n) (v S : Moves n)
     rw [convFin v3.y 0 0 (lt_right (tp_z hj)) hn rfl, hy0] at hk
     rw [convFin v3.z (n - 1 - (n - 1 - j) - 0) j (lt_third (tp_z hj)) hj (by lia)] at hk
     simp only [Bool.xor_false] at hk
-    rw [xor_eq_false_iff] at hk
+    rw [bne_eq_false_iff_eq] at hk
     rw [← hk]
   -- the second `y`-line vanishes
   have h_y1 : ∀ (h1 : 1 < n), v3.y ⟨1, h1⟩ = false := by
@@ -779,7 +776,7 @@ lemma kernel_of_reduction {n : ℕ} (hn : 0 < n) (hn2 : 2 ≤ n) (v S : Moves n)
     rw [convFin v3.x (n - 1 - (n - 2 - m)) (m + 1) (lt_n1j (lt_n2m hm)) hm (by lia)] at hk
     rw [h_y1 (lt_right hm)] at hk
     simp only [Bool.xor_false] at hk
-    exact (xor_eq_false_iff).1 hk
+    exact (bne_eq_false_iff_eq).1 hk
   have x_last : ∀ (h : n - 1 < n), v3.x ⟨n - 1, h⟩ = false := by
     intro h
     have hk := key (n - 1) 0 (tp_last hn)

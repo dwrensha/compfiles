@@ -120,8 +120,7 @@ lemma x_pos : 0 < s.x := by
   by_contra! h
   replace h : s.x = 0 := le_antisymm h (angle_nonneg ..)
   have col := s.ABC_eq; rw [h, mul_zero] at col
-  replace col : Collinear ℝ {s.A, s.B, s.C} := by
-    apply collinear_of_sin_eq_zero; rw [col, Real.sin_zero]
+  replace col : Collinear ℝ {s.A, s.B, s.C} := collinear_of_angle_eq_zero col
   apply s.not_collinear_BAC; convert col using 1; grind
 
 lemma Q_ne_A : s.Q ≠ s.A := by
@@ -143,8 +142,7 @@ lemma ACB_eq : ∠ s.A s.C s.B = 2 * π / 3 - 2 * s.x := by
 lemma x_lt_pi_div_three : s.x < π / 3 := by
   by_contra! h
   have col : ∠ s.A s.C s.B = 0 := by linarith [s.ACB_eq, angle_nonneg s.A s.C s.B]
-  replace col : Collinear ℝ {s.A, s.C, s.B} := by
-    apply collinear_of_sin_eq_zero; rw [col, Real.sin_zero]
+  replace col : Collinear ℝ {s.A, s.C, s.B} := collinear_of_angle_eq_zero col
   apply s.not_collinear_BAC; convert col using 1; grind
 
 lemma APB_eq : ∠ s.A s.P s.B = 5 * π / 6 - 2 * s.x := by

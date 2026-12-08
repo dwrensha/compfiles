@@ -99,9 +99,7 @@ lemma val_add_one' {n : ℕ} (hn : 2 ≤ n) (x : ZMod n) (hx : x ≠ -1) :
 lemma val_sub_one' {n : ℕ} (hn : 1 ≤ n) (x : ZMod n) (hx : x ≠ 0) :
     (x - 1).val = x.val - 1 := by
   have : NeZero n := ⟨by lia⟩
-  have h1 : x.val ≠ 0 := by
-    intro hbad
-    exact hx ((ZMod.val_eq_zero x).mp hbad)
+  have h1 : x.val ≠ 0 := (ZMod.val_ne_zero x).mpr hx
   have h2 : x.val < n := ZMod.val_lt x
   rw [sub_eq_add_neg, ZMod.val_add, val_neg_one' hn,
     show x.val + (n - 1) = x.val - 1 + n by lia, Nat.add_mod_right,

@@ -60,17 +60,13 @@ lemma arcDist_add (x y t : ZMod 432) : arcDist (x + t) (y + t) = arcDist x y := 
   unfold arcDist
   rw [show (x + t) - (y + t) = x - y by abel, show (y + t) - (x + t) = y - x by abel]
 
-lemma mem_filter_color {color : ZMod 432 → Fin 4} {i : Fin 4} {x : ZMod 432} :
-    x ∈ Finset.univ.filter (fun y => color y = i) ↔ color x = i := by
-  simp
-
 /-- Different color classes are disjoint. -/
 lemma disjoint_color {color : ZMod 432 → Fin 4} {i j : Fin 4} (hij : i ≠ j) :
     Disjoint (Finset.univ.filter fun x => color x = i)
       (Finset.univ.filter fun x => color x = j) := by
   rw [Finset.disjoint_left]
   intro x hxi hxj
-  rw [mem_filter_color] at hxi hxj
+  rw [Finset.mem_filter_univ] at hxi hxj
   exact hij (hxi.symm.trans hxj)
 
 /-- Pigeonhole over rotations. Suppose that no rotation in `avoid` moves a
@@ -194,13 +190,13 @@ problem usa2012_p2 (color : ZMod 432 → Fin 4)
     Finset.exists_subset_card_eq (Nat.succ_le_of_lt hS₃card)
   refine ⟨U, t₁, t₂, t₃, hUcard, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x hx
-    exact mem_filter_color.mp (hS₁R (hS₂S₁ (hS₃S₂ (hUS₃ hx))))
+    exact (Finset.mem_filter.mp (hS₁R (hS₂S₁ (hS₃S₂ (hUS₃ hx))))).2
   · intro x hx
-    exact mem_filter_color.mp (hS₁G x (hS₂S₁ (hS₃S₂ (hUS₃ hx))))
+    exact (Finset.mem_filter.mp (hS₁G x (hS₂S₁ (hS₃S₂ (hUS₃ hx))))).2
   · intro x hx
-    exact mem_filter_color.mp (hS₂B x (hS₃S₂ (hUS₃ hx)))
+    exact (Finset.mem_filter.mp (hS₂B x (hS₃S₂ (hUS₃ hx)))).2
   · intro x hx
-    exact mem_filter_color.mp (hS₃Y x (hUS₃ hx))
+    exact (Finset.mem_filter.mp (hS₃Y x (hUS₃ hx))).2
   · intro x _ y _
     exact (arcDist_add x y t₁).symm
   · intro x _ y _

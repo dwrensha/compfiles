@@ -263,8 +263,7 @@ lemma prod_double {a : ℕ → ℕ} (ha : ∀ i, 32 < i → a i = 0) :
   have hodd : ∀ i : ℕ, Odd i → ((1 - X ^ i : ℚ[X]) * (1 - (-X) ^ i)) ^ a i
       = (1 - ((X : ℚ[X]) ^ 2) ^ i) ^ a i := by
     intro i hi
-    have e : ((X : ℚ[X]) ^ 2) ^ i = (X ^ i) ^ 2 := by
-      rw [← pow_mul X 2 i, ← pow_mul X i 2, mul_comm 2 i]
+    have e : ((X : ℚ[X]) ^ 2) ^ i = (X ^ i) ^ 2 := pow_right_comm X 2 i
     rw [hi.neg_pow, e]
     congr 1
     ring

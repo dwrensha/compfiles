@@ -813,10 +813,7 @@ lemma reach_clearRows {n : ℕ} (s : Finset ℕ) :
       tauto
     rw [hprod]
     have hsd : (b \ Finset.range n ×ˢ {r}) \ (Finset.range n ×ˢ s) =
-        b \ ((Finset.range n ×ˢ {r}) ∪ (Finset.range n ×ˢ s)) := by
-      ext ⟨x, y⟩
-      simp only [Finset.mem_sdiff, Finset.mem_union]
-      tauto
+        b \ ((Finset.range n ×ˢ {r}) ∪ (Finset.range n ×ˢ s)) := sdiff_sdiff _ _ _
     rw [← hsd]
     exact ih (b \ Finset.range n ×ˢ {r}) (fun r' hr' x hx ↦ by
       rw [Finset.mem_sdiff]
@@ -847,10 +844,7 @@ lemma reach_clearCols {n : ℕ} (s : Finset ℕ) :
       tauto
     rw [hprod]
     have hsd : (b \ {c} ×ˢ Finset.range n) \ (s ×ˢ Finset.range n) =
-        b \ (({c} ×ˢ Finset.range n) ∪ (s ×ˢ Finset.range n)) := by
-      ext ⟨x, y⟩
-      simp only [Finset.mem_sdiff, Finset.mem_union]
-      tauto
+        b \ (({c} ×ˢ Finset.range n) ∪ (s ×ˢ Finset.range n)) := sdiff_sdiff _ _ _
     rw [← hsd]
     exact ih (b \ {c} ×ˢ Finset.range n) (fun c' hc' x hx ↦ by
       rw [Finset.mem_sdiff]

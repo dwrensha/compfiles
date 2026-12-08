@@ -247,8 +247,7 @@ lemma not_hasChain_seven : ¬ HasChain 7 := by
       rw [mem_image] at ht
       obtain ⟨i, hi, rfl⟩ := ht
       simp only [B, mem_filter, mem_univ, true_and] at hi
-      rw [mem_powersetCard]
-      exact ⟨subset_univ _, hi⟩
+      exact mem_powersetCard_univ.mpr hi
     have hcard : (powersetCard 3 (univ : Finset (Fin 7))).card = 35 := by
       rw [card_powersetCard, card_univ, Fintype.card_fin]
       decide

@@ -29,16 +29,12 @@ problem singapore2019_r1_p7 (x : ℝ) (hx : tan x = 5) :
 
   have h1 : cos x ≠ 0 := by
     by_contra h
-    have htan : tan x = 0 := by
-      rw [tan_eq_sin_div_cos]
-      simp only [h, div_zero]
+    have htan : tan x = 0 := tan_eq_zero_of_cos_eq_zero h
     linarith
 
   rw [tan_eq_sin_div_cos] at hx
 
-  have h2 : sin x = 5 * cos x := by
-    rw [div_eq_iff_mul_eq h1] at hx
-    exact hx.symm
+  have h2 : sin x = 5 * cos x := (div_eq_iff h1).mp hx
 
   have h4 : sin x ^ 2 = 25 * cos x ^ 2 := by
     rw [h2]

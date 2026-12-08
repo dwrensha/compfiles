@@ -193,10 +193,7 @@ lemma val_rule (a : ℕ → ℤ) (apos : ∀ n, 0 < a n) {p : ℕ} (hp : p.Prime
         have hqk : padicValRat p (k : ℚ) = κ := padicValRat.of_int
         have hne3 : (k : ℚ) - ((k + a n - a (n - 1) : ℤ) : ℚ) ≠ 0 := by
           rw [← hDE]
-          exact_mod_cast sub_ne_zero.mpr (by
-            intro he
-            apply hne
-            rw [hV, hV', he])
+          exact_mod_cast sub_ne_zero.mpr (ne_of_apply_ne (padicValInt p) hne)
         have hge := padicValRat.min_le_padicValRat_add (p := p) (q := (k : ℚ))
           (r := -((k + a n - a (n - 1) : ℤ) : ℚ)) (by rwa [sub_eq_add_neg] at hne3)
         rw [padicValRat.neg, hqD, hqk] at hge

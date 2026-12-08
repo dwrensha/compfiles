@@ -245,10 +245,6 @@ lemma exists_first_invalid {c : ℝ} {x : ℕ → ℝ} (hex : ∃ j, ¬ ValidAt 
   classical
   exact ⟨Nat.find hex, fun m hm => not_not.mp (Nat.find_min hex hm), Nat.find_spec hex⟩
 
-/-- If `0 ≤ b` and `a ^ 2 ≤ b ^ 2` then `a ≤ b`. -/
-lemma le_of_sq_le_sq' {a b : ℝ} (hb : 0 ≤ b) (h : a ^ 2 ≤ b ^ 2) : a ≤ b := by
-  nlinarith [sq_nonneg (a - b), sq_nonneg (a + b)]
-
 lemma sum_range_two_mul (f : ℕ → ℝ) (k : ℕ) :
     ∑ i ∈ range (2 * k), f i = ∑ i ∈ range k, (f (2 * i) + f (2 * i + 1)) := by
   induction k with
@@ -279,7 +275,7 @@ lemma sum_le_sqrt_two_mul (x : ℕ → ℝ) (k : ℕ)
     rwa [← hsplitQ]
   have hcs := sq_sum_le_card_mul_sum_sq (s := range k) (f := fun i => x (2 * i + 1))
   rw [Finset.card_range] at hcs
-  apply le_of_sq_le_sq' (by positivity)
+  refine le_of_sq_le_sq ?_ (by positivity)
   have hsq : (Real.sqrt 2 * k) ^ 2 = 2 * (k : ℝ) ^ 2 := by
     rw [mul_pow, Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
   rw [hsq]
@@ -292,7 +288,7 @@ lemma sum_le_sqrt_two_mul (x : ℕ → ℝ) (k : ℕ)
 /-- If `a, b ≥ 0` and `a² + b² = 2` then `a + b ≥ √2`. -/
 lemma sqrt_two_le_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : a ^ 2 + b ^ 2 = 2) :
     Real.sqrt 2 ≤ a + b := by
-  apply le_of_sq_le_sq' (by positivity)
+  refine le_of_sq_le_sq ?_ (by positivity)
   rw [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
   nlinarith [mul_nonneg ha hb]
 
@@ -363,9 +359,7 @@ lemma bazza_validAt_odd {c : ℝ} {x : ℕ → ℝ} (hc : c ≤ Real.sqrt 2 / 2)
     (hgreedy : ∀ j, Odd j → x j = Real.sqrt ((j : ℝ) + 1 - ∑ i ∈ range j, x i ^ 2)) :
     ∀ j, Odd j → (∀ m < j, ValidAt c x m) → ValidAt c x j := by
   intro j hj hvalid
-  obtain ⟨k, rfl⟩ : ∃ k, j = 2 * k + 1 := by
-    rw [Nat.odd_iff] at hj
-    exact ⟨j / 2, by lia⟩
+  obtain ⟨k, rfl⟩ : ∃ k, j = 2 * k + 1 := Odd.exists_bit1 hj
   obtain ⟨hQ, hS⟩ := bazza_invariant hc hgreedy k (fun m hm => hvalid m (by lia))
   obtain ⟨hQ1, hbnn, hb2⟩ :=
     bazza_step hc (hgreedy (2 * k + 1) (Nat.odd_iff.mpr (by lia))) hQ hS

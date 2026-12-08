@@ -630,13 +630,7 @@ lemma pow_multiplicity_totient_dvd_powSum {p : ℕ} (hp : p.Prime) :
             rw [Nat.coprime_pow_left_iff (by lia : 0 < e), hp.coprime_iff_not_dvd]
             exact fun h => hpq ((Nat.prime_dvd_prime_iff_eq hp hq).1 h)
           have h2 : p ^ e * q ∣ n := hcop.mul_dvd_of_dvd_of_dvd hpen hqn
-          obtain ⟨s, hs⟩ := h2
-          have hs' : n' = p ^ e * s := by
-            have h3 : n' * q = (p ^ e * s) * q := by
-              rw [← hnn', hs]
-              ring
-            exact Nat.mul_right_cancel (by lia : 0 < q) h3
-          exact ⟨s, hs'⟩
+          exact Nat.dvd_div_of_mul_dvd_right h2
         have hpn' : p ∣ n' := dvd_trans (dvd_pow_self p (by lia : e ≠ 0)) hpen'
         have hn'2 : 2 ≤ n' := by
           have hpos : 0 < n' := by

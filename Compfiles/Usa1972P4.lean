@@ -167,7 +167,7 @@ lemma main_inequality {k : ℝ} (hk : k ^ 3 = 2) (x : ℚ) (hx : 0 ≤ x) :
     abs_of_pos hD, mul_div_assoc]
   have h1 : ((2 - k) * (x : ℝ) + 2 - k ^ 2) / ((x : ℝ) ^ 2 + 2 * (x : ℝ) + 2) < 1 :=
     (div_lt_one hD).mpr hNltD
-  exact (mul_lt_mul_of_pos_left h1 habs).trans_eq (mul_one _)
+  exact mul_lt_of_lt_one_right habs h1
 
 snip end
 

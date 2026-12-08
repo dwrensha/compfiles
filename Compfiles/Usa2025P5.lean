@@ -81,9 +81,7 @@ lemma filter_dvd_succ_range (p i : ℕ) (hp : 0 < p) :
     have hpos : 0 < p * (ℓ + 1) := Nat.mul_pos hp (Nat.succ_pos ℓ)
     have hle : p * (ℓ + 1) ≤ i := by
       have h2 := mul_le_mul_right hℓ p
-      have h3 : p * (i / p) ≤ i := by
-        rw [mul_comm]
-        exact Nat.div_mul_le_self i p
+      have h3 : p * (i / p) ≤ i := Nat.mul_div_le i p
       exact le_trans h2 h3
     constructor
     · lia
@@ -137,9 +135,7 @@ lemma choose_mul_prod_filter_eq {p n M i : ℕ} (hp : 0 < p) (hM : p * M = n + 1
       intro ℓ hℓ
       have hle : p * (ℓ + 1) ≤ i := by
         have h2 := mul_le_mul_right (mem_range.mp hℓ) p
-        have h3 : p * (i / p) ≤ i := by
-          rw [mul_comm]
-          exact Nat.div_mul_le_self i p
+        have h3 : p * (i / p) ≤ i := Nat.mul_div_le i p
         exact le_trans h2 h3
       have hpos : 0 < p * (ℓ + 1) := Nat.mul_pos hp (Nat.succ_pos ℓ)
       have h1 : n - (p * (ℓ + 1) - 1) = n + 1 - p * (ℓ + 1) := by lia

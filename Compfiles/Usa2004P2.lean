@@ -226,8 +226,7 @@ lemma even_split (h0 : (0 : ℤ) ∈ S) (ha : ∀ i, a i ∈ S)
   have hx : ∑ i ∈ T.erase q, c₁ i * a i ∈ S := IH _ (Finset.erase_ssubset hq) c₁
   have hx' : ∑ i ∈ T.erase q, c₁ i * a i = k * a p + ∑ i ∈ R, c i * a i := by
     rw [← Finset.add_sum_erase _ _ hpT']
-    have hperase : (T.erase q).erase p = R := by
-      rw [hR]; ext i; simp only [Finset.mem_erase]; tauto
+    have hperase : (T.erase q).erase p = R := Finset.erase_right_comm
     rw [hperase]
     congr 1
     · simp [hc₁]

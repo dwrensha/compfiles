@@ -125,7 +125,7 @@ lemma prefixSum_succ_lt_two_mul_sum (A : Finset ℕ) (hAS : A ⊆ S)
   obtain ⟨i, hiB, him⟩ := hex
   have hci : S.orderEmbOfFin rfl i ≤ A.sum id := by
     rw [hsum]
-    exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hiB
+    exact Finset.single_le_sum_of_canonicallyOrdered hiB
   have hle' : (⟨m, hm⟩ : Fin S.card) ≤ i := him
   have hcm : S.orderEmbOfFin rfl ⟨m, hm⟩ ≤ S.orderEmbOfFin rfl i :=
     (S.orderEmbOfFin rfl).strictMono.monotone hle'

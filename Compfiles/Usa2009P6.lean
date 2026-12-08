@@ -210,7 +210,7 @@ lemma gcd_seq (T : ℕ → ℤ) {b : ℕ} (hb : T b ≠ 0) :
       intro i _
       by_cases hTi : T i = 0
       · simp [hTi]
-      · exact (multiplicity_dvd_iff_le (Int.natAbs_ne_zero.mpr hTi)).mpr (hge i hTi)
+      · exact pow_dvd_of_le_multiplicity (hge i hTi)
     have := (multiplicity_dvd_iff_le hd0).mp hfinal
     lia
 
@@ -386,9 +386,7 @@ problem usa2009_p6 (s t : ℕ → ℚ) (hs : ¬ ∀ i j, s i = s j) (ht : ¬ ∀
   set t' : ℕ → ℚ := fun i => (t i - t a) * w with ht'def
   have hs'a : s' a = 0 := by simp [hs'def]
   have ht'a : t' a = 0 := by simp [ht'def]
-  have hs'b : s' b = 1 := by
-    simp only [hs'def]
-    rw [← hwdef, div_self hw]
+  have hs'b : s' b = 1 := (div_eq_one_iff_eq hw).mpr hwdef
   have ht'b : t' b = (N : ℚ) := by
     simp only [ht'def]
     rw [mul_comm]

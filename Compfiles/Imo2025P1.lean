@@ -94,10 +94,6 @@ abbrev AffSubOfPlane := AffineSubspace ℝ Plane
 /-- Two vectors are equal iff their x and y coordinates are equal. -/
 lemma vec_eq (x1 x2 y1 y2 : ℝ) : !₂[x1, y1] = !₂[x2, y2] ↔ (x1 = x2 ∧ y1 = y2) := by simp
 
-/-- Get the x coordinate of a vector. -/
-lemma vec_repr_x (x y : ℝ) : !₂[x, y] 0 = x := by simp
-/-- Get the y coordinate of a vector. -/
-lemma vec_repr_y (x y : ℝ) : !₂[x, y] 1 = y := by simp
 
 /-- Represent a vector as a pair of real numbers -/
 lemma vec_repr (x : Plane) : x = !₂[x 0, x 1] := by

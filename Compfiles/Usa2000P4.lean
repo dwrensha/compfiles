@@ -231,8 +231,7 @@ lemma card_le_of_good {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n)
       intro a ha b hb hab
       rw [Finset.mem_coe] at ha hb
       have h1 : (rowFiber S a.1).card = 1 := by
-        have ha1 : a.1 ∈ rows := by
-          rw [hrows, Finset.mem_image]; exact ⟨a, ha, rfl⟩
+        have ha1 : a.1 ∈ rows := Finset.mem_image_of_mem Prod.fst ha
         have hnot : ¬ 2 ≤ (rowFiber S a.1).card := by
           intro hh
           have hmem : a.1 ∈ heavyR := by
@@ -255,8 +254,7 @@ lemma card_le_of_good {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n)
         intro a ha b hb hab
         rw [Finset.mem_coe] at ha hb
         have h1 : (colFiber S a.2).card = 1 := by
-          have ha1 : a.2 ∈ cols := by
-            rw [hcols, Finset.mem_image]; exact ⟨a, ha, rfl⟩
+          have ha1 : a.2 ∈ cols := Finset.mem_image_of_mem Prod.snd ha
           have hnot : ¬ 2 ≤ (colFiber S a.2).card := by
             intro hh
             have hmem : a.2 ∈ heavyC := by

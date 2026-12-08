@@ -266,7 +266,7 @@ theorem aw_big {n : ℕ} (h : 1992 ≤ n) (IH : ∀ m', m' < n → 8 ≤ m' → 
     apply not_isPrimePow_of_dvd_of_dvd (a := 11) (b := 181) (by norm_num) (by norm_num)
       (by decide)
     · exact ⟨11 ^ r * 181, by rw [pow_succ']; ring⟩
-    · exact ⟨11 ^ (r + 1), by rw [mul_comm (11 ^ (r + 1)) 181]⟩
+    · exact Nat.dvd_mul_left 181 (11 ^ (r + 1))
   · -- every legal answer of B is smaller than `n` and at least `8`
     intro m' hm'
     obtain ⟨p, k, hp, hk, h⟩ := hm'

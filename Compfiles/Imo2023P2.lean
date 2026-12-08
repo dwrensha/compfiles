@@ -318,8 +318,7 @@ problem imo2023_p1
         hXBS).mem_affineSpan_of_mem_of_ne (by simp) (by simp) (by simp) hBDS.left_ne
     have hXAM : X ∈ line[ℝ, A, M] := by
       rw [hXM]
-      exact AffineMap.lineMap_mem ρ (right_mem_affineSpan_pair ℝ A M)
-        (left_mem_affineSpan_pair ℝ A M)
+      exact AffineMap.lineMap_rev_mem_affineSpan_pair ρ A M
     rw [← inner_vsub_vsub_eq_power hBω hDω hXBD, hDX, real_inner_smul_right,
       inner_vsub_vsub_eq_power hBΩ hSΩ hXBS, ← inner_vsub_vsub_eq_power hAΩ hMΩ hXAM,
       ← real_inner_smul_right, ← hAX, real_inner_self_eq_norm_sq, ← dist_eq_norm_vsub, dist_comm]
@@ -433,8 +432,7 @@ problem imo2023_p1
     rw [← AffineSubspace.mem_perpBisector_iff_dist_eq,
       AffineSubspace.mem_perpBisector_iff_inner_eq_zero, ← vsub_add_vsub_cancel M O,
       inner_add_left, hMO, inner_neg_left, real_inner_comm, hwn, neg_zero, zero_add]
-    exact AffineSubspace.mem_perpBisector_iff_inner_eq_zero.1
-      (AffineSubspace.mem_perpBisector_iff_dist_eq'.2 (hBΩ.trans hCΩ.symm))
+    exact Sphere.inner_vsub_center_midpoint_vsub hBΩ hCΩ
   have hMA : M ≠ A := by
     rintro h
     rw [h, angle_self_right] at hBAM

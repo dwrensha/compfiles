@@ -590,10 +590,7 @@ problem usa2019_p4 (n : ℕ) :
     · intro S
       exact Subtype.ext rfl
     · intro S
-      apply Subtype.ext
-      funext c
-      change S.1 (c.1, c.2) = S.1 c
-      rw [Prod.mk.eta]
+      exact SetCoe.ext rfl
   rw [Nat.card_congr e, Nat.card_coe_set_eq, main_count]
 
 end Usa2019P4

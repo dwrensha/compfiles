@@ -158,10 +158,7 @@ problem usa1975_p3 (n : ℕ) (p : ℝ[X]) (hp : p.natDegree = n)
       rw [hq_deg, natDegree_prod_X_sub_C] at h1
       lia
     obtain ⟨c, rfl⟩ : ∃ c : ℝ, r = C c := ⟨r.coeff 0, eq_C_of_natDegree_eq_zero hr_deg⟩
-    have hc_ne : c ≠ 0 := by
-      intro hcc
-      rw [hcc, C_0] at hr_ne
-      exact hr_ne rfl
+    have hc_ne : c ≠ 0 := C_ne_zero.mp hr_ne
     -- Evaluate `q` at `-1` to determine `c * (n + 1)!`.
     have hq_neg1 : q.eval (-1 : ℝ) = 1 := by
       rw [hq, eval_sub, eval_mul, eval_add, eval_X, eval_one]

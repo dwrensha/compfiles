@@ -229,7 +229,7 @@ lemma square_squeeze' (n : ℕ) (l : labelling √2)
         rw [Int.ofNat_sub h2, Int.ofNat_sub <| Nat.one_le_two_pow]
         push_cast
         rfl
-      have h4 : x₁ ≤ 2^n - 1 := by rwa [Nat.le_sub_one_iff_lt <| Nat.two_pow_pos _]
+      have h4 : x₁ ≤ 2^n - 1 := Nat.le_sub_one_of_lt hx₁
       zify at hx₂' p₂x_large
       specialize H ⟨(⟨2^n - 1 - x₂', by rw [Finset.mem_range]; lia⟩, ⟨y₂, by lia⟩), (⟨2 ^ n - 1 - x₁, by rw [Finset.mem_range]; lia⟩, ⟨y₁, by lia⟩), ?_, ?_, ?_⟩
       · simp [add_assoc, p₂, l', hx₂'] at p₂_eq ⊢

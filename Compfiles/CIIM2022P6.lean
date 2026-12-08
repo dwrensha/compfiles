@@ -111,7 +111,7 @@ lemma sum_div_pow_le_one (P : Finset ℕ) (v : ℕ → ℕ) :
     intro x hx y hy h
     have hxp : p₀ ∉ x := fun h2 => hp₀notin (Finset.mem_powerset.1 hx h2)
     have hyp : p₀ ∉ y := fun h2 => hp₀notin (Finset.mem_powerset.1 hy h2)
-    rw [← Finset.erase_insert hxp, ← Finset.erase_insert hyp, h]
+    exact (Finset.insert_right_inj hxp hyp).mp h
   have hterm : ∀ S ∈ P'.powerset,
       ((∏ p ∈ insert p₀ S, p ^ v p : ℕ) : ℚ) / (N : ℚ) ^ (insert p₀ S).card
         = (1 / (M : ℚ)) * (((∏ p ∈ S, p ^ v p : ℕ) : ℚ) / (N : ℚ) ^ S.card) := by

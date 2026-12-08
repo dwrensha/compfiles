@@ -226,7 +226,7 @@ theorem y_zero : countCol 0 2 2 = 1 := by
         rw [Fin.eq_zero i]
         exact c.2.2.1 }
   unfold countCol
-  rw [Nat.card_eq_fintype_card, Fintype.card_unique]
+  exact Nat.card_unique
 
 /-- The total number of sequences with fixed first column: `2 * x_n + y_n = 2^n`. -/
 theorem two_x_add_y (n : ℕ) : 2 * countCol n 0 1 + countCol n 2 2 = 2 ^ n := by

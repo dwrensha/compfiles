@@ -58,16 +58,12 @@ lemma phi_def (p m : ℕ) : phi p m = Nat.ofDigits (p - 1) (Nat.digits p m) := r
 
 lemma bSeq_def (p n : ℕ) : bSeq p n = Nat.ofDigits p (Nat.digits (p - 1) n) := rfl
 
-lemma ofDigits_cons_nat (b a : ℕ) (l : List ℕ) :
-    Nat.ofDigits b (a :: l) = a + b * Nat.ofDigits b l := by
-  simp only [Nat.ofDigits_cons]
-
 lemma ofDigits_eq_zero_iff {b : ℕ} (hb : b ≠ 0) (l : List ℕ) :
     Nat.ofDigits b l = 0 ↔ ∀ d ∈ l, d = 0 := by
   induction l with
   | nil => simp
   | cons a l ih =>
-      rw [ofDigits_cons_nat]
+      rw [Nat.ofDigits_cons]
       simp only [Nat.add_eq_zero_iff, Nat.mul_eq_zero, List.forall_mem_cons, ih]
       constructor
       · rintro ⟨ha, hb' | hl⟩
@@ -104,9 +100,9 @@ lemma digits_ofDigits_ne {b c : ℕ} (hb : 1 < b) :
         exact absurd hd (by simp)
       · have ha : a < b := hlt a List.mem_cons_self
         have hmod : Nat.ofDigits b (a :: l) % b = a := by
-          rw [ofDigits_cons_nat, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha]
+          rw [Nat.ofDigits_cons, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha]
         have hdiv : Nat.ofDigits b (a :: l) / b = Nat.ofDigits b l := by
-          rw [ofDigits_cons_nat, Nat.add_mul_div_left _ _ (by lia : 0 < b),
+          rw [Nat.ofDigits_cons, Nat.add_mul_div_left _ _ (by lia : 0 < b),
             Nat.div_eq_of_lt ha, Nat.zero_add]
         have hdig : Nat.digits b (Nat.ofDigits b (a :: l)) =
             a :: Nat.digits b (Nat.ofDigits b l) := by
@@ -188,8 +184,8 @@ lemma ofDigits_map_add_mul {b c : ℕ} {g h : ℕ → ℕ} (l : List ℕ) :
   induction l with
   | nil => simp
   | cons a l ih =>
-      rw [List.map_cons, List.map_cons, List.map_cons, ofDigits_cons_nat,
-        ofDigits_cons_nat, ofDigits_cons_nat, ih]
+      rw [List.map_cons, List.map_cons, List.map_cons, Nat.ofDigits_cons,
+        Nat.ofDigits_cons, Nat.ofDigits_cons, ih]
       ring
 
 /-- The key monotonicity fact: `phi` is strictly increasing on digit-free
@@ -211,9 +207,9 @@ lemma phi_strictMono_on_digitFree {p : ℕ} (hp : 2 ≤ p) (x : ℕ) :
     have hdy : Nat.digits p y = y % p :: Nat.digits p (y / p) :=
       Nat.digits_def' (by lia) hypos
     have hpx : phi p x' = x' % p + (p - 1) * phi p (x' / p) := by
-      rw [phi_def, hdx, ofDigits_cons_nat, ← phi_def]
+      rw [phi_def, hdx, Nat.ofDigits_cons, ← phi_def]
     have hpy : phi p y = y % p + (p - 1) * phi p (y / p) := by
-      rw [phi_def, hdy, ofDigits_cons_nat, ← phi_def]
+      rw [phi_def, hdy, Nat.ofDigits_cons, ← phi_def]
     have hxf : DigitFree p (x' / p) := fun d hd => hx d (by
       rw [hdx]; exact List.mem_cons_of_mem _ hd)
     have hyf : DigitFree p (y / p) := fun d hd => hy d (by
@@ -230,11 +226,7 @@ lemma phi_strictMono_on_digitFree {p : ℕ} (hp : 2 ≤ p) (x : ℕ) :
         have h2 := Nat.mul_le_mul_left (p - 1) (Nat.succ_le_of_lt hphi)
         rwa [Nat.succ_eq_add_one, mul_add, mul_one] at h2
       lia
-    · have hrs : x' % p < y % p := by
-        have hx' := Nat.div_add_mod x' p
-        have hy' := Nat.div_add_mod y p
-        rw [h] at hx'
-        lia
+    · have hrs : x' % p < y % p := Nat.mod_lt_mod_of_lt_of_div_eq hxy h
       rw [hpx, hpy, h]
       lia
 
@@ -502,10 +494,7 @@ problem usa1995_p1 (p : ℕ) (hp : p.Prime) (ho : Odd p) (a : ℕ → ℕ)
     (ha₀ : ∀ n < p - 1, a n = n)
     (ha₁ : ∀ n ≥ p - 1, IsLeast {m | a (n - 1) < m ∧ ¬ HasAp a p n m} (a n)) :
     ∀ n, a n = Nat.ofDigits p (Nat.digits (p - 1) n) := by
-  have hp3 : 3 ≤ p := by
-    have h2 := hp.two_le
-    obtain ⟨k, hk⟩ := ho
-    lia
+  have hp3 : 3 ≤ p := (Nat.Prime.odd_iff hp).mp ho
   have key : ∀ n, a n = bSeq p n := by
     intro n
     induction n using Nat.strong_induction_on with

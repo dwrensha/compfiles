@@ -244,8 +244,7 @@ problem usa1998_p3
       apply Finset.prod_pos
       intro x hx
       exact sub_pos.mpr (lemma1 (a x) (ha x hx))
-    rw [le_div_iff₀ h26, ← le_div_iff₀' h25]
-    exact h21
+    exact (le_div_comm₀ h26 h25).mp h21
 
   -- by the addition formula for tangents,
   -- tan(aᵢ) = tan((aᵢ - π/4) + π/4) = (1 + tan(aᵢ - π/4))/(1 - tan(aᵢ-π/4))

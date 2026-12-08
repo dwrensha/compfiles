@@ -60,9 +60,7 @@ theorem altSum_insert {s : Finset ℕ} {x : ℕ} (hx : x ∉ s) (k m : ℕ) :
     intro U hU V hV h
     have hU' : x ∉ U := fun hmem ↦ hx (Finset.mem_powerset.mp hU hmem)
     have hV' : x ∉ V := fun hmem ↦ hx (Finset.mem_powerset.mp hV hmem)
-    have e1 : (insert x U).erase x = U := Finset.erase_insert hU'
-    have e2 : (insert x V).erase x = V := Finset.erase_insert hV'
-    rw [← e1, ← e2, h]
+    exact (Finset.insert_right_inj hU' hV').mp h
   have hterm : ∀ U ∈ s.powerset,
       (-1 : ℤ) ^ (insert x U).card * ((m - ∑ i ∈ insert x U, i).choose k : ℤ)
         = -((-1 : ℤ) ^ U.card * ((m - x - ∑ i ∈ U, i).choose k : ℤ)) := by

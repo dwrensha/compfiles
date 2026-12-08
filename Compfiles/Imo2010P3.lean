@@ -149,8 +149,7 @@ lemma exists_positive_shift_odd_padic {p : ℕ} (hp : Nat.Prime p) {a b : ℤ}
         grind
       exact ⟨hx_pos, hM_val⟩
     · -- Set r = t - 1 and x = p^r * (1 + p * a), M = x - a.
-      obtain ⟨r, hr⟩ : ∃ r : ℕ, t = r + 1 := by
-        exact Nat.exists_eq_succ_of_ne_zero (ne_bot_of_gt ht_pos)
+      obtain ⟨r, hr⟩ : ∃ r : ℕ, t = r + 1 := Nat.exists_eq_add_of_le' ht_pos
       obtain ⟨x, hx⟩ :
           ∃ x : ℤ, (p : ℤ) ^ r ∣ x ∧ ¬(p : ℤ) ^ (r + 1) ∣ x ∧ x > a := by
         use (p : ℤ) ^ r * (1 + p * (a.natAbs + 1))

@@ -152,14 +152,12 @@ theorem card_modEq_of_involutive {α : Type*} [Fintype α] [DecidableEq α] (f :
 
 /-! ### Small arithmetic helpers -/
 
-lemma val_add_one_pos {n : ℕ} (k : Fin n) : (0 : ℚ) < k.val + 1 := by positivity
-
 /-- Cross-multiplied form of an equality of labels. -/
 lemma nat_mul_eq_of_label_eq {n : ℕ} {σ : Equiv.Perm (Fin n)} {x y : Fin n}
     (h : label σ x = label σ y) :
     (x.val + 1) * ((σ y).val + 1) = (y.val + 1) * ((σ x).val + 1) := by
   have h1 : (x.val + 1 : ℚ) * ((σ y).val + 1) = (y.val + 1) * ((σ x).val + 1) := by
-    rw [label, label, div_eq_div_iff (val_add_one_pos _).ne' (val_add_one_pos _).ne'] at h
+    rw [label, label, div_eq_div_iff (Nat.cast_add_one_pos _).ne' (Nat.cast_add_one_pos _).ne'] at h
     exact h
   exact_mod_cast h1
 
@@ -210,7 +208,7 @@ theorem valid_inv {n : ℕ} {σ : Equiv.Perm (Fin n)} (h : Valid σ) : Valid σ�
 lemma ratio_eq_one_iff {n : ℕ} {σ : Equiv.Perm (Fin n)} {k : Fin n} :
     ratio σ k = 1 ↔ σ k = k := by
   unfold ratio
-  rw [div_eq_one_iff_eq (val_add_one_pos k).ne']
+  rw [div_eq_one_iff_eq (Nat.cast_add_one_pos k).ne']
   constructor
   · intro h
     have h2 : (σ k).val + 1 = k.val + 1 := by exact_mod_cast h
@@ -221,7 +219,7 @@ lemma ratio_eq_one_iff {n : ℕ} {σ : Equiv.Perm (Fin n)} {k : Fin n} :
 lemma one_lt_ratio_iff {n : ℕ} {σ : Equiv.Perm (Fin n)} {k : Fin n} :
     1 < ratio σ k ↔ k.val < (σ k).val := by
   unfold ratio
-  rw [one_lt_div (val_add_one_pos k)]
+  rw [one_lt_div (Nat.cast_add_one_pos k)]
   constructor
   · intro h
     have : k.val + 1 < (σ k).val + 1 := by exact_mod_cast h
@@ -233,7 +231,7 @@ lemma one_lt_ratio_iff {n : ℕ} {σ : Equiv.Perm (Fin n)} {k : Fin n} :
 lemma ratio_lt_one_iff {n : ℕ} {σ : Equiv.Perm (Fin n)} {k : Fin n} :
     ratio σ k < 1 ↔ (σ k).val < k.val := by
   unfold ratio
-  rw [div_lt_one (val_add_one_pos k)]
+  rw [div_lt_one (Nat.cast_add_one_pos k)]
   constructor
   · intro h
     have : (σ k).val + 1 < k.val + 1 := by exact_mod_cast h
@@ -715,7 +713,7 @@ lemma flip2_label {n : ℕ} {σ φ : Equiv.Perm (Fin n)}
       rw [flip1_apply_denom_of_mem_reps hσ hφ hx, flip1_apply_of_mem_reps hσ hφ hx]
       have hl := hφ.2.2 x (mem_reps.1 hx).1
       unfold label at hl
-      rw [div_eq_div_iff (val_add_one_pos _).ne' (val_add_one_pos _).ne'] at hl ⊢
+      rw [div_eq_div_iff (Nat.cast_add_one_pos _).ne' (Nat.cast_add_one_pos _).ne'] at hl ⊢
       rw [mul_comm ((σ x).val + 1 : ℚ) ((φ x).val + 1 : ℚ)]
       exact hl
     · rw [h, newSwitch_apply_right hσ hφ hx]
@@ -723,7 +721,7 @@ lemma flip2_label {n : ℕ} {σ φ : Equiv.Perm (Fin n)}
       rw [flip1_apply_denom_of_mem_reps hσ hφ hx, flip1_apply_of_mem_reps hσ hφ hx]
       have hl := hφ.2.2 x (mem_reps.1 hx).1
       unfold label at hl
-      rw [div_eq_div_iff (val_add_one_pos _).ne' (val_add_one_pos _).ne'] at hl ⊢
+      rw [div_eq_div_iff (Nat.cast_add_one_pos _).ne' (Nat.cast_add_one_pos _).ne'] at hl ⊢
       rw [mul_comm ((σ x).val + 1 : ℚ) ((φ x).val + 1 : ℚ)]
       exact hl.symm
   · push Not at hmove

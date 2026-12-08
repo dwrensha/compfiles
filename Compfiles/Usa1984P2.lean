@@ -128,8 +128,7 @@ problem usa1984_p2b :
   have hd0 : 0 < d := by
     have hne : (Nat.factorization a p : ℤ) ≠ Nat.factorization b p := by
       exact_mod_cast hp
-    rw [hd, Int.natAbs_pos]
-    exact sub_ne_zero.mpr hne
+    exact Int.natAbs_sub_pos_iff.mpr hne
   obtain ⟨c, hcsub, hccard⟩ :=
     (hSinf.sdiff ((Set.finite_singleton a).union (Set.finite_singleton b))).exists_subset_card_eq d
   have hcS : ∀ x ∈ c, x ∈ S := fun x hx => (hcsub (Finset.mem_coe.mpr hx)).1

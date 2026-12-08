@@ -1007,32 +1007,28 @@ lemma xi_val (i : Fin 1010) : (xi i).val = 2 * i.val + 2 := rfl
 
 lemma yi_val (i : Fin 1010) : (yi i).val = 2 * i.val + 3 := rfl
 
-lemma fin0_val : (0 : Fin 2022).val = 0 := by decide
-
-lemma fin1_val : (1 : Fin 2022).val = 1 := by decide
-
 lemma ne0x (i : Fin 1010) : (0 : Fin 2022) ≠ xi i := by
   intro h
   have hv := congr_arg Fin.val h
-  rw [fin0_val, xi_val] at hv
+  rw [Fin.val_zero, xi_val] at hv
   lia
 
 lemma ne1x (i : Fin 1010) : (1 : Fin 2022) ≠ xi i := by
   intro h
   have hv := congr_arg Fin.val h
-  rw [fin1_val, xi_val] at hv
+  rw [Fin.val_one, xi_val] at hv
   lia
 
 lemma ne0y (i : Fin 1010) : (0 : Fin 2022) ≠ yi i := by
   intro h
   have hv := congr_arg Fin.val h
-  rw [fin0_val, yi_val] at hv
+  rw [Fin.val_zero, yi_val] at hv
   lia
 
 lemma ne1y (i : Fin 1010) : (1 : Fin 2022) ≠ yi i := by
   intro h
   have hv := congr_arg Fin.val h
-  rw [fin1_val, yi_val] at hv
+  rw [Fin.val_one, yi_val] at hv
   lia
 
 lemma nexy (i : Fin 1010) : xi i ≠ yi i := by
@@ -1189,8 +1185,8 @@ lemma hnb {H₁ : SimpleGraph (Fin 2022)} (hle : constrGraph ≤ H₁)
     push Not at h
     have h01 : v.val = 0 ∨ v.val = 1 := by lia
     rcases h01 with h | h
-    · exact hv0 (Fin.eq_of_val_eq (by rw [h, fin0_val]))
-    · exact hv1 (Fin.eq_of_val_eq (by rw [h, fin1_val]))
+    · exact hv0 (Fin.eq_of_val_eq (by rw [h, Fin.val_zero]))
+    · exact hv1 (Fin.eq_of_val_eq (by rw [h, Fin.val_one]))
   set i := (v.val - 2) / 2 with hi
   have hilt : i < 1010 := by lia
   have hvi : v.val = 2 * i + 2 ∨ v.val = 2 * i + 3 := by lia

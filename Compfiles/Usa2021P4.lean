@@ -260,10 +260,6 @@ theorem constr_r_inj_bool {k : ℕ} {b₁ b₂ : Fin k → Bool} {i : Fin k}
     rw [Bool.not_eq_true _] at hb1 hb2
     rw [hb1, hb2]
 
-/-- No Boolean equals its own negation. -/
-theorem constr_bool_not_ne (c : Bool) : (!c) ≠ c := by
-  cases c <;> simp
-
 /-- The product map `b ↦ ∏ i, constr_r k b i` is injective. -/
 theorem constr_prod_inj {k : ℕ} {b₁ b₂ : Fin k → Bool}
     (h : (∏ i : Fin k, constr_r k b₁ i) = ∏ i : Fin k, constr_r k b₂ i) : b₁ = b₂ := by
@@ -287,7 +283,7 @@ theorem constr_r_flip {k : ℕ} {b : Fin k → Bool} {d : ℕ} {i : Fin k} :
     have hb : constr_b' k b d i = !(b i) := ite_eq_right hnd
     have h2 := constr_r_inj_bool h
     rw [hb] at h2
-    exact constr_bool_not_ne _ h2
+    exact Bool.not_ne_self _ h2
   · intro hdvd
     have hb : constr_b' k b d i = b i := ite_eq_left hdvd
     unfold constr_r
@@ -389,7 +385,7 @@ theorem constr_gcd_unique {k : ℕ} {b b'' : Fin k → Bool} {d : ℕ}
         by_contra hnd
         have h1 : constr_b' k b d i = !(b i) := ite_eq_right hnd
         rw [h1] at hbi
-        exact constr_bool_not_ne _ hbi
+        exact Bool.not_ne_self _ hbi
     have hQS : b'' i = b i ↔ constr_b' k b d i = b i := hA.symm.trans (hB.symm.trans hC)
     cases hb1 : b'' i <;> cases hb2 : constr_b' k b d i <;> cases hb3 : b i <;> simp_all
   rw [funext hkey]

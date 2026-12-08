@@ -417,7 +417,7 @@ lemma card_supersets {w s : Finset (Fin 100)} (hws : w ⊆ s) (k : ℕ) :
   · intro v hv
     rw [Finset.mem_powersetCard] at hv
     have hdisj : Disjoint v w := Finset.disjoint_of_subset_left hv.1 Finset.sdiff_disjoint
-    rw [Finset.union_sdiff_right, hdisj.sdiff_eq_left]
+    exact union_sdiff_cancel_right hdisj
 
 /-- Among any five of the points, at least three of the ten 3-element subsets
 form a non-acute triangle. -/

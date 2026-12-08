@@ -311,8 +311,7 @@ theorem exists_partition_aux : ∀ (N k : ℕ) (c : Multiset ℕ), c.card = N �
       have hmgs : m ∈ gs'.sum := hsum' ▸ Multiset.mem_cons_self m rest
       obtain ⟨g', hg'mem, hmg'⟩ := exists_mem_of_mem_sum hmgs
       refine ⟨({2 * m, 2 * m} + g'.erase m) ::ₘ gs'.erase g', ?_, ?_, ?_⟩
-      · have hg'sum : g' + (gs'.erase g').sum = gs'.sum := by
-          rw [← Multiset.sum_cons, Multiset.cons_erase hg'mem]
+      · have hg'sum : g' + (gs'.erase g').sum = gs'.sum := Multiset.sum_erase hg'mem
         have hg'e : g' = m ::ₘ g'.erase m := (Multiset.cons_erase hmg').symm
         have hcancel : g'.erase m + (gs'.erase g').sum = rest := by
           have h1 : (m ::ₘ g'.erase m) + (gs'.erase g').sum = m ::ₘ rest := by

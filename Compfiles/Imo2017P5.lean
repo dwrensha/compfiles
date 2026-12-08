@@ -540,7 +540,7 @@ theorem main_aux (N : ℕ) (_hN : 1 ≤ N) (a : Fin (N * (N + 1)) → ℕ)
           univ.filter fun t ↦ c (f l) < c (f t) := by
         ext t
         simp only [mem_filter, mem_univ, true_and]
-        exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hc_lt (f l) (f t) h⟩⟩
+        exact and_iff_left_of_imp (hc_lt (f l) (f t))
       have hfiber : ∀ k' ∈ univ.filter (fun k' : Fin N ↦ c (f l) < k'),
           ((univ.filter fun t ↦ c (f l) < c (f t)).filter fun t ↦ c (f t) = k').card = 2 := by
         intro k' hk'

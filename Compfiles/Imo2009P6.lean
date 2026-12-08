@@ -804,9 +804,7 @@ theorem imo2009_p6_aux1 (n : ℕ) (hn : 0 < n)
             ⟨((p' k : Fin n') : ℕ), Nat.lt_of_lt_of_le (p' k).isLt (Nat.sub_le n 1)⟩
           have hlt_fin : idxFull < lastFull := by
             change ((p' k : Fin n') : ℕ) < n - 1
-            have hlt := (p' k).isLt
-            dsimp [n'] at hlt
-            omega
+            exact (p' k).isLt
           simpa [a', idxFull] using asorted idxFull lastFull hlt_fin
         have hhit_gt : z < ∑ j ∈ Finset.filter (· ≤ hitFull) Finset.univ, a (p j) := by
           rw [hprefix_hit, hrec_decomp]

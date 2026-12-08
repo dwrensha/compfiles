@@ -72,8 +72,7 @@ lemma recurrent_averages_absurd
   have hx_lt_avg : ∀ n ≥ N, x n < (∑ k ∈ Finset.range n, x k) / n := by
     intro n hn
     have hn0 : (0 : ℝ) < (n : ℝ) := lt_of_lt_of_le hN' (by exact_mod_cast hn)
-    rw [lt_div_iff₀ hn0, mul_comm]
-    exact hx_avg n hn
+    exact (lt_div_iff₀' hn0).mpr (hx_avg n hn)
   -- hence the running average is strictly decreasing from `N` on
   have havg_lt : ∀ n ≥ N,
       (∑ k ∈ Finset.range (n + 1), x k) / (n + 1) < (∑ k ∈ Finset.range n, x k) / n := by
@@ -187,10 +186,7 @@ problem usa2015_p6 {lam : ℝ} (hlam : 0 < lam ∧ lam < 1) (A : ℕ → ℕ)
     lia
   -- the defect sequence `x n = λ n - |A_n|`
   set x : ℕ → ℝ := fun n => lam * n - ∑ m ∈ Finset.Icc 1 n, (A m : ℝ) with hx
-  have hx_nonneg : ∀ n, 0 ≤ x n := by
-    intro n
-    simp only [hx]
-    exact sub_nonneg.mpr (hA n)
+  have hx_nonneg : ∀ n, 0 ≤ x n := fun n => sub_nonneg_of_le (hA n)
   have hCk : ∀ k, (∑ m ∈ Finset.Icc 1 k, (A m : ℝ)) = lam * k - x k := by
     intro k
     simp only [hx]

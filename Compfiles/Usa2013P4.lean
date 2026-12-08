@@ -215,9 +215,6 @@ lemma solution_of_conds {u v w : ℝ} (h1 : v * w = 1)
 lemma min_swap12 (a b c : ℝ) : min (min a b) c = min (min b a) c := by
   rw [min_comm a b]
 
-lemma min_rotate (a b c : ℝ) : min (min a b) c = min (min b c) a := by
-  rw [min_comm (min b c) a, ← min_assoc]
-
 snip end
 
 determine solution_set : Set (ℝ × ℝ × ℝ) :=
@@ -299,7 +296,7 @@ problem usa2013_p4 (x y z : ℝ) :
         ring
       have e3 : (1 + (y - 1)) * (1 + (1 + (z - 1)) * (1 + (x - 1))) = y + x * y * z := by
         ring
-      rw [e1, e2, e3, min_rotate] at hmin
+      rw [e1, e2, e3, inf_rotate] at hmin
       have e4 : √(z - 1) + √(x - 1) + √(y - 1) = √(x - 1) + √(y - 1) + √(z - 1) := by
         ring
       rw [e4] at hmin

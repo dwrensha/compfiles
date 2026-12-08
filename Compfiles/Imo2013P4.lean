@@ -84,8 +84,7 @@ lemma perp {A B W N X H : P} {r : ℝ} (hN : N = AffineMap.lineMap A B r) (hr : 
   have eB : B -ᵥ N = (1 - r) • (B -ᵥ A) := by rw [hN, AffineMap.right_vsub_lineMap]
   have eA : A -ᵥ N = (-r) • (B -ᵥ A) := by
     rw [hN, AffineMap.left_vsub_lineMap, ← neg_vsub_eq_vsub_rev B A, smul_neg, neg_smul]
-  have h4 : inner ℝ (A -ᵥ H) (W -ᵥ B) = 0 := by
-    rw [← neg_vsub_eq_vsub_rev H A, inner_neg_left, hAH, neg_zero]
+  have h4 : inner ℝ (A -ᵥ H) (W -ᵥ B) = 0 := inner_vsub_left_eq_zero_symm.mp hAH
   rw [← vsub_sub_vsub_cancel_right W B N, ← vsub_sub_vsub_cancel_right X B N, eB] at hXB
   rw [← vsub_sub_vsub_cancel_right A H N, ← vsub_sub_vsub_cancel_right W B N, eA, eB] at h4
   rw [← vsub_sub_vsub_cancel_right X H N, ← vsub_sub_vsub_cancel_right W A N, eA]

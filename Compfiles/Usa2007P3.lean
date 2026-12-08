@@ -164,9 +164,7 @@ lemma main (col : Finset α → Bool) {n : ℕ} (hn : 1 ≤ n) :
       have key : ∀ D : Finset α, D ⊆ U → D.card = n → col D = !c := by
         intro D hDU hDcard
         by_contra hDc
-        have hDc' : col D = c := by
-          revert hDc
-          cases c <;> cases col D <;> decide
+        have hDc' : col D = c := Bool.not_eq_not.mp hDc
         have hDnF : D ∉ F := by
           intro hD
           have hDT : D ⊆ S \ U := (hFsub D hD).1

@@ -168,14 +168,7 @@ lemma blueCard_singleton (i : Fin n) (hi : i ∉ X c) (hne : ∃ T, c T = true) 
       W = X c ∨ W = X c ∪ {i} := by
     intro W hW hcW
     have hXW : X c ⊆ W := fun j hj => mem_X.mp hj W hcW
-    have h2 : W \ X c ⊆ {i} := by
-      intro x hx
-      obtain ⟨hxW, hxX⟩ := Finset.mem_sdiff.mp hx
-      have h3 := hW hxW
-      simp only [Finset.mem_union, Finset.mem_singleton] at h3
-      rcases h3 with h3 | h3
-      · exact absurd h3 hxX
-      · exact Finset.mem_singleton.mpr h3
+    have h2 : W \ X c ⊆ {i} := sdiff_le_iff.mpr hW
     rcases Finset.subset_singleton_iff.mp h2 with h3 | h3
     · left
       rw [Finset.sdiff_eq_empty_iff_subset] at h3
@@ -259,16 +252,7 @@ lemma blueCard_pow (U : Finset (Fin n)) (hU : Disjoint (X c) U) (hne : ∃ T, c 
 lemma blue_of_mem_interval (hne : ∃ T, c T = true) {T : Finset (Fin n)}
     (hXT : X c ⊆ T) (hTB : T ⊆ X c ∪ B c) : c T = true := by
   have hT : T = X c ∪ (T \ X c) := (Finset.union_sdiff_of_subset hXT).symm
-  have hUB : T \ X c ⊆ B c := by
-    intro i hi
-    obtain ⟨hiT, hiX⟩ := Finset.mem_sdiff.mp hi
-    have hiXB := hTB hiT
-    rw [mem_B]
-    refine ⟨hiX, ?_⟩
-    simp only [Finset.mem_union] at hiXB
-    rcases hiXB with h | h
-    · exact absurd h hiX
-    · exact (mem_B.mp h).2
+  have hUB : T \ X c ⊆ B c := sdiff_le_iff.mpr hTB
   have hfil : (T \ X c).filter (fun i => c (X c ∪ {i})) = T \ X c := by
     apply Finset.filter_true_of_mem
     intro i hi
@@ -366,8 +350,7 @@ lemma interval_of_blue (hne : ∃ T, c T = true) {T : Finset (Fin n)} (hcT : c T
         exact mem_B.mpr ⟨hjX, hcj⟩
       have hVTX : V ⊆ T \ X c := Finset.Subset.trans hV (Finset.filter_subset _ _)
       refine ⟨?_, ?_⟩
-      · rw [hT]
-        exact Finset.union_subset_union (Finset.Subset.refl _) hVTX
+      · exact sup_le_of_le_sdiff_left hVTX hXT
       · exact blue_of_mem_interval hv hne Finset.subset_union_left
           (Finset.union_subset_union (Finset.Subset.refl _) hVB)
   have hcard : (insert T (((T \ X c).filter fun j => c (X c ∪ {j})).powerset.image

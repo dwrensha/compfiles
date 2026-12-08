@@ -130,9 +130,7 @@ problem imo1999_p4 (n p : ℕ) :
           norm_num at hn'
           contrapose! hp_odd
           exact hn'
-        have hq2 : ¬q = 2 := by
-          push Not
-          exact Odd.ne_two_of_dvd_nat hn_odd hq₂
+        have hq2 : ¬q = 2 := Odd.ne_two_of_dvd_nat hn_odd hq₂
         have hqp := aux₁ hq₁ (by lia:_) (by lia:_) (aux₂ hq₁ hq₃) hq''
         rw [Nat.sub_add_cancel (by lia:_), Nat.prime_dvd_prime_iff_eq hq₁ hp] at hqp
         rw [hqp] at hq₂

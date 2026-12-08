@@ -156,8 +156,7 @@ theorem collinear_of_subset_line {s : Set Pt} {ℓ : AffineSubspace ℝ Pt}
   rw [collinear_iff_rank_le_one]
   have h2 : vectorSpan ℝ s ≤ ℓ.direction := vectorSpan_mono ℝ h
   have h3 := Submodule.rank_mono h2
-  have h4 : Module.rank ℝ ℓ.direction = 1 := by
-    rw [← Module.finrank_eq_rank ℝ, hl, Nat.cast_one]
+  have h4 : Module.rank ℝ ℓ.direction = 1 := Module.rank_eq_one_iff_finrank_eq_one.mpr hl
   rw [h4] at h3
   exact h3
 

@@ -360,13 +360,6 @@ lemma exists_adj_crossing {G : SimpleGraph V} (S : Set V) {u v : V} (p : G.Walk 
     · exact ih hw hv
 
 omit [Fintype V] [DecidableEq V] in
-/-- IsPath is preserved by `Walk.transfer`. -/
-lemma isPath_transfer {G H : SimpleGraph V} {u v : V} {p : G.Walk u v}
-    (hp : ∀ e, e ∈ p.edges → e ∈ H.edgeSet) :
-    (p.transfer H hp).IsPath ↔ p.IsPath := by
-  rw [Walk.isPath_def, Walk.isPath_def, Walk.support_transfer]
-
-omit [Fintype V] [DecidableEq V] in
 /-- If the second vertex of a cycle `C` at `x` is `y`, then deleting the first edge
 leaves a path from `x` to `y` avoiding it. -/
 lemma exists_isPath_of_snd_eq {G : SimpleGraph V} {x y : V} {C : G.Walk x x}
@@ -728,9 +721,7 @@ lemma exists_toggle_connected (G : SimpleGraph V) (hconn : G.Connected) (htree :
       · intro heq
         subst heq
         exact hb (C.snd_mem_support_of_mem_edges (hq_sub' _ he))
-      · intro heq
-        subst heq
-        exact hq_edge he
+      · exact ne_of_mem_of_not_mem he hq_edge
     exact ⟨q.toDeleteEdges {s(a, b), s(a, c)} hq_avoid⟩
 
 /-- **Phase 1**: any connected graph with a vertex of odd degree that is not complete
@@ -784,7 +775,7 @@ lemma isAcyclic_toggle {G G' : SimpleGraph V} (hT : Toggle G G') (hacyc : G.IsAc
       · rw [Set.mem_singleton_iff] at h1
         exact absurd (h1 ▸ he) hq_bc
     have hqG' : ∀ e ∈ q.edges, e ∈ G.edgeSet := fun e he => (hqG e he).1
-    have hqG_path : (q.transfer G hqG').IsPath := (isPath_transfer hqG').mpr hq_path
+    have hqG_path : (q.transfer G hqG').IsPath := (Walk.isPath_transfer hqG').mpr hq_path
     by_cases ha_mem : a ∈ (q.transfer G hqG').support
     · -- the path from `b` to `a` along `q`, closed by the edge `ab`, is a cycle in `G`
       have hcycle : (Walk.cons hab.symm

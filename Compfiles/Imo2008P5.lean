@@ -264,8 +264,7 @@ lemma claim (n k : ℕ) (hn : 0 < n) (hnk : n ≤ k) (_he : Even (k - n))
     intro a
     rw [even_subsets_card]
     congr 1; congr 1
-    dsimp only [c]
-    rw [Nat.card_eq_fintype_card]
+    exact Fintype.card_eq_nat_card
   have Scard' : Fintype.card S = 2^(k-n) := by
     rw [Scard]
     have h1 : ∏ i : Fin n, 2 ^ (c i - 1) = 2 ^ (∑ i : Fin n, (c i - 1)) :=

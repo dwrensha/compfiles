@@ -85,10 +85,6 @@ lemma one_le_of_odd {n : ℤ} (h0 : 0 ≤ n) (ho : Odd n) : 1 ≤ n := by
   rcases ho with ⟨k, rfl⟩
   lia
 
-lemma two_le_of_even_pos {n : ℤ} (h0 : 0 < n) (he : Even n) : 2 ≤ n := by
-  rcases he with ⟨k, rfl⟩
-  lia
-
 /-- The move on parity vectors: in `ZMod 2` the absolute difference becomes a sum. -/
 def step2 (v : ZMod 6 → ZMod 2) (j : ZMod 6) : ZMod 6 → ZMod 2 :=
   Function.update v j (v (j - 1) + v (j + 1))
@@ -278,7 +274,7 @@ lemma phase2 (g : Conf) (hnn : ∀ i, 0 ≤ g i) (h0 : (g 0 : ZMod 2) = 1)
           exact abs_of_nonneg (hnn 0)
         have A2 : |g 4 - g 0| = cmax g := by
           rw [h4, zero_sub, ← hq, abs_neg]
-          exact abs_of_nonneg (by have := le_cmax g 0; lia)
+          exact abs_of_nonneg (hnn 0)
         have z0 : abs (abs (g 4 - g 0) - abs (g 0 - g 2)) = 0 := by
           rw [A1, A2, sub_self, abs_zero]
         have z1 : abs (abs (abs (g 4 - g 0) - abs (g 0 - g 2)) - g 2) = 0 := by
@@ -301,7 +297,8 @@ lemma phase2 (g : Conf) (hnn : ∀ i, 0 ≤ g i) (h0 : (g 0 : ZMod 2) = 1)
         · exact z5
       · -- Vertex 2 zero, vertex 4 positive.
         have g4ge : 2 ≤ g 4 :=
-          two_le_of_even_pos (lt_of_le_of_ne' (hnn 4) h4) ((even_iff_cast _).mpr (hk 4 (by decide)))
+          (Int.two_le_iff_pos_of_even ((even_iff_cast _).mpr (hk 4 (by decide)))).mpr
+            (lt_of_le_of_ne' (hnn 4) h4)
         have A1 : |g 0 - g 2| = cmax g := by
           rw [h2, sub_zero, ← hq]
           exact abs_of_nonneg (hnn 0)
@@ -347,7 +344,8 @@ lemma phase2 (g : Conf) (hnn : ∀ i, 0 ≤ g i) (h0 : (g 0 : ZMod 2) = 1)
         exact ⟨[5, 1, 0, 1].foldl step g, ⟨[5, 1, 0, 1], rfl⟩, Or.inr ⟨osum, hcm⟩⟩
     · -- Vertex 2 positive.
       have g2ge : 2 ≤ g 2 :=
-        two_le_of_even_pos (lt_of_le_of_ne' (hnn 2) h2) ((even_iff_cast _).mpr (hk 2 (by decide)))
+        (Int.two_le_iff_pos_of_even ((even_iff_cast _).mpr (hk 2 (by decide)))).mpr
+          (lt_of_le_of_ne' (hnn 2) h2)
       have A1 : |g 0 - g 2| = cmax g - g 2 := by
         rw [← hq]
         exact abs_of_nonneg (by have := le_cmax g 2; lia)

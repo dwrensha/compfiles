@@ -106,16 +106,11 @@ lemma nu_congr {y y' : ℤ} {e : ℕ} (hy : y ≠ 0) (hy' : y' ≠ 0)
   refine nu_eq_of hy' ?_ ?_
   · have h1 : (2 : ℤ) ^ nu y ∣ y - y' := dvd_trans (pow_dvd_pow _ (by lia : nu y ≤ e)) hd
     have h2 : (2 : ℤ) ^ nu y ∣ y := two_pow_nu_dvd y
-    have h3 : y' = y - (y - y') := by ring
-    rw [h3]
-    exact dvd_sub h2 h1
+    exact (Int.dvd_iff_dvd_of_dvd_sub h1).mp h2
   · intro h
     have h1 : (2 : ℤ) ^ (nu y + 1) ∣ y - y' :=
       dvd_trans (pow_dvd_pow _ (by lia : nu y + 1 ≤ e)) hd
-    have h2 : (2 : ℤ) ^ (nu y + 1) ∣ y := by
-      have h3 : y = y' + (y - y') := by ring
-      have h4 := dvd_add h h1
-      rwa [← h3] at h4
+    have h2 : (2 : ℤ) ^ (nu y + 1) ∣ y := (Int.dvd_iff_dvd_of_dvd_sub h1).mpr h
     exact not_two_pow_succ_nu_dvd hy h2
 
 lemma validPath_cons {x : ℤ} {s : ℕ} {ss : List ℕ} :
@@ -285,7 +280,7 @@ lemma filt_count {e : ℕ} {c y y' : ℤ} {ss : List ℕ}
         lia
     · rw [filt_cons_keep hdel]
       obtain ⟨r, hr1, hr2⟩ := ih (fun t ht => hp2 t (List.mem_cons_of_mem s ht))
-        (by linarith [((Nat.cast_nonneg s) : (0 : ℤ) ≤ (s : ℤ))] : y' + (s : ℤ) ≤ y + (s : ℤ)) hbb2
+        (Int.add_le_add_right hyy' s) hbb2
       refine ⟨r, ?_, ?_⟩
       · rw [List.sum_cons, List.sum_cons, Nat.cast_add, Nat.cast_add]
         linarith [hr1]
@@ -340,7 +335,7 @@ lemma filt_lower {e : ℕ} {c y y' : ℤ} {ss : List ℕ}
       obtain ⟨p', hp1, hpnu, hpc, hpT⟩ := ih hs2
         (by linarith [hy, ((Nat.cast_nonneg s) : (0 : ℤ) ≤ (s : ℤ))])
         (by linarith [hy', ((Nat.cast_nonneg s) : (0 : ℤ) ≤ (s : ℤ))] : 1 ≤ y' + (s : ℤ))
-        (by linarith [hyy', ((Nat.cast_nonneg s) : (0 : ℤ) ≤ (s : ℤ))])
+        (Int.add_le_add_right hyy' s)
         (by
           have h1 : (y + (s : ℤ)) - (y' + (s : ℤ)) = y - y' := by ring
           rw [h1]
@@ -378,7 +373,7 @@ lemma filt_bigbound {e : ℕ} {c y y' : ℤ} {ss : List ℕ}
           exact pow_dvd_pow _ (by lia : e + 1 ≤ t)
         exact Nat.pow_le_pow_right (by norm_num) ht
       · exact ih (fun t ht => hp2 t (List.mem_cons_of_mem s ht))
-          (by linarith [((Nat.cast_nonneg s) : (0 : ℤ) ≤ (s : ℤ))] : y' + (s : ℤ) ≤ y + (s : ℤ)) hbb2
+          (Int.add_le_add_right hyy' s) hbb2
 
 /-- Base case of the main induction: if every jump landing beyond `2 ^ i` has
 length `1`, then some prefix of the path ends exactly at `2 ^ i`. -/
@@ -446,10 +441,7 @@ lemma key_lemma (i : ℕ) (e : ℕ) (ss : List ℕ)
         subst ht
         rw [hend] at hT
         exact absurd hT (lt_irrefl _)
-      · have hpos : 0 < t.length := by
-          cases t with
-          | nil => contradiction
-          | cons => simp
+      · have hpos : 0 < t.length := List.length_pos_iff.mpr ht'
         lia
   | succ e ih =>
     have hp2 : ∀ s ∈ ss, ∃ t, s = 2 ^ t := hv.pow_two

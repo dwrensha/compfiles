@@ -74,9 +74,7 @@ theorem exists_pairwise_disjoint_edges (G : SimpleGraph V) [DecidableRel G.Adj]
   -- Count the bad edges: each vertex contributes at most `degree v - 1` of them.
   have hbad_card : #bad + Fintype.card V ≤ 2 * #G.edgeFinset := by
     have h1 : #bad ≤ ∑ v : V, (G.degree v - 1) := by
-      calc #bad ≤ ∑ v : V, #((G.incidenceFinset v).erase (first v)) := by
-              rw [hbad_def]
-              exact Finset.card_biUnion_le
+      calc #bad ≤ ∑ v : V, #((G.incidenceFinset v).erase (first v)) := card_biUnion_le
         _ = ∑ v : V, (G.degree v - 1) :=
               Finset.sum_congr rfl fun v _ ↦ by
                 rw [Finset.card_erase_of_mem (hfirst v),

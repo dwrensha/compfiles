@@ -178,8 +178,7 @@ lemma increase_prime_factors (n : ℕ) (hn : 0 < n) (hd : n ∣ 2 ^ n + 1) :
     obtain ⟨q, hq_prime, hqdvd, hq_odd⟩ : ∃ q, Nat.Prime q ∧ q ∣ 2 ^ n + 1 ∧ q ≠ 2 := by
       refine ⟨Nat.minFac (2 ^ n + 1), Nat.minFac_prime h_2n_pos.ne',
              Nat.minFac_dvd _, fun h => ?_⟩
-      have h2_dvd : (2 : ℕ) ∣ 2 ^ n + 1 := by
-        have := Nat.minFac_dvd (2 ^ n + 1); rwa [h] at this
+      have h2_dvd : (2 : ℕ) ∣ 2 ^ n + 1 := (minFac_eq_two_iff (2 ^ n + 1)).mp h
       have h2_pow : 2 ∣ 2 ^ n := dvd_pow_self 2 (by lia)
       lia
     by_cases hq : q ∣ n

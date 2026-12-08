@@ -216,7 +216,7 @@ problem imo1999_p5 (Γ Γ₁ Γ₂ : EuclideanGeometry.Sphere Pt) (M N P Q A B C
       hsub X hX, mul_zero]
   have hcol : Collinear ℝ {T, D, C} := by
     refine collinear_of_inner_eq_zero he ?_ ?_
-    · rw [← vsub_sub_vsub_cancel_right T C Γ₁.center, inner_sub_left, hTe, hCe, sub_self]
+    · exact inner_vsub_left_eq_zero_symm.mp (hsub C (key A C hC' hAl))
     · rw [← vsub_sub_vsub_cancel_right D C Γ₁.center, inner_sub_left, hDe, hCe, sub_self]
   refine ⟨T, ?_, hcol.mem_affineSpan_of_mem_of_ne (by simp) (by simp) (by simp) hCD,
     affineSpan_pair_le_of_mem_of_mem (horth C hCe) (horth D hDe)⟩

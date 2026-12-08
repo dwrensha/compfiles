@@ -186,7 +186,7 @@ lemma key : ∀ N : ℕ, ∀ (S : Finset ℕ) (hS : S.Nonempty), S.max' hS = N �
       have hfrob : (1 + X : (ZMod 2)[X]) ^ (2 ^ k) = 1 + X ^ (2 ^ k) :=
         one_add_X_pow_two_pow k
       set m := 2 ^ k with hmdef
-      have hm1 : 1 ≤ m := by rw [hmdef]; exact pow_pos (show (0 : ℕ) < 2 by norm_num) k
+      have hm1 : 1 ≤ m := Nat.one_le_two_pow
       have hmN : m ≤ N := hkN
       have hNm : N < 2 * m := by
         rw [hmdef]

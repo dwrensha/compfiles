@@ -456,13 +456,13 @@ lemma exists_crossing (c : Chains B) (hdisj : Disjoint c.u c.v) (hu : c.u.Nonemp
   -- Take the last point of `u` south-west of `v` and the first one north-east of `v`,
   -- and similarly for `v`.
   obtain ⟨q₁, hq₁, hq₁max⟩ := exists_max_image {q ∈ c.u | SW c.v q} px
-    (by obtain ⟨q, hq, h⟩ := e1; exact ⟨q, mem_filter.2 ⟨hq, h⟩⟩)
+    (filter_nonempty_iff.mpr e1)
   obtain ⟨q₂, hq₂, hq₂min⟩ := exists_min_image {q ∈ c.u | NE c.v q} px
-    (by obtain ⟨q, hq, h⟩ := e2; exact ⟨q, mem_filter.2 ⟨hq, h⟩⟩)
+    (filter_nonempty_iff.mpr e2)
   obtain ⟨r₁, hr₁, hr₁max⟩ := exists_max_image {r ∈ c.v | NW c.u r} px
-    (by obtain ⟨r, hr, h⟩ := e3; exact ⟨r, mem_filter.2 ⟨hr, h⟩⟩)
+    (filter_nonempty_iff.mpr e3)
   obtain ⟨r₂, hr₂, hr₂min⟩ := exists_min_image {r ∈ c.v | SE c.u r} px
-    (by obtain ⟨r, hr, h⟩ := e4; exact ⟨r, mem_filter.2 ⟨hr, h⟩⟩)
+    (filter_nonempty_iff.mpr e4)
   rw [mem_filter] at hq₁ hq₂ hr₁ hr₂
   obtain ⟨hq₁, ra, hra, _, _⟩ := hq₁
   obtain ⟨hq₂, rb, hrb, _, _⟩ := hq₂

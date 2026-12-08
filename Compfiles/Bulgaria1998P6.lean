@@ -227,7 +227,7 @@ lemma lemma_1'
       have hg2 : Int.gcd ((b : ℤ) ^ 2) (c : ℤ) = 1 := by
         rw [← Int.isCoprime_iff_gcd_eq_one, Int.isCoprime_iff_nat_coprime, Int.natAbs_pow,
           Int.natAbs_natCast, Int.natAbs_natCast]
-        exact (Nat.coprime_pow_left_iff (by norm_num) b c).mpr hbc
+        exact Nat.gcd_pow_left_of_gcd_eq_one hbc
       have hp2 : (b : ℤ) ^ 2 % 2 = 1 := Int.odd_iff.mp (Odd.natCast hbo).pow
       obtain ⟨m, n, ht1, ht2, ht3, ht4, ht5, ht6⟩ :=
         htr.coprime_classification' hg2 hp2 hpos_a2
