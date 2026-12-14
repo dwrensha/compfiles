@@ -104,1183 +104,256 @@ def BobWins (k n N : ℕ) : Prop :=
 
 snip begin
 
-/-!
-## Part (b): A's counter-strategy
+open Finset
 
-We follow the standard weight argument. Against any strategy of B, player A
-answers so that after the `t`-th answer she can claim "x ∉ B_t", where `B_t` is
-whichever of `S_t` and its complement has smaller total weight; the weight of a
-candidate is `(1.998) ^ e`, where `e` is the length of its current run of
-consecutive lies. The total weight never exceeds `1000 * N`, so once
-`1000 * N < (1.998) ^ (k + 1)` no candidate can ever accumulate `k + 1`
-consecutive lies. Hence every window of `k + 1` consecutive answers contains,
-for every candidate `x`, an answer that is truthful for `x`: the whole answer
-sequence is consistent with every `x`, so B's final set of at most `n` elements
-cannot contain all `N = n + 1` candidates.
+variable {k n N : ℕ}
+
+/-!
+## Part (a)
+
+Bob repeatedly asks whether the secret is a particular candidate y. After
+k + 1 negative answers he can discard y. A positive answer is a lie for
+every other candidate, of which there are at least 2^k.
+
+Now ask about half of those candidates and follow the half for which the
+answer was a lie. After k such steps, at least one candidate has accumulated
+k + 1 consecutive lies. Discard it and start again with a smaller pool.
+
+We build the strategy from the end of the game backwards. The lemma `ask`
+joins two winning strategies by putting a single question in front of them.
 -/
 
-noncomputable section PartB
+-- A deadline only applies if Bob asks at least that many questions.
+def ByTime (σ : Strategy N) (x : Fin N) (ans : ℕ → Bool) (T r : ℕ) : Prop :=
+  r ≤ T → ∃ i < r, TruthfulAt σ x ans i
 
-variable {N : ℕ}
+lemma first_window {σ : Strategy N} {x : Fin N} {ans : ℕ → Bool} {T : ℕ}
+    (h : ConsistentUpTo k σ x ans T) : ByTime σ x ans T (k + 1) := by
+  intro ht
+  obtain ⟨i, _, hi, htruth⟩ := h 0 (by omega)
+  exact ⟨i, by omega, htruth⟩
 
-/-- The base of the weights used by A's counter-strategy. -/
-def weightBase : ℝ := 1.998
+-- The secret is in P. If it is in Q, the first r answers must include a truth.
+def CanWin (k n : ℕ) (P Q : Finset (Fin N)) (r : ℕ) : Prop :=
+  ∃ σ : Strategy N,
+    (∀ ans, ∃ T X, σ.move (hist ans T) = Move.guess X) ∧
+    (∀ x ∈ P, ∀ ans T X, σ.move (hist ans T) = Move.guess X →
+      ConsistentUpTo k σ x ans T → (x ∈ Q → ByTime σ x ans T r) →
+      x ∈ X ∧ X.card ≤ n)
 
-lemma one_lt_weightBase : (1 : ℝ) < weightBase := by norm_num [weightBase]
-
-/-- A's counterplay against `σ`: after each answer she records, for every
-candidate, the length of its current run of consecutive lies. Given a question,
-she chooses the side with smaller total weight as the "bad set" and answers that
-`x` lies on the other side. The third component is the answer given at that step.
-(Once B guesses, the streaks are frozen and the answers are junk.) -/
-def alicePlay (σ : Strategy N) : ℕ → (Fin N → ℕ) × List Bool × Bool
-  | 0 => (fun _ => 0, [], true)
-  | t + 1 =>
-    match σ.move (alicePlay σ t).2.1 with
-    | Move.guess _ => ((alicePlay σ t).1, (alicePlay σ t).2.1 ++ [true], true)
-    | Move.ask S =>
-      if ∑ x ∈ S, weightBase ^ ((alicePlay σ t).1 x) ≤
-          ∑ x ∈ Sᶜ, weightBase ^ ((alicePlay σ t).1 x) then
-        (fun x => if x ∈ S then (alicePlay σ t).1 x + 1 else 0,
-          (alicePlay σ t).2.1 ++ [false], false)
-      else
-        (fun x => if x ∉ S then (alicePlay σ t).1 x + 1 else 0,
-          (alicePlay σ t).2.1 ++ [true], true)
-
-/-- The streak (length of the current run of consecutive lies) of each candidate
-after `t` answers of A's counterplay. -/
-def aliceStreak (σ : Strategy N) (t : ℕ) : Fin N → ℕ := (alicePlay σ t).1
-
-/-- The answer history of A's counterplay after `t` steps. -/
-def aliceHist (σ : Strategy N) (t : ℕ) : List Bool := (alicePlay σ t).2.1
-
-/-- The `t`-th answer of A's counterplay. -/
-def aliceAns (σ : Strategy N) (t : ℕ) : Bool := (alicePlay σ (t + 1)).2.2
-
-/-- The total weight after `t` answers. -/
-def aliceWeight (σ : Strategy N) (t : ℕ) : ℝ := ∑ x, weightBase ^ (aliceStreak σ t x)
-
-lemma alicePlay_guess {σ : Strategy N} {t : ℕ} {X : Finset (Fin N)}
-    (h : σ.move (aliceHist σ t) = Move.guess X) :
-    alicePlay σ (t + 1) = (aliceStreak σ t, aliceHist σ t ++ [true], true) := by
-  have h' : σ.move (alicePlay σ t).2.1 = Move.guess X := h
-  conv_lhs => rw [alicePlay]
-  rw [h']
-  rfl
-
-lemma aliceStreak_guess {σ : Strategy N} {t : ℕ} {X : Finset (Fin N)}
-    (h : σ.move (aliceHist σ t) = Move.guess X) :
-    aliceStreak σ (t + 1) = aliceStreak σ t := by
-  rw [show aliceStreak σ (t + 1) = (alicePlay σ (t + 1)).1 from rfl, alicePlay_guess h]
-
-lemma alicePlay_ask {σ : Strategy N} {t : ℕ} {S : Finset (Fin N)}
-    (h : σ.move (aliceHist σ t) = Move.ask S) :
-    alicePlay σ (t + 1) =
-      if ∑ x ∈ S, weightBase ^ (aliceStreak σ t x) ≤
-          ∑ x ∈ Sᶜ, weightBase ^ (aliceStreak σ t x)
-      then (fun x => if x ∈ S then aliceStreak σ t x + 1 else 0,
-            aliceHist σ t ++ [false], false)
-      else (fun x => if x ∉ S then aliceStreak σ t x + 1 else 0,
-            aliceHist σ t ++ [true], true) := by
-  have h' : σ.move (alicePlay σ t).2.1 = Move.ask S := h
-  conv_lhs => rw [alicePlay]
-  rw [h']
-  rfl
-
-lemma aliceHist_succ {σ : Strategy N} (t : ℕ) :
-    aliceHist σ (t + 1) = aliceHist σ t ++ [aliceAns σ t] := by
-  cases h : σ.move (aliceHist σ t) with
-  | guess X =>
-      rw [show aliceHist σ (t + 1) = (alicePlay σ (t + 1)).2.1 from rfl,
-        show aliceAns σ t = (alicePlay σ (t + 1)).2.2 from rfl, alicePlay_guess h]
-  | ask S =>
-      rw [show aliceHist σ (t + 1) = (alicePlay σ (t + 1)).2.1 from rfl,
-        show aliceAns σ t = (alicePlay σ (t + 1)).2.2 from rfl, alicePlay_ask h]
-      split <;> rfl
-
-lemma aliceHist_eq_hist {σ : Strategy N} (t : ℕ) :
-    aliceHist σ t = hist (aliceAns σ) t := by
+lemma hist_cons (ans : ℕ → Bool) (t : ℕ) :
+    hist ans (t + 1) = ans 0 :: hist (fun i ↦ ans (i + 1)) t := by
   induction t with
   | zero => rfl
-  | succ t ih => rw [hist, ← ih]; exact aliceHist_succ t
+  | succ t ih => rw [hist, ih]; rfl
 
-/-- At an ask-step, the new total weight is at most `weightBase / 2` times the
-old weight plus `N`. -/
-lemma aliceWeight_step_ask {σ : Strategy N} {t : ℕ} {S : Finset (Fin N)}
-    (h : σ.move (aliceHist σ t) = Move.ask S) :
-    aliceWeight σ (t + 1) ≤ weightBase / 2 * aliceWeight σ t + N := by
-  have hq : (0 : ℝ) ≤ weightBase := le_of_lt (by norm_num [weightBase])
-  set e := aliceStreak σ t
-  set W := aliceWeight σ t
-  have hsplit : ∑ x ∈ S, weightBase ^ (e x) + ∑ x ∈ Sᶜ, weightBase ^ (e x) = W :=
-    Finset.sum_add_sum_compl S _
-  have hcard : ∀ T : Finset (Fin N), (T.card : ℝ) ≤ N := fun T =>
-    mod_cast card_finset_fin_le T
-  by_cases hC : ∑ x ∈ S, weightBase ^ (e x) ≤ ∑ x ∈ Sᶜ, weightBase ^ (e x)
-  · -- Alice chooses `S` as the bad set: candidates in `S` get their streak increased.
-    have hW : ∑ x ∈ S, weightBase ^ (e x) ≤ W / 2 := by linarith
-    have hstreak : aliceStreak σ (t + 1) = fun x => if x ∈ S then e x + 1 else 0 := by
-      have hp := alicePlay_ask h
-      rw [ite_eq_left hC] at hp
-      exact congrArg Prod.fst hp
-    have hsum : aliceWeight σ (t + 1) =
-        ∑ x ∈ S, weightBase ^ (if x ∈ S then e x + 1 else 0) +
-        ∑ x ∈ Sᶜ, weightBase ^ (if x ∈ S then e x + 1 else 0) := by
-      rw [aliceWeight, hstreak, ← Finset.sum_add_sum_compl S]
-    have h1 : ∑ x ∈ S, weightBase ^ (if x ∈ S then e x + 1 else 0)
-        = (∑ x ∈ S, weightBase ^ (e x)) * weightBase := by
-      rw [Finset.sum_mul]
-      exact Finset.sum_congr rfl fun x hx => by rw [ite_eq_left hx, pow_succ]
-    have h2 : ∑ x ∈ Sᶜ, weightBase ^ (if x ∈ S then e x + 1 else 0) = (Sᶜ.card : ℝ) := by
-      have hc : ∀ x ∈ Sᶜ, weightBase ^ (if x ∈ S then e x + 1 else 0) = (1 : ℝ) :=
-        fun x hx => by rw [ite_eq_right (Finset.mem_compl.mp hx), pow_zero]
-      rw [Finset.sum_congr rfl hc, Finset.sum_const, nsmul_eq_mul, mul_one]
-    rw [hsum, h1, h2]
-    have h3 := mul_le_mul_of_nonneg_right hW hq
-    have h4 := hcard Sᶜ
-    linarith
-  · -- Alice chooses `Sᶜ` as the bad set.
-    have hW : ∑ x ∈ Sᶜ, weightBase ^ (e x) ≤ W / 2 := by linarith
-    have hstreak : aliceStreak σ (t + 1) = fun x => if x ∉ S then e x + 1 else 0 := by
-      have hp := alicePlay_ask h
-      rw [ite_eq_right hC] at hp
-      exact congrArg Prod.fst hp
-    have hsum : aliceWeight σ (t + 1) =
-        ∑ x ∈ Sᶜ, weightBase ^ (if x ∉ S then e x + 1 else 0) +
-        ∑ x ∈ S, weightBase ^ (if x ∉ S then e x + 1 else 0) := by
-      rw [aliceWeight, hstreak, ← Finset.sum_add_sum_compl Sᶜ, compl_compl]
-    have h1 : ∑ x ∈ Sᶜ, weightBase ^ (if x ∉ S then e x + 1 else 0)
-        = (∑ x ∈ Sᶜ, weightBase ^ (e x)) * weightBase := by
-      rw [Finset.sum_mul]
-      exact Finset.sum_congr rfl fun x hx => by
-        rw [ite_eq_left (Finset.mem_compl.mp hx), pow_succ]
-    have h2 : ∑ x ∈ S, weightBase ^ (if x ∉ S then e x + 1 else 0) = (S.card : ℝ) := by
-      have hc : ∀ x ∈ S, weightBase ^ (if x ∉ S then e x + 1 else 0) = (1 : ℝ) :=
-        fun x hx => by rw [ite_eq_right (not_not_intro hx), pow_zero]
-      rw [Finset.sum_congr rfl hc, Finset.sum_const, nsmul_eq_mul, mul_one]
-    rw [hsum, h1, h2]
-    have h3 := mul_le_mul_of_nonneg_right hW hq
-    have h4 := hcard S
-    linarith
+variable {P Q S B : Finset (Fin N)} {r t : ℕ}
 
-/-- The total weight never exceeds `1000 * N`. -/
-lemma aliceWeight_le (σ : Strategy N) (t : ℕ) : aliceWeight σ t ≤ 1000 * N := by
-  induction t with
-  | zero =>
-      have h0 : aliceWeight σ 0 = (N : ℝ) := by
-        simp [aliceWeight, aliceStreak, alicePlay]
-      rw [h0]
-      have hN : (0 : ℝ) ≤ N := by positivity
-      linarith
-  | succ t ih =>
-      cases h : σ.move (aliceHist σ t) with
-      | guess X =>
-          rw [aliceWeight, aliceStreak_guess h]
-          exact_mod_cast ih
-      | ask S =>
-          have hstep := aliceWeight_step_ask h
-          have hq2 : weightBase / 2 * (1000 * (N : ℝ)) + N = 1000 * N := by
-            rw [weightBase]; ring
-          have hmul := mul_le_mul_of_nonneg_left ih (le_of_lt (by norm_num [weightBase] :
-            (0 : ℝ) < weightBase / 2))
-          linarith
+/-- Ask about S. A no shortens the deadline for S by one. A yes is a lie
+for every candidate in B, so B either inherits the shortened deadline or
+gets a fresh deadline of k from the ordinary window condition. -/
+lemma ask (hS : S ⊆ Q) (hd : Disjoint S B) (hB : (B ⊆ Q ∧ t = r) ∨ t = k)
+    (hno : CanWin k n P S r) (hyes : CanWin k n P B t) :
+    CanWin k n P Q (r + 1) := by
+  obtain ⟨no, tn, wn⟩ := hno
+  obtain ⟨yes, ty, wy⟩ := hyes
+  let next (b : Bool) := if b then yes else no
+  let σ : Strategy N := ⟨fun
+    | [] => .ask S
+    | b :: l => (next b).move l⟩
+  refine ⟨σ, ?_, ?_⟩
+  · intro ans
+    have ht (b) : ∀ a, ∃ T X, (next b).move (hist a T) = Move.guess X := by
+      cases b
+      · exact tn
+      · exact ty
+    obtain ⟨T, X, h⟩ := ht (ans 0) (fun i ↦ ans (i + 1))
+    exact ⟨T + 1, X, by rw [hist_cons]; exact h⟩
+  · intro x hx ans T X hguess hcons hq
+    cases T with
+    | zero => cases hguess
+    | succ T =>
+      let a (i : ℕ) := ans (i + 1)
+      rw [hist_cons] at hguess
+      change (next (ans 0)).move (hist a T) = Move.guess X at hguess
+      have shift (i) : TruthfulAt σ x ans (i + 1) → TruthfulAt (next (ans 0)) x a i := by
+        unfold TruthfulAt
+        rw [hist_cons]
+        exact id
+      have tail : ConsistentUpTo k (next (ans 0)) x a T := by
+        intro j hj
+        obtain ⟨i, hi, hi', ht⟩ := hcons (j + 1) (by omega)
+        cases i with
+        | zero => omega
+        | succ i => exact ⟨i, by omega, by omega, shift i ht⟩
+      have shorten {d} (h : ByTime σ x ans (T + 1) (d + 1)) (hlie : ¬ (x ∈ S ↔ ans 0 = true)) :
+          ByTime (next (ans 0)) x a T d := by
+        intro hd
+        obtain ⟨i, hi, ht⟩ := h (by omega)
+        cases i with
+        | zero => exact (hlie (ht S rfl)).elim
+        | succ i => exact ⟨i, by omega, shift i ht⟩
+      cases hb : ans 0 <;> rw [hb] at hguess tail shorten
+      · exact wn x hx a T X hguess tail fun h ↦ shorten (hq (hS h)) (by simp [h])
+      · refine wy x hx a T X hguess tail fun h ↦ shorten ?_ (by simp [disjoint_right.mp hd h])
+        rcases hB with ⟨hsub, rfl⟩ | rfl
+        · exact hq (hsub h)
+        · exact first_window hcons
 
-/-- No candidate's streak ever reaches `k + 1`, once `1000 * N < (1.998) ^ (k+1)`. -/
-lemma aliceStreak_le (σ : Strategy N) {k : ℕ} (hWt : 1000 * (N : ℝ) < weightBase ^ (k + 1))
-    (x : Fin N) (t : ℕ) :
-    aliceStreak σ t x ≤ k := by
-  by_contra hcon
-  push Not at hcon
-  have h1 : weightBase ^ (aliceStreak σ t x) ≤ aliceWeight σ t :=
-    Finset.single_le_sum (f := fun x => weightBase ^ (aliceStreak σ t x))
-      (fun x _ => pow_nonneg (by norm_num [weightBase]) _) (Finset.mem_univ x)
-  have h2 : weightBase ^ (k + 1) ≤ weightBase ^ (aliceStreak σ t x) :=
-    pow_le_pow_right₀ (le_of_lt one_lt_weightBase) hcon
-  have h3 := aliceWeight_le σ t
-  linarith
+-- A deadline of zero rules out the whole group.
+lemma eliminate (h : Q.Nonempty) (hsub : Q ⊆ P)
+    (ih : ∀ R ⊂ P, CanWin k n R ∅ 0) : CanWin k n P Q 0 := by
+  obtain ⟨σ, ht, hw⟩ := ih _ (sdiff_ssubset hsub h)
+  refine ⟨σ, ht, ?_⟩
+  intro x hx ans T X hg hc hq
+  refine hw x (mem_sdiff.mpr ⟨hx, ?_⟩) ans T X hg hc (by simp)
+  intro hxQ
+  obtain ⟨i, hi, _⟩ := hq hxQ (Nat.zero_le _)
+  omega
 
-/-- If A's `i`-th answer is a lie for `x`, then `x`'s streak increases by one. -/
-lemma alice_lie_streak {σ : Strategy N} {x : Fin N} {i : ℕ}
-    (h : ¬ TruthfulAt σ x (aliceAns σ) i) :
-    aliceStreak σ (i + 1) x = aliceStreak σ i x + 1 := by
-  rw [TruthfulAt, ← aliceHist_eq_hist] at h
-  push Not at h
-  obtain ⟨S, hS, htruth⟩ := h
-  have hp := alicePlay_ask hS
-  have hans : aliceAns σ i = (if ∑ x ∈ S, weightBase ^ (aliceStreak σ i x) ≤
-      ∑ x ∈ Sᶜ, weightBase ^ (aliceStreak σ i x) then false else true) := by
-    rw [show aliceAns σ i = (alicePlay σ (i + 1)).2.2 from rfl, hp]
-    by_cases hC : (∑ x ∈ S, weightBase ^ (aliceStreak σ i x)) ≤
-        (∑ x ∈ Sᶜ, weightBase ^ (aliceStreak σ i x)) <;> simp [hC]
-  have hstr : aliceStreak σ (i + 1) = (if ∑ x ∈ S, weightBase ^ (aliceStreak σ i x) ≤
-      ∑ x ∈ Sᶜ, weightBase ^ (aliceStreak σ i x)
-      then (fun x => if x ∈ S then aliceStreak σ i x + 1 else 0)
-      else (fun x => if x ∉ S then aliceStreak σ i x + 1 else 0)) := by
-    rw [show aliceStreak σ (i + 1) = (alicePlay σ (i + 1)).1 from rfl, hp]
-    by_cases hC : (∑ x ∈ S, weightBase ^ (aliceStreak σ i x)) ≤
-        (∑ x ∈ Sᶜ, weightBase ^ (aliceStreak σ i x)) <;> simp [hC]
-  by_cases hC : (∑ x ∈ S, weightBase ^ (aliceStreak σ i x)) ≤
-      (∑ x ∈ Sᶜ, weightBase ^ (aliceStreak σ i x))
-  · rw [ite_eq_left hC] at hans hstr
-    rw [hstr]
-    rcases htruth with ⟨hx1, hx2⟩ | ⟨hx1, hx2⟩
-    · simp [hx1]
-    · rw [hans] at hx2
-      exact Bool.noConfusion hx2
-  · rw [ite_eq_right hC] at hans hstr
-    rw [hstr]
-    rcases htruth with ⟨hx1, hx2⟩ | ⟨hx1, hx2⟩
-    · rw [hans] at hx2
-      exact (hx2 rfl).elim
-    · simp [hx1]
+lemma win_pool (hn : 2 ^ k ≤ n) (P : Finset (Fin N)) : CanWin k n P ∅ 0 := by
+  induction P using Finset.strongInductionOn with
+  | _ P ih =>
+    by_cases h : P.card ≤ n
+    · refine ⟨⟨fun _ ↦ .guess P⟩, fun _ ↦ ⟨0, P, rfl⟩, ?_⟩
+      intro x hx ans T X hg _ _
+      cases hg
+      exact ⟨hx, h⟩
+    -- With 2^r candidates on a deadline of r, either answer leaves enough
+    -- candidates on a deadline of r-1.
+    have halve (r : ℕ) (Q : Finset (Fin N)) (hQ : Q ⊆ P) (hsize : 2 ^ r ≤ Q.card) :
+        CanWin k n P Q r := by
+      induction r generalizing Q with
+      | zero => exact eliminate (card_pos.mp hsize) hQ ih
+      | succ r ihr =>
+        rw [pow_succ] at hsize
+        obtain ⟨S, hS, hcard⟩ := exists_subset_card_eq (show 2 ^ r ≤ Q.card by omega)
+        refine ask hS disjoint_sdiff (.inl ⟨sdiff_subset, rfl⟩)
+          (ihr S (hS.trans hQ) hcard.ge) (ihr (Q \ S) (sdiff_subset.trans hQ) ?_)
+        rw [card_sdiff_of_subset hS, hcard]
+        omega
+    -- Ask about a single candidate until a yes starts the halving strategy
+    -- on the other candidates, or k+1 no answers rule out the singleton.
+    obtain ⟨y, hy⟩ := card_pos.mp (show 0 < P.card by omega)
+    have hyes := halve k (P \ {y}) sdiff_subset (by
+      rw [card_sdiff_of_subset (singleton_subset_iff.mpr hy), card_singleton]
+      omega)
+    have probe (r : ℕ) : CanWin k n P {y} r := by
+      induction r with
+      | zero => exact eliminate (singleton_nonempty _) (singleton_subset_iff.mpr hy) ih
+      | succ r ihr => exact ask Subset.rfl disjoint_sdiff (.inr rfl) ihr hyes
+    obtain ⟨σ, ht, hw⟩ := probe (k + 1)
+    exact ⟨σ, ht, fun x hx ans T X hg hc _ ↦ hw x hx ans T X hg hc fun _ ↦ first_window hc⟩
 
-/-- A's answer sequence is consistent with every candidate at all times: among
-any `k + 1` consecutive answers, at least one is truthful for `x`. -/
-lemma alice_consistent (σ : Strategy N) {k : ℕ}
-    (hWt : 1000 * (N : ℝ) < weightBase ^ (k + 1))
-    (x : Fin N) (T : ℕ) :
-    ConsistentUpTo k σ x (aliceAns σ) T := by
-  intro t _
-  by_contra hcon
-  push Not at hcon
-  have hgrow : ∀ m : ℕ, m ≤ k + 1 →
-      aliceStreak σ t x + m ≤ aliceStreak σ (t + m) x := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ m ihm =>
-      intro hm
-      have h1 := hcon (t + m) (by lia) (by lia)
-      have h2 := alice_lie_streak h1
-      have h3 := ihm (by lia)
-      rw [show t + (m + 1) = t + m + 1 by lia, h2]
-      lia
-  have hbig := hgrow (k + 1) le_rfl
-  have hbound := aliceStreak_le σ hWt x (t + (k + 1))
-  lia
+/-!
+## Part (b)
 
-/-- The weight bound needed at `N = n + 1` where `n = ⌈(1.99) ^ k⌉`. -/
-lemma aliceWeightBase_bound {k n : ℕ} (hn : n = ⌈(1.99 : ℝ) ^ k⌉₊)
-    (h1000 : 1000 * ((1.99 : ℝ) ^ k + 2) < weightBase ^ (k + 1)) :
-    1000 * ((n + 1 : ℕ) : ℝ) < weightBase ^ (k + 1) := by
-  have hpos : (0 : ℝ) ≤ 1.99 ^ k := by positivity
-  have hceil : (n : ℝ) ≤ 1.99 ^ k + 1 := by
-    rw [hn]
-    exact (Nat.ceil_lt_add_one hpos).le
-  have hN : ((n + 1 : ℕ) : ℝ) ≤ 1.99 ^ k + 2 := by
-    have hcast : ((n + 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by simp
-    linarith
-  linarith
+Alice keeps every secret possible. Each candidate starts with weight 1.
+A truthful answer resets its weight to 1, and a lie multiplies it by 1.995.
+If the current total is W ≤ 200N, the totals for the two possible answers
+sum to N + 1.995W ≤ 400N. Alice can thus keep the total at most 200N.
+For large k this is less than the weight of even one candidate after k + 1 lies.
+-/
 
-/-- Under the weight bound, B has no winning strategy: A's counterplay is
-consistent with every candidate at all times, so B can never stop with a
-correct guess of size at most `n`. -/
-lemma not_bobWins {k n : ℕ} (hWt : 1000 * ((n + 1 : ℕ) : ℝ) < weightBase ^ (k + 1))
-    (hN : 1 ≤ n + 1) :
+structure Weights (N : ℕ) where
+  val : Fin N → ℝ
+  one_le : ∀ x, 1 ≤ val x
+  sum_le : ∑ x, val x ≤ 200 * N
+
+lemma reply (m : Move N) (w : Weights N) :
+    ∃ b : Bool, ∃ v : Weights N, ∀ S, m = Move.ask S → ∀ x,
+      ¬ (x ∈ S ↔ b = true) → v.val x = 1.995 * w.val x := by
+  cases m with
+  | guess X => exact ⟨true, w, by simp⟩
+  | ask S =>
+    let update (b : Bool) (x : Fin N) := if x ∈ S ↔ b = true then (1 : ℝ) else 1.995 * w.val x
+    have total : (∑ x, update true x) + (∑ x, update false x) =
+        N + 1.995 * ∑ x, w.val x := by
+      have pair (x) : update true x + update false x = 1 + 1.995 * w.val x := by
+        by_cases hx : x ∈ S <;> simp [update, hx, add_comm]
+      rw [← sum_add_distrib]
+      simp_rw [pair, sum_add_distrib, ← mul_sum]
+      simp
+    obtain ⟨b, hb⟩ : ∃ b, ∑ x, update b x ≤ 200 * N := by
+      by_contra! h
+      linarith [h true, h false, w.sum_le]
+    have hmin (x) : 1 ≤ update b x := by
+      dsimp [update]
+      split
+      · exact le_rfl
+      · linarith [w.one_le x]
+    refine ⟨b, ⟨update b, hmin, hb⟩, ?_⟩
+    rintro _ ⟨⟩ x hx
+    exact ite_eq_right hx
+
+-- Iterate the reply rule against an arbitrary adaptive strategy.
+lemma counterplay (σ : Strategy N) :
+    ∃ (ans : ℕ → Bool) (w : ℕ → Weights N), ∀ i x, ¬ TruthfulAt σ x ans i →
+      (w (i + 1)).val x = 1.995 * (w i).val x := by
+  choose answer next hnext using (reply (N := N))
+  let init : Weights N := ⟨fun _ ↦ 1, fun _ ↦ le_rfl, by simp; linarith⟩
+  let play : ℕ → List Bool × Weights N := Nat.rec ([], init) fun _ p ↦
+    (p.1 ++ [answer (σ.move p.1) p.2], next (σ.move p.1) p.2)
+  let ans (i) := answer (σ.move (play i).1) (play i).2
+  have history (i) : hist ans i = (play i).1 := by
+    induction i with
+    | zero => rfl
+    | succ i ih => rw [hist, ih]
+  refine ⟨ans, fun i ↦ (play i).2, ?_⟩
+  intro i x h
+  unfold TruthfulAt at h
+  rw [history] at h
+  obtain ⟨S, h⟩ := not_forall.mp h
+  obtain ⟨hS, hx⟩ := Classical.not_imp.mp h
+  exact hnext _ _ S hS x hx
+
+lemma all_consistent (σ : Strategy N) (hN : 200 * (N : ℝ) < 1.995 ^ (k + 1)) :
+    ∃ ans, ∀ x T, ConsistentUpTo k σ x ans T := by
+  obtain ⟨ans, w, hlie⟩ := counterplay σ
+  refine ⟨ans, ?_⟩
+  intro x T t _
+  by_contra! h
+  -- A run of k+1 lies would give one candidate more than the entire budget.
+  have grow (j : ℕ) (hj : j ≤ k + 1) : (1.995 : ℝ) ^ j ≤ (w (t + j)).val x := by
+    induction j with
+    | zero => simpa using (w t).one_le x
+    | succ j ih =>
+      rw [pow_succ', ← Nat.add_assoc, hlie (t + j) x (h _ (by omega) (by omega))]
+      exact mul_le_mul_of_nonneg_left (ih (by omega)) (by norm_num)
+  have single (i) : (w i).val x ≤ ∑ y, (w i).val y :=
+    single_le_sum (f := (w i).val) (fun y _ ↦ zero_le_one.trans ((w i).one_le y)) (mem_univ x)
+  exact hN.not_ge ((grow (k + 1) le_rfl).trans ((single _).trans (w _).sum_le))
+
+lemma not_bobWins (hN : 200 * ((n + 1 : ℕ) : ℝ) < 1.995 ^ (k + 1)) :
     ¬ BobWins k n (n + 1) := by
   rintro ⟨σ, hterm, hwin⟩
-  have hcons : ∀ (x : Fin (n + 1)) (T : ℕ), ConsistentUpTo k σ x (aliceAns σ) T :=
-    fun x T => alice_consistent σ hWt x T
-  obtain ⟨T, X, hT⟩ := hterm ⟨0, hN⟩ (aliceAns σ) (hcons _)
-  have hsub : Finset.univ ⊆ X := by
-    intro x _
-    exact (hwin x (aliceAns σ) T X hT (hcons x T)).1
-  have hcardX : X.card ≤ n := (hwin ⟨0, hN⟩ (aliceAns σ) T X hT (hcons _ T)).2
-  have hcard := Finset.card_le_card hsub
-  rw [Finset.card_univ, Fintype.card_fin] at hcard
-  lia
-
-/-- Helper: `1 ≤ (1.99) ^ k`. -/
-lemma one_le_pow_199 (k : ℕ) : (1 : ℝ) ≤ 1.99 ^ k := by
-  induction k with
-  | zero => norm_num
-  | succ k ih =>
-      rw [pow_succ]
-      exact one_le_mul_of_one_le_of_one_le ih (by norm_num)
-
-/-- For all sufficiently large `k`, `1000 * ((1.99) ^ k + 2) < (1.998) ^ (k + 1)`. -/
-lemma exists_eventually_large :
-    ∃ k₀ : ℕ, ∀ k ≥ k₀, 1000 * ((1.99 : ℝ) ^ k + 2) < weightBase ^ (k + 1) := by
-  have h1 : (1 : ℝ) < 1.998 / 1.99 := by norm_num
-  have ht := tendsto_pow_atTop_atTop_of_one_lt h1
-  have hev : ∀ᶠ k : ℕ in Filter.atTop, (2000 : ℝ) < (1.998 / 1.99) ^ k :=
-    ht.eventually_gt_atTop 2000
-  rw [Filter.eventually_atTop] at hev
-  obtain ⟨k₀, hk₀⟩ := hev
-  refine ⟨k₀, fun k hk => ?_⟩
-  have hr := hk₀ k hk
-  have hpos : (0 : ℝ) < 1.99 ^ k := by positivity
-  have hge : (1 : ℝ) ≤ 1.99 ^ k := one_le_pow_199 k
-  have key : weightBase ^ (k + 1) = 1.998 * ((1.998 / 1.99) ^ k) * (1.99 ^ k) := by
-    rw [weightBase, div_pow, pow_succ]
-    field_simp
-  rw [key]
-  nlinarith [hr, hge, hpos, mul_pos (sub_pos.mpr hr) hpos]
-
-end PartB
-
-/-!
-## Part (a): B's elimination strategy
-
-B maintains a pool of candidates (initially all `N` of them). As long as the
-pool has more than `2 ^ k` elements, he runs *elimination rounds*:
-
-* probe phase: he asks the singleton question `{s}` (where `s` is a fixed
-  candidate outside the image of the bit patterns) until he hears "yes", at
-  most `k + 1` times. If all `k + 1` answers are "no", one of them is truthful,
-  so `s` is eliminated.
-* bit phase: after hearing "yes", he asks `k` questions about the bits of the
-  remaining candidates, using an embedding of the `2 ^ k` bit patterns into the
-  pool. Among the last `k + 1` answers (the "yes" and the `k` bit answers) one
-  is truthful, so the unique embedded candidate whose bit pattern is opposite
-  to the bit answers is eliminated.
-
-Each round eliminates exactly one candidate in at most `2 k + 1` questions, so
-after finitely many questions the pool has at most `2 ^ k ≤ n` elements, and B
-guesses it. The true `x` is never eliminated, since every eliminated candidate
-has `k + 1` consecutive answers that are all lies for it.
--/
-
-noncomputable section PartA
-
-variable {k N : ℕ}
-
-/-- Bob's phase within the current elimination round: either probing with the
-singleton question (`j` consecutive "no" answers so far), or asking the bit
-questions after a "yes" (the probe phase took `j` answers, and `bs` are the
-bit answers so far). -/
-inductive BobPhase where
-  | probe (j : ℕ) : BobPhase
-  | bits (j : ℕ) (bs : List Bool) : BobPhase
-
-/-- Bob's state: his current candidate pool together with the progress in the
-current elimination round. -/
-structure BobState (N : ℕ) where
-  pool : Finset (Fin N)
-  phase : BobPhase
-
-lemma bobState_ext_iff {s : BobState N} {P : Finset (Fin N)} {ph : BobPhase} :
-    s = ⟨P, ph⟩ ↔ s.pool = P ∧ s.phase = ph := by
-  constructor
-  · intro h
-    rw [h]
-    exact ⟨rfl, rfl⟩
-  · rintro ⟨h1, h2⟩
-    cases s
-    simp_all
-
-/-- The number of answers given so far in the current round. -/
-def BobPhase.answers : BobPhase → ℕ
-  | probe j => j
-  | bits j bs => j + bs.length
-
-/-- An embedding of the `2 ^ k` bit patterns into the pool. -/
-noncomputable def bobEmbedding (P : Finset (Fin N)) (h : 2 ^ k ≤ P.card) :
-    (Fin k → Bool) ↪ P :=
-  let hcard : Fintype.card (Fin k → Bool) = 2 ^ k := by
-    rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
-  ((Fintype.equivFin (Fin k → Bool)).trans (finCongr hcard)).toEmbedding.trans
-    ((Fin.castLEEmb h).trans (P.orderIsoOfFin rfl).toOrderEmbedding.toEmbedding)
-
-lemma bobEmbedding_mem (P : Finset (Fin N)) (h : 2 ^ k ≤ P.card) (p : Fin k → Bool) :
-    (bobEmbedding P h p : Fin N) ∈ P :=
-  (bobEmbedding P h p).2
-
-/-- There is an element of the pool outside the image of the bit patterns. -/
-lemma exists_special (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) :
-    ∃ s ∈ P, ∀ p : Fin k → Bool, (bobEmbedding P (by lia) p : Fin N) ≠ s := by
-  have h1 : 2 ^ k ≤ P.card := by lia
-  have hcard : (Finset.univ.image (fun p : Fin k → Bool =>
-      (bobEmbedding P h1 p : Fin N))).card < P.card := by
-    rw [Finset.card_image_of_injective _
-      (fun a b hab => (bobEmbedding P h1).injective (Subtype.coe_injective hab)),
-      Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
-    lia
-  by_contra hcon
-  push Not at hcon
-  have hsub : P ⊆ Finset.univ.image (fun p : Fin k → Bool =>
-      (bobEmbedding P h1 p : Fin N)) := by
-    intro s hs
-    obtain ⟨p, hp⟩ := hcon s hs
-    exact Finset.mem_image.mpr ⟨p, Finset.mem_univ p, hp⟩
-  have hle := Finset.card_le_card hsub
-  lia
-
-/-- The distinguished candidate asked about in the probe phase: an element of
-the pool outside the image of the bit patterns. -/
-noncomputable def bobSpecial (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) : Fin N :=
-  (exists_special P h).choose
-
-lemma bobSpecial_mem (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) : bobSpecial P h ∈ P :=
-  (exists_special P h).choose_spec.1
-
-lemma bobSpecial_ne_embedding (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card)
-    (p : Fin k → Bool) :
-    (bobEmbedding P (by lia) p : Fin N) ≠ bobSpecial P h :=
-  (exists_special P h).choose_spec.2 p
-
-lemma bobSpecial_congr {P Q : Finset (Fin N)} (hPQ : P = Q) (hP : 2 ^ k + 1 ≤ P.card) :
-    bobSpecial P hP = bobSpecial Q (hPQ ▸ hP) := by
-  subst hPQ
-  rfl
-
-lemma bobEmbedding_congr {P Q : Finset (Fin N)} (hPQ : P = Q) (hP : 2 ^ k ≤ P.card)
-    (p : Fin k → Bool) :
-    (bobEmbedding P hP p : Fin N) = (bobEmbedding Q (hPQ ▸ hP) p : Fin N) := by
-  subst hPQ
-  rfl
-
-/-- The set of candidates whose `i`-th bit is `1`. -/
-noncomputable def bitQuestion (P : Finset (Fin N)) (h : 2 ^ k ≤ P.card) (i : Fin k) :
-    Finset (Fin N) :=
-  (Finset.univ.filter (fun p : Fin k → Bool => p i = true)).image
-    (fun p => (bobEmbedding P h p : Fin N))
-
-lemma mem_bitQuestion (P : Finset (Fin N)) (h : 2 ^ k ≤ P.card) (i : Fin k)
-    (p : Fin k → Bool) :
-    ((bobEmbedding P h p : Fin N) ∈ bitQuestion P h i) ↔ p i = true := by
-  constructor
-  · intro hm
-    rw [bitQuestion, Finset.mem_image] at hm
-    obtain ⟨q, hq, hqp⟩ := hm
-    rw [Finset.mem_filter] at hq
-    have hqp' : q = p := (bobEmbedding P h).injective (Subtype.coe_injective hqp)
-    rw [hqp'] at hq
-    exact hq.2
-  · intro hp
-    rw [bitQuestion, Finset.mem_image]
-    exact ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_univ p, hp⟩, rfl⟩
-
-/-- Bob's question in a given phase: the singleton `{special}` when probing,
-the `|bs|`-th bit question in the bit phase. -/
-noncomputable def bobQuestion (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) :
-    BobPhase → Finset (Fin N)
-  | BobPhase.probe _ => {bobSpecial P h}
-  | BobPhase.bits _ bs =>
-    if hb : bs.length < k then bitQuestion P (by lia) ⟨bs.length, hb⟩ else ∅
-
-lemma bobQuestion_probe (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) (j : ℕ) :
-    bobQuestion P h (BobPhase.probe j) = {bobSpecial P h} := rfl
-
-lemma bobQuestion_bits (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) (j : ℕ)
-    (bs : List Bool) (hb : bs.length < k) :
-    bobQuestion P h (BobPhase.bits j bs) = bitQuestion P (by lia) ⟨bs.length, hb⟩ := by
-  unfold bobQuestion
-  exact dite_eq_left hb
-
-/-- One round-step of Bob's state machine, in the case `2 ^ k < P.card`. -/
-noncomputable def bobStepPhase (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card)
-    (ph : BobPhase) (a : Bool) : BobState N :=
-  match ph with
-  | BobPhase.probe j =>
-    match a with
-    | true => ⟨P, BobPhase.bits (j + 1) []⟩
-    | false =>
-      if j = k then ⟨P.erase (bobSpecial P h), BobPhase.probe 0⟩
-      else ⟨P, BobPhase.probe (j + 1)⟩
-  | BobPhase.bits j bs =>
-    let bs' := bs ++ [a]
-    if hb : bs'.length = k then
-      ⟨P.erase (bobEmbedding P (by lia)
-        (fun i : Fin k => !(bs'.get ⟨i, hb ▸ i.2⟩)) : Fin N), BobPhase.probe 0⟩
-    else ⟨P, BobPhase.bits j bs'⟩
-
-/-- One step of Bob's state machine. If the pool is already small enough, the
-state is frozen. -/
-noncomputable def bobStep (k : ℕ) (s : BobState N) (a : Bool) : BobState N :=
-  if h : s.pool.card ≤ 2 ^ k then s
-  else bobStepPhase (k := k) s.pool (by lia) s.phase a
-
-/-- Bob's winning strategy for part (a). -/
-noncomputable def bobStrategy (k : ℕ) : Strategy N where
-  move hist :=
-    let s := hist.foldl (bobStep k) ⟨Finset.univ, BobPhase.probe 0⟩
-    if h : s.pool.card ≤ 2 ^ k then Move.guess s.pool
-    else Move.ask (bobQuestion (k := k) s.pool (by lia) s.phase)
-
-/-- Bob's state after processing the first `t` answers. -/
-def bobStateOf (N k : ℕ) (ans : ℕ → Bool) (t : ℕ) : BobState N :=
-  (hist ans t).foldl (bobStep k) ⟨Finset.univ, BobPhase.probe 0⟩
-
-lemma bobStateOf_zero (ans : ℕ → Bool) :
-    bobStateOf N k ans 0 = ⟨Finset.univ, BobPhase.probe 0⟩ := rfl
-
-lemma bobStateOf_succ (ans : ℕ → Bool) (t : ℕ) :
-    bobStateOf N k ans (t + 1) = bobStep k (bobStateOf N k ans t) (ans t) := by
-  show (hist ans t ++ [ans t]).foldl (bobStep k) ⟨Finset.univ, BobPhase.probe 0⟩ = _
-  rw [List.foldl_append]
-  rfl
-
-lemma bobStep_frozen (s : BobState N) (h : s.pool.card ≤ 2 ^ k) (a : Bool) :
-    bobStep k s a = s := by
-  unfold bobStep
-  exact dite_eq_left h
-
-lemma bobStep_active (s : BobState N) (h : ¬ s.pool.card ≤ 2 ^ k) (a : Bool) :
-    bobStep k s a = bobStepPhase (k := k) s.pool (by lia) s.phase a := by
-  unfold bobStep
-  exact dite_eq_right h
-
-lemma bobStepPhase_probe_true (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) (j : ℕ) :
-    bobStepPhase P h (BobPhase.probe j) true = ⟨P, BobPhase.bits (j + 1) []⟩ := rfl
-
-lemma bobStepPhase_probe_false_eq (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) (j : ℕ)
-    (hj : j = k) :
-    bobStepPhase P h (BobPhase.probe j) false =
-      ⟨P.erase (bobSpecial P h), BobPhase.probe 0⟩ := by
-  show ((if j = k then ⟨P.erase (bobSpecial P h), BobPhase.probe 0⟩
-    else ⟨P, BobPhase.probe (j + 1)⟩) : BobState N) = _
-  rw [ite_eq_left hj]
-
-lemma bobStepPhase_probe_false_lt (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) (j : ℕ)
-    (hj : j ≠ k) :
-    bobStepPhase P h (BobPhase.probe j) false = ⟨P, BobPhase.probe (j + 1)⟩ := by
-  show ((if j = k then ⟨P.erase (bobSpecial P h), BobPhase.probe 0⟩
-    else ⟨P, BobPhase.probe (j + 1)⟩) : BobState N) = _
-  rw [ite_eq_right hj]
-
-lemma bobStepPhase_bits_complete (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) (j : ℕ)
-    (bs : List Bool) (a : Bool) (hb : (bs ++ [a]).length = k) :
-    bobStepPhase P h (BobPhase.bits j bs) a =
-      ⟨P.erase (bobEmbedding P (by lia)
-        (fun i : Fin k => !((bs ++ [a]).get ⟨i, hb ▸ i.2⟩)) : Fin N), BobPhase.probe 0⟩ := by
-  unfold bobStepPhase
-  dsimp only
-  rw [dite_eq_left hb]
-
-lemma bobStepPhase_bits_cont (P : Finset (Fin N)) (h : 2 ^ k + 1 ≤ P.card) (j : ℕ)
-    (bs : List Bool) (a : Bool) (hb : (bs ++ [a]).length ≠ k) :
-    bobStepPhase P h (BobPhase.bits j bs) a = ⟨P, BobPhase.bits j (bs ++ [a])⟩ := by
-  unfold bobStepPhase
-  dsimp only
-  rw [dite_eq_right hb]
-
-lemma bobStrategy_move_guess {ans : ℕ → Bool} {t : ℕ}
-    (h : (bobStateOf N k ans t).pool.card ≤ 2 ^ k) :
-    (bobStrategy k).move (hist ans t) = Move.guess (bobStateOf N k ans t).pool := by
-  have h' : ((hist ans t).foldl (bobStep k) ⟨Finset.univ, BobPhase.probe 0⟩).pool.card
-      ≤ 2 ^ k := h
-  show (let s := (hist ans t).foldl (bobStep k) ⟨Finset.univ, BobPhase.probe 0⟩
-    if h' : s.pool.card ≤ 2 ^ k then Move.guess s.pool
-    else Move.ask (bobQuestion s.pool _ s.phase)) = _
-  dsimp only
-  exact dite_eq_left h'
-
-lemma bobStrategy_move_ask {ans : ℕ → Bool} {t : ℕ}
-    (h : ¬ (bobStateOf N k ans t).pool.card ≤ 2 ^ k) :
-    (bobStrategy k).move (hist ans t) =
-      Move.ask (bobQuestion (k := k) (bobStateOf N k ans t).pool (by lia)
-        (bobStateOf N k ans t).phase) := by
-  have h' : ¬ ((hist ans t).foldl (bobStep k) ⟨Finset.univ, BobPhase.probe 0⟩).pool.card
-      ≤ 2 ^ k := h
-  show (let s := (hist ans t).foldl (bobStep k) ⟨Finset.univ, BobPhase.probe 0⟩
-    if h' : s.pool.card ≤ 2 ^ k then Move.guess s.pool
-    else Move.ask (bobQuestion s.pool _ s.phase)) = _
-  dsimp only
-  exact dite_eq_right h'
-
-lemma bobStrategy_move_ask_probe {ans : ℕ → Bool} {t : ℕ} {j : ℕ}
-    (hstate : (bobStateOf N k ans t).phase = BobPhase.probe j)
-    (hcard : ¬ (bobStateOf N k ans t).pool.card ≤ 2 ^ k)
-    (h : 2 ^ k + 1 ≤ (bobStateOf N k ans t).pool.card) :
-    (bobStrategy k).move (hist ans t) =
-      Move.ask {bobSpecial (k := k) (bobStateOf N k ans t).pool h} := by
-  rw [bobStrategy_move_ask hcard, hstate, bobQuestion_probe]
-
-lemma bobStrategy_move_ask_bits {ans : ℕ → Bool} {t : ℕ} {j : ℕ} {bs : List Bool}
-    (hstate : (bobStateOf N k ans t).phase = BobPhase.bits j bs)
-    (hcard : ¬ (bobStateOf N k ans t).pool.card ≤ 2 ^ k)
-    (h : 2 ^ k ≤ (bobStateOf N k ans t).pool.card)
-    (m : ℕ) (hm : bs.length = m) (hbs : m < k) :
-    (bobStrategy k).move (hist ans t) =
-      Move.ask (bitQuestion (k := k) (bobStateOf N k ans t).pool h ⟨m, hbs⟩) := by
-  have hbs' : bs.length < k := by rw [hm]; exact hbs
-  rw [bobStrategy_move_ask hcard, hstate, bobQuestion_bits _ _ _ _ hbs']
-  rw [show (⟨bs.length, hbs'⟩ : Fin k) = ⟨m, hbs⟩ from Fin.ext hm]
-
-
-lemma bob_answers_le (ans : ℕ → Bool) (t : ℕ) :
-    (bobStateOf N k ans t).phase.answers ≤ t := by
-  induction t with
-  | zero => rfl
-  | succ t ih =>
-    rw [bobStateOf_succ]
-    by_cases hfr : (bobStateOf N k ans t).pool.card ≤ 2 ^ k
-    · rw [bobStep_frozen _ hfr _]
-      exact le_trans ih (Nat.le_succ t)
-    · rw [bobStep_active _ hfr _]
-      cases hph : (bobStateOf N k ans t).phase with
-      | probe j =>
-        rw [hph] at ih
-        change j ≤ t at ih
-        cases hat : ans t with
-        | true =>
-          rw [bobStepPhase_probe_true]
-          show j + 1 ≤ t + 1
-          lia
-        | false =>
-          by_cases hjk : j = k
-          · rw [bobStepPhase_probe_false_eq _ _ _ hjk]
-            exact Nat.zero_le _
-          · rw [bobStepPhase_probe_false_lt _ _ _ hjk]
-            show j + 1 ≤ t + 1
-            lia
-      | bits j bs =>
-        rw [hph] at ih
-        change j + bs.length ≤ t at ih
-        by_cases hlen : (bs ++ [ans t]).length = k
-        · rw [bobStepPhase_bits_complete _ _ _ _ _ hlen]
-          exact Nat.zero_le _
-        · rw [bobStepPhase_bits_cont _ _ _ _ _ hlen]
-          show j + (bs ++ [ans t]).length ≤ t + 1
-          rw [List.length_append]
-          simp
-          lia
-
-lemma bob_phase_inv (hk : 1 ≤ k) (ans : ℕ → Bool) (t : ℕ) :
-    (match (bobStateOf N k ans t).phase with
-    | BobPhase.probe j => j ≤ k
-    | BobPhase.bits j bs => 1 ≤ j ∧ j ≤ k + 1 ∧ bs.length < k) := by
-  induction t with
-  | zero => exact Nat.zero_le k
-  | succ t ih =>
-    rw [bobStateOf_succ]
-    by_cases hfr : (bobStateOf N k ans t).pool.card ≤ 2 ^ k
-    · rw [bobStep_frozen _ hfr _]; exact ih
-    · rw [bobStep_active _ hfr _]
-      cases hph : (bobStateOf N k ans t).phase with
-      | probe j =>
-        rw [hph] at ih
-        have hj : j ≤ k := ih
-        cases hat : ans t with
-        | true =>
-          rw [bobStepPhase_probe_true]
-          show 1 ≤ j + 1 ∧ j + 1 ≤ k + 1 ∧ ([] : List Bool).length < k
-          exact ⟨by lia, by lia, by simp; lia⟩
-        | false =>
-          by_cases hjk : j = k
-          · rw [bobStepPhase_probe_false_eq _ _ _ hjk]
-            show (0 : ℕ) ≤ k
-            exact Nat.zero_le k
-          · rw [bobStepPhase_probe_false_lt _ _ _ hjk]
-            show j + 1 ≤ k
-            lia
-      | bits j bs =>
-        rw [hph] at ih
-        obtain ⟨hj1, hj2, hbl⟩ := ih
-        by_cases hlen : (bs ++ [ans t]).length = k
-        · rw [bobStepPhase_bits_complete _ _ _ _ _ hlen]
-          show (0 : ℕ) ≤ k
-          exact Nat.zero_le k
-        · rw [bobStepPhase_bits_cont _ _ _ _ _ hlen]
-          show 1 ≤ j ∧ j ≤ k + 1 ∧ (bs ++ [ans t]).length < k
-          refine ⟨hj1, hj2, ?_⟩
-          rw [List.length_append] at hlen ⊢
-          simp at hlen ⊢
-          lia
-
-/-- Backward step, probe phase with `j ≥ 1`. -/
-lemma bob_backward_probe {ans : ℕ → Bool} {t : ℕ} {P : Finset (Fin N)} {j : ℕ}
-    (h : bobStateOf N k ans (t + 1) = ⟨P, BobPhase.probe j⟩)
-    (hcard : ¬ P.card ≤ 2 ^ k) (hj : 1 ≤ j) :
-    bobStateOf N k ans t = ⟨P, BobPhase.probe (j - 1)⟩ ∧ ans t = false := by
-  have hstep : bobStep k (bobStateOf N k ans t) (ans t) = ⟨P, BobPhase.probe j⟩ := by
-    rw [← bobStateOf_succ (N := N) (k := k) ans t]; exact h
-  by_cases hfr : (bobStateOf N k ans t).pool.card ≤ 2 ^ k
-  · rw [bobStep_frozen _ hfr _] at hstep
-    rw [hstep] at hfr
-    exact absurd hfr hcard
-  · rw [bobStep_active _ hfr _] at hstep
-    cases hph : (bobStateOf N k ans t).phase with
-    | probe j' =>
-      rw [hph] at hstep
-      cases hat : ans t with
-      | true =>
-        rw [hat] at hstep
-        rw [bobStepPhase_probe_true] at hstep
-        cases hstep
-      | false =>
-        rw [hat] at hstep
-        by_cases hjk : j' = k
-        · rw [bobStepPhase_probe_false_eq _ _ _ hjk] at hstep
-          cases hstep
-          lia
-        · rw [bobStepPhase_probe_false_lt _ _ _ hjk] at hstep
-          cases hstep
-          refine ⟨?_, rfl⟩
-          rw [show BobPhase.probe (j' + 1 - 1) = BobPhase.probe j' from rfl,
-            bobState_ext_iff]
-          exact ⟨rfl, hph⟩
-    | bits j' bs' =>
-      rw [hph] at hstep
-      by_cases hlen : (bs' ++ [ans t]).length = k
-      · rw [bobStepPhase_bits_complete _ _ _ _ _ hlen] at hstep
-        cases hstep
-        lia
-      · rw [bobStepPhase_bits_cont _ _ _ _ _ hlen] at hstep
-        cases hstep
-
-/-- Backward step, bit phase with no bit answers yet. -/
-lemma bob_backward_bits_nil {ans : ℕ → Bool} {t : ℕ} {P : Finset (Fin N)} {j : ℕ}
-    (h : bobStateOf N k ans (t + 1) = ⟨P, BobPhase.bits j []⟩)
-    (hcard : ¬ P.card ≤ 2 ^ k) :
-    bobStateOf N k ans t = ⟨P, BobPhase.probe (j - 1)⟩ ∧ ans t = true := by
-  have hstep : bobStep k (bobStateOf N k ans t) (ans t) = ⟨P, BobPhase.bits j []⟩ := by
-    rw [← bobStateOf_succ (N := N) (k := k) ans t]; exact h
-  by_cases hfr : (bobStateOf N k ans t).pool.card ≤ 2 ^ k
-  · rw [bobStep_frozen _ hfr _] at hstep
-    rw [hstep] at hfr
-    exact absurd hfr hcard
-  · rw [bobStep_active _ hfr _] at hstep
-    cases hph : (bobStateOf N k ans t).phase with
-    | probe j' =>
-      rw [hph] at hstep
-      cases hat : ans t with
-      | true =>
-        rw [hat] at hstep
-        rw [bobStepPhase_probe_true] at hstep
-        cases hstep
-        refine ⟨?_, rfl⟩
-        rw [show BobPhase.probe (j' + 1 - 1) = BobPhase.probe j' from rfl,
-          bobState_ext_iff]
-        exact ⟨rfl, hph⟩
-      | false =>
-        rw [hat] at hstep
-        by_cases hjk : j' = k
-        · rw [bobStepPhase_probe_false_eq _ _ _ hjk] at hstep
-          cases hstep
-        · rw [bobStepPhase_probe_false_lt _ _ _ hjk] at hstep
-          cases hstep
-    | bits j' bs' =>
-      rw [hph] at hstep
-      by_cases hlen : (bs' ++ [ans t]).length = k
-      · rw [bobStepPhase_bits_complete _ _ _ _ _ hlen] at hstep
-        cases hstep
-      · rw [bobStepPhase_bits_cont _ _ _ _ _ hlen] at hstep
-        simp only [BobState.mk.injEq, BobPhase.bits.injEq] at hstep
-        obtain ⟨_, _, hbs⟩ := hstep
-        have hl := congrArg List.length hbs
-        simp [List.length_append] at hl
-
-/-- Backward step, bit phase with at least one bit answer. -/
-lemma bob_backward_bits_snoc {ans : ℕ → Bool} {t : ℕ} {P : Finset (Fin N)} {j : ℕ}
-    {bs : List Bool} {b : Bool}
-    (h : bobStateOf N k ans (t + 1) = ⟨P, BobPhase.bits j (bs ++ [b])⟩)
-    (hcard : ¬ P.card ≤ 2 ^ k) :
-    bobStateOf N k ans t = ⟨P, BobPhase.bits j bs⟩ ∧ ans t = b := by
-  have hstep : bobStep k (bobStateOf N k ans t) (ans t) = ⟨P, BobPhase.bits j (bs ++ [b])⟩ := by
-    rw [← bobStateOf_succ (N := N) (k := k) ans t]; exact h
-  by_cases hfr : (bobStateOf N k ans t).pool.card ≤ 2 ^ k
-  · rw [bobStep_frozen _ hfr _] at hstep
-    rw [hstep] at hfr
-    exact absurd hfr hcard
-  · rw [bobStep_active _ hfr _] at hstep
-    cases hph : (bobStateOf N k ans t).phase with
-    | probe j' =>
-      rw [hph] at hstep
-      cases hat : ans t with
-      | true =>
-        rw [hat] at hstep
-        rw [bobStepPhase_probe_true] at hstep
-        simp only [BobState.mk.injEq, BobPhase.bits.injEq] at hstep
-        obtain ⟨_, _, hbs⟩ := hstep
-        have hl := congrArg List.length hbs
-        simp [List.length_append] at hl
-      | false =>
-        rw [hat] at hstep
-        by_cases hjk : j' = k
-        · rw [bobStepPhase_probe_false_eq _ _ _ hjk] at hstep
-          cases hstep
-        · rw [bobStepPhase_probe_false_lt _ _ _ hjk] at hstep
-          cases hstep
-    | bits j' bs' =>
-      rw [hph] at hstep
-      by_cases hlen : (bs' ++ [ans t]).length = k
-      · rw [bobStepPhase_bits_complete _ _ _ _ _ hlen] at hstep
-        cases hstep
-      · rw [bobStepPhase_bits_cont _ _ _ _ _ hlen] at hstep
-        simp only [BobState.mk.injEq, BobPhase.bits.injEq] at hstep
-        obtain ⟨hP, hj, hbs⟩ := hstep
-        subst hP hj
-        have hlen2 : bs'.length = bs.length := by
-          have hl := congrArg List.length hbs
-          simp [List.length_append] at hl
-          lia
-        obtain ⟨hbs', hans⟩ := List.append_inj hbs hlen2
-        subst hbs'
-        refine ⟨?_, by simpa using hans⟩
-        rw [bobState_ext_iff]
-        exact ⟨rfl, hph⟩
-
-/-- Iterated backward step through a probe phase. -/
-lemma bob_backward_probe_chain {ans : ℕ → Bool} {t : ℕ} {P : Finset (Fin N)} {j i : ℕ}
-    (h : bobStateOf N k ans t = ⟨P, BobPhase.probe j⟩)
-    (hcard : ¬ P.card ≤ 2 ^ k) (hi : i ≤ j) (ht : j ≤ t) :
-    bobStateOf N k ans (t - i) = ⟨P, BobPhase.probe (j - i)⟩ ∧
-      (1 ≤ i → ans (t - i) = false) := by
-  induction i with
-  | zero => exact ⟨by simpa using h, fun hi0 => absurd hi0 (by lia)⟩
-  | succ i ih =>
-    have h1 := ih (by lia)
-    have ht1 : t - i = t - (i + 1) + 1 := by lia
-    have h2 := bob_backward_probe (t := t - (i + 1)) (by rw [← ht1]; exact h1.1) hcard (by lia)
-    have e : j - (i + 1) = j - i - 1 := by lia
-    rw [e]
-    exact ⟨h2.1, fun _ => h2.2⟩
-
-/-- Iterated backward step through a bit phase. -/
-lemma bob_backward_bits_chain {ans : ℕ → Bool} {t : ℕ} {P : Finset (Fin N)} {j : ℕ}
-    {bs : List Bool} {i : ℕ}
-    (h : bobStateOf N k ans t = ⟨P, BobPhase.bits j bs⟩)
-    (hcard : ¬ P.card ≤ 2 ^ k) (hi : i ≤ bs.length) (ht : bs.length + 1 ≤ t + 1) :
-    bobStateOf N k ans (t - i) = ⟨P, BobPhase.bits j (bs.take (bs.length - i))⟩ ∧
-      ((hi1 : 1 ≤ i) → ans (t - i) = bs[bs.length - i]'(by lia)) := by
-  induction i with
-  | zero =>
-    refine ⟨?_, fun hi0 => absurd hi0 (by lia)⟩
-    simpa using h
-  | succ i ih =>
-    have h1 := ih (by lia)
-    set m := bs.length - (i + 1) with hm
-    have hm1 : bs.length - i = m + 1 := by lia
-    have htake : bs.take (bs.length - i) = bs.take m ++ [bs[m]'(by lia)] := by
-      rw [hm1, List.take_add_one]
-      rw [List.getElem?_eq_getElem (show m < bs.length by lia)]
-      rfl
-    have ht1 : t - i = t - (i + 1) + 1 := by lia
-    have h2 := bob_backward_bits_snoc (t := t - (i + 1)) (bs := bs.take m)
-      (b := bs[m]'(by lia)) (by rw [← ht1, h1.1, htake]) hcard
-    exact ⟨h2.1, fun _ => h2.2⟩
-
-
-/-- The termination measure: while the pool has more than `2 ^ k` elements,
-`t` is bounded by `(2k+1) * (eliminated so far) + (answers in current round)`. -/
-lemma bob_measure (hk : 1 ≤ k) (ans : ℕ → Bool) (t : ℕ)
-    (hcard : ¬ (bobStateOf N k ans t).pool.card ≤ 2 ^ k) :
-    t ≤ (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) +
-      (bobStateOf N k ans t).phase.answers := by
-  induction t with
-  | zero =>
-    simp [bobStateOf_zero] at hcard ⊢
-  | succ t ih =>
-    rw [bobStateOf_succ] at hcard ⊢
-    by_cases hfr : (bobStateOf N k ans t).pool.card ≤ 2 ^ k
-    · rw [bobStep_frozen _ hfr _] at hcard
-      exact absurd hfr hcard
-    · have hih := ih hfr
-      rw [bobStep_active _ hfr _]
-      cases hph : (bobStateOf N k ans t).phase with
-      | probe j =>
-        rw [hph] at hih
-        change t ≤ (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) + j at hih
-        cases hat : ans t with
-        | true =>
-          rw [bobStepPhase_probe_true]
-          show t + 1 ≤ (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) + (j + 1)
-          lia
-        | false =>
-          by_cases hjk : j = k
-          · rw [bobStepPhase_probe_false_eq _ _ _ hjk]
-            have hmem := bobSpecial_mem (k := k) (bobStateOf N k ans t).pool (by lia)
-            have hce : ((bobStateOf N k ans t).pool.erase (bobSpecial _ _)).card =
-                (bobStateOf N k ans t).pool.card - 1 := Finset.card_erase_of_mem hmem
-            rw [hce]
-            have hc : (bobStateOf N k ans t).pool.card ≤ N := card_finset_fin_le _
-            have hc1 : 1 ≤ (bobStateOf N k ans t).pool.card :=
-              Finset.card_pos.mpr ⟨_, hmem⟩
-            have e1 : N - ((bobStateOf N k ans t).pool.card - 1) =
-                N - (bobStateOf N k ans t).pool.card + 1 := by lia
-            have e2 : (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card + 1) =
-                (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) + (2 * k + 1) := by
-              rw [Nat.mul_add, Nat.mul_one]
-            rw [e1, e2]
-            show t + 1 ≤ (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) + (2 * k + 1) + 0
-            lia
-          · rw [bobStepPhase_probe_false_lt _ _ _ hjk]
-            show t + 1 ≤ (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) + (j + 1)
-            lia
-      | bits j bs =>
-        rw [hph] at hih
-        change t ≤ (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) + (j + bs.length) at hih
-        have hinv := bob_phase_inv (N := N) (k := k) hk ans t
-        rw [hph] at hinv
-        obtain ⟨hj1, hj2, hbl⟩ := hinv
-        by_cases hlen : (bs ++ [ans t]).length = k
-        · rw [bobStepPhase_bits_complete _ _ _ _ _ hlen]
-          have hmem : ((bobEmbedding (k := k) (bobStateOf N k ans t).pool (by lia)
-              (fun i : Fin k => !((bs ++ [ans t]).get ⟨i, hlen ▸ i.2⟩)) : Fin N)) ∈
-              (bobStateOf N k ans t).pool := bobEmbedding_mem _ _ _
-          have hce : ((bobStateOf N k ans t).pool.erase _).card =
-              (bobStateOf N k ans t).pool.card - 1 := Finset.card_erase_of_mem hmem
-          rw [hce]
-          have hc : (bobStateOf N k ans t).pool.card ≤ N := card_finset_fin_le _
-          have hc1 : 1 ≤ (bobStateOf N k ans t).pool.card := Finset.card_pos.mpr ⟨_, hmem⟩
-          have e1 : N - ((bobStateOf N k ans t).pool.card - 1) =
-              N - (bobStateOf N k ans t).pool.card + 1 := by lia
-          have e2 : (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card + 1) =
-              (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) + (2 * k + 1) := by
-            rw [Nat.mul_add, Nat.mul_one]
-          rw [e1, e2]
-          have hblen : bs.length = k - 1 := by
-            rw [List.length_append] at hlen
-            simp at hlen
-            lia
-          show t + 1 ≤ (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) + (2 * k + 1) + 0
-          lia
-        · rw [bobStepPhase_bits_cont _ _ _ _ _ hlen]
-          show t + 1 ≤ (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) +
-            (j + (bs ++ [ans t]).length)
-          rw [List.length_append]
-          simp
-          lia
-
-/-- B's strategy always stops: the pool shrinks by one every `2k + 1` answers. -/
-lemma bob_terminates (hk : 1 ≤ k) (ans : ℕ → Bool) :
-    ∃ T X, (bobStrategy (N := N) k).move (hist ans T) = Move.guess X := by
-  by_contra hnever
-  push Not at hnever
-  have hcard : ∀ t, ¬ (bobStateOf N k ans t).pool.card ≤ 2 ^ k := by
-    intro t ht
-    exact hnever t _ (bobStrategy_move_guess ht)
-  have hbound : ∀ t, t ≤ (2 * k + 1) * (N - 2 ^ k - 1) + 2 * k := by
-    intro t
-    have hm := bob_measure (N := N) (k := k) hk ans t (hcard t)
-    have hc : (bobStateOf N k ans t).pool.card ≤ N := card_finset_fin_le _
-    have hpa : (bobStateOf N k ans t).phase.answers ≤ 2 * k := by
-      have hinv := bob_phase_inv (N := N) (k := k) hk ans t
-      cases hph : (bobStateOf N k ans t).phase with
-      | probe j =>
-        have hj : j ≤ k := by rw [hph] at hinv; exact hinv
-        show j ≤ 2 * k
-        lia
-      | bits j bs =>
-        rw [hph] at hinv
-        obtain ⟨hj1, hj2, hbl⟩ := hinv
-        show j + bs.length ≤ 2 * k
-        lia
-    have h1 : (2 * k + 1) * (N - (bobStateOf N k ans t).pool.card) ≤
-        (2 * k + 1) * (N - 2 ^ k - 1) := by
-      have h2 : N - (bobStateOf N k ans t).pool.card ≤ N - 2 ^ k - 1 := by
-        have h3 := hcard t
-        lia
-      gcongr
-    lia
-  have hcontra := hbound ((2 * k + 1) * (N - 2 ^ k - 1) + 2 * k + 1)
-  lia
-
-
-/-- The pool invariant: if the answers are consistent with `x` up to time `t`,
-then `x` is still in Bob's pool. -/
-lemma bob_mem_pool (hk : 1 ≤ k) {x : Fin N} {ans : ℕ → Bool} {t : ℕ}
-    (hcons : ConsistentUpTo k (bobStrategy k) x ans t) :
-    x ∈ (bobStateOf N k ans t).pool := by
-  induction t with
-  | zero => exact Finset.mem_univ x
-  | succ t ih =>
-    have hcons' : ConsistentUpTo k (bobStrategy k) x ans t :=
-      fun s hs => hcons s (by lia)
-    have hx := ih hcons'
-    rw [bobStateOf_succ]
-    by_cases hfr : (bobStateOf N k ans t).pool.card ≤ 2 ^ k
-    · rw [bobStep_frozen _ hfr _]
-      exact hx
-    · rw [bobStep_active _ hfr _]
-      cases hph : (bobStateOf N k ans t).phase with
-      | probe j =>
-        cases hat : ans t with
-        | true =>
-          rw [bobStepPhase_probe_true]
-          exact hx
-        | false =>
-          by_cases hjk : j = k
-          · -- probe round completes: eliminate `special`; show `x ≠ special`.
-            rw [bobStepPhase_probe_false_eq _ _ _ hjk]
-            rw [Finset.mem_erase]
-            refine ⟨?_, hx⟩
-            intro hxs
-            have htk : j ≤ t := by
-              have h1 := bob_answers_le (N := N) (k := k) ans t
-              rw [hph] at h1
-              change j ≤ t at h1
-              exact h1
-            obtain ⟨i, hi1, hi2, hti⟩ := hcons (t - k) (by lia)
-            obtain ⟨j', hj'⟩ : ∃ j', j' = t - i := ⟨t - i, rfl⟩
-            have hij : i = t - j' := by lia
-            have hj'b : j' ≤ k := by lia
-            have hchain := bob_backward_probe_chain (bobState_ext_iff.mpr ⟨rfl, hph⟩)
-              hfr (i := j') (by lia) htk
-            obtain ⟨hstate, hans⟩ := hchain
-            have hpool : (bobStateOf N k ans (t - j')).pool = (bobStateOf N k ans t).pool :=
-              (bobState_ext_iff.mp hstate).1
-            have hphase : (bobStateOf N k ans (t - j')).phase =
-                BobPhase.probe (j - j') := (bobState_ext_iff.mp hstate).2
-            have hfr' : ¬ (bobStateOf N k ans (t - j')).pool.card ≤ 2 ^ k := by
-              rw [hpool]
-              exact hfr
-            have hcardP : 2 ^ k + 1 ≤ (bobStateOf N k ans (t - j')).pool.card := by lia
-            have hmi : (bobStrategy k).move (hist ans i) =
-                Move.ask {bobSpecial (k := k) (bobStateOf N k ans (t - j')).pool hcardP} := by
-              rw [hij]
-              exact bobStrategy_move_ask_probe hphase hfr' hcardP
-            have hspeq := bobSpecial_congr hpool hcardP
-            rw [hspeq] at hmi
-            have htf := hti _ hmi
-            have hansi : ans i = false := by
-              by_cases hj0 : j' = 0
-              · rw [hij, hj0]
-                simp only [Nat.sub_zero]
-                exact hat
-              · rw [hij]
-                exact hans (by lia)
-            have hxs' : x = bobSpecial (k := k) (bobStateOf N k ans t).pool (hpool ▸ hcardP) :=
-              hxs
-            rw [hxs', hansi] at htf
-            simp at htf
-          · rw [bobStepPhase_probe_false_lt _ _ _ hjk]
-            exact hx
-      | bits j bs =>
-        by_cases hlen : (bs ++ [ans t]).length = k
-        · -- bit round completes: eliminate the embedded opposite pattern.
-          rw [bobStepPhase_bits_complete _ _ _ _ _ hlen]
-          rw [Finset.mem_erase]
-          refine ⟨?_, hx⟩
-          intro hxe
-          have hbl : k = bs.length + 1 := by
-            rw [List.length_append] at hlen
-            simpa using hlen.symm
-          have htk : k ≤ t := by
-            have h1 := bob_answers_le (N := N) (k := k) ans t
-            rw [hph] at h1
-            change j + bs.length ≤ t at h1
-            have h2 := bob_phase_inv (N := N) (k := k) hk ans t
-            rw [hph] at h2
-            obtain ⟨hj1, -, -⟩ := h2
-            lia
-          have hchain : ∀ i (hii : i ≤ bs.length),
-              bobStateOf N k ans (t - i) = ⟨(bobStateOf N k ans t).pool,
-                BobPhase.bits j (bs.take (bs.length - i))⟩ ∧
-              ((hi1 : 1 ≤ i) → ans (t - i) = bs[bs.length - i]'(by lia)) :=
-            fun i hii => bob_backward_bits_chain (bobState_ext_iff.mpr ⟨rfl, hph⟩)
-              hfr hii (by lia)
-          obtain ⟨i, hi1, hi2, hti⟩ := hcons (t - k) (by lia)
-          obtain ⟨j', hj'⟩ : ∃ j', j' = t - i := ⟨t - i, rfl⟩
-          have hij : i = t - j' := by lia
-          have hj'b : j' ≤ k := by lia
-          rcases (by lia : j' ≤ k - 1 ∨ j' = k) with hjb | hjk
-          · -- a bit position (this also covers `j' = 0`, i.e. the last question)
-            obtain ⟨hstate, hans⟩ := hchain j' (by lia)
-            have hpool : (bobStateOf N k ans (t - j')).pool = (bobStateOf N k ans t).pool :=
-              (bobState_ext_iff.mp hstate).1
-            have hphase : (bobStateOf N k ans (t - j')).phase =
-                BobPhase.bits j (bs.take (bs.length - j')) := (bobState_ext_iff.mp hstate).2
-            have hfr' : ¬ (bobStateOf N k ans (t - j')).pool.card ≤ 2 ^ k := by
-              rw [hpool]
-              exact hfr
-            have hcardP : 2 ^ k ≤ (bobStateOf N k ans (t - j')).pool.card := by lia
-            have hbsl' : bs.length - j' < k := by lia
-            have hlen' : (bs.take (bs.length - j')).length = bs.length - j' := by
-              rw [List.length_take, min_eq_left (by lia)]
-            have hmi : (bobStrategy k).move (hist ans i) =
-                Move.ask (bitQuestion (k := k) (bobStateOf N k ans (t - j')).pool hcardP
-                  ⟨bs.length - j', hbsl'⟩) := by
-              rw [hij]
-              exact bobStrategy_move_ask_bits hphase hfr' hcardP _ hlen' hbsl'
-            have htf := hti _ hmi
-            have hxe' : x = (bobEmbedding (k := k) (bobStateOf N k ans (t - j')).pool hcardP
-                (fun i : Fin k => !((bs ++ [ans t]).get ⟨i, hlen ▸ i.2⟩)) : Fin N) := by
-              subst hxe
-              exact bobEmbedding_congr hpool.symm _ _
-            rw [hxe', mem_bitQuestion] at htf
-            have hget : (bs ++ [ans t]).get ⟨bs.length - j', hlen ▸ hbsl'⟩ = ans i := by
-              rw [List.get_eq_getElem]
-              by_cases hj0 : j' = 0
-              · subst hj0
-                have e : (bs ++ [ans t])[bs.length]'(by lia) = ans t := by
-                  rw [List.getElem_append_right (le_refl _)]
-                  exact List.getElem_singleton (by lia)
-                have ei : ans t = ans i := by rw [hij]; rfl
-                exact e.trans ei
-              · rw [List.getElem_append_left (show bs.length - j' < bs.length by lia)]
-                have hans' := hans (by lia)
-                have ei : ans (t - j') = ans i := by rw [hij]
-                exact hans'.symm.trans ei
-            change (Bool.not ((bs ++ [ans t]).get ⟨bs.length - j', hlen ▸ hbsl'⟩) = true ↔
-              ans i = true) at htf
-            rw [hget] at htf
-            cases ha : ans i <;> simp [ha] at htf
-          · -- the probe "yes" position
-            rw [hjk] at hij
-            have hchn := hchain (k - 1) (by lia)
-            have hnil : bobStateOf N k ans (t - k + 1) =
-                ⟨(bobStateOf N k ans t).pool, BobPhase.bits j []⟩ := by
-              have h1 : t - (k - 1) = t - k + 1 := by lia
-              have h2 : bs.take (bs.length - (k - 1)) = ([] : List Bool) := by
-                have hz : bs.length - (k - 1) = 0 := by lia
-                rw [hz]
-                simp
-              rw [← h1, hchn.1, h2]
-            obtain ⟨hprobe, hansyes⟩ := bob_backward_bits_nil (t := t - k) hnil hfr
-            have hpool : (bobStateOf N k ans (t - k)).pool = (bobStateOf N k ans t).pool :=
-              (bobState_ext_iff.mp hprobe).1
-            have hphase : (bobStateOf N k ans (t - k)).phase = BobPhase.probe (j - 1) :=
-              (bobState_ext_iff.mp hprobe).2
-            have hfr' : ¬ (bobStateOf N k ans (t - k)).pool.card ≤ 2 ^ k := by
-              rw [hpool]
-              exact hfr
-            have hcardP : 2 ^ k + 1 ≤ (bobStateOf N k ans (t - k)).pool.card := by lia
-            have hcardP₂ : 2 ^ k ≤ (bobStateOf N k ans (t - k)).pool.card := by lia
-            have hmi : (bobStrategy k).move (hist ans i) =
-                Move.ask {bobSpecial (k := k) (bobStateOf N k ans (t - k)).pool hcardP} := by
-              rw [hij]
-              exact bobStrategy_move_ask_probe hphase hfr' hcardP
-            have hspeq := bobSpecial_congr hpool hcardP
-            rw [hspeq] at hmi
-            have htf := hti _ hmi
-            have hansi : ans i = true := by rw [hij]; exact hansyes
-            rw [hansi] at htf
-            have hmem := htf.mpr rfl
-            have hxe' : x = (bobEmbedding (k := k) (bobStateOf N k ans (t - k)).pool hcardP₂
-                (fun i : Fin k => !((bs ++ [ans t]).get ⟨i, hlen ▸ i.2⟩)) : Fin N) := by
-              subst hxe
-              exact bobEmbedding_congr hpool.symm _ _
-            have hne : (bobEmbedding (k := k) (bobStateOf N k ans (t - k)).pool hcardP₂
-                (fun i : Fin k => !((bs ++ [ans t]).get ⟨i, hlen ▸ i.2⟩)) : Fin N) ≠
-                bobSpecial (k := k) (bobStateOf N k ans (t - k)).pool hcardP :=
-              bobSpecial_ne_embedding _ hcardP _
-            have hne' := hspeq ▸ hne
-            rw [hxe'] at hmem
-            exact hne' (Finset.mem_singleton.mp hmem)
-        · rw [bobStepPhase_bits_cont _ _ _ _ _ hlen]
-          exact hx
-
-/-- B's strategy guarantees a win when `n ≥ 2 ^ k`. -/
-lemma bob_guaranteesWin (n : ℕ) (hk : 1 ≤ k) (hn : 2 ^ k ≤ n) :
-    GuaranteesWin k n (bobStrategy (N := N) k) := by
-  constructor
-  · exact fun _ ans _ => bob_terminates hk ans
-  · intro x ans T X hguess hcons
-    by_cases hT : (bobStateOf N k ans T).pool.card ≤ 2 ^ k
-    · rw [bobStrategy_move_guess hT] at hguess
-      have hXX := Move.guess.inj hguess
-      rw [← hXX]
-      exact ⟨bob_mem_pool (N := N) (k := k) hk hcons, le_trans hT hn⟩
-    · rw [bobStrategy_move_ask hT] at hguess
-      cases hguess
-
-end PartA
+  obtain ⟨ans, hcons⟩ := all_consistent σ hN
+  obtain ⟨T, X, hg⟩ := hterm 0 ans (hcons 0)
+  have h (x) := hwin x ans T X hg (hcons x T)
+  have hsub : univ ⊆ X := fun x _ ↦ (h x).1
+  have := (card_le_card hsub).trans (h 0).2
+  simp at this
 
 snip end
 
 problem imo2012_p3_part_a {k n : ℕ} (hk : 1 ≤ k) (hn : 2 ^ k ≤ n) (N : ℕ) :
-    BobWins k n N :=
-  ⟨bobStrategy (N := N) k, bob_guaranteesWin (N := N) (k := k) (n := n) hk hn⟩
+    BobWins k n N := by
+  have _ := hk  -- The strategy also works for k = 0.
+  obtain ⟨σ, ht, hw⟩ := win_pool hn (univ : Finset (Fin N))
+  exact ⟨σ, fun _ ans _ ↦ ht ans,
+    fun x ans T X hg hc ↦ hw x (mem_univ x) ans T X hg hc (by simp)⟩
 
 problem imo2012_p3_part_b :
     ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ n : ℕ, (1.99 : ℝ) ^ k ≤ (n : ℝ) ∧
       ¬ BobWins k n (n + 1) := by
-  obtain ⟨k₀, hk₀⟩ := exists_eventually_large
-  refine ⟨k₀, fun k hk => ⟨⌈(1.99 : ℝ) ^ k⌉₊, Nat.le_ceil _, not_bobWins ?_ ?_⟩⟩
-  · exact aliceWeightBase_bound rfl (hk₀ k hk)
-  · lia
+  -- For n = ⌈1.99^k⌉, we have n + 1 ≤ 3 · 1.99^k. A factor of 600 suffices.
+  have ht := tendsto_pow_atTop_atTop_of_one_lt (show (1 : ℝ) < 1.995 / 1.99 by norm_num)
+  obtain ⟨k₀, hk₀⟩ := Filter.eventually_atTop.mp (ht.eventually_gt_atTop 600)
+  refine ⟨k₀, fun k hk ↦ ⟨⌈(1.99 : ℝ) ^ k⌉₊, Nat.le_ceil _, not_bobWins ?_⟩⟩
+  have h := hk₀ k hk
+  rw [div_pow, lt_div_iff₀ (by positivity)] at h
+  have h1 : (1 : ℝ) ≤ 1.99 ^ k := one_le_pow₀ (by norm_num)
+  rw [pow_succ, Nat.cast_add, Nat.cast_one]
+  linarith [Nat.ceil_lt_add_one (zero_le_one.trans h1)]
 
 end Imo2012P3
