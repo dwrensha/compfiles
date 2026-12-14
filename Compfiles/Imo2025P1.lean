@@ -69,1267 +69,330 @@ noncomputable def sunnyPred : DecidablePred Sunny := Classical.decPred _
 
 snip begin
 
-/-
-The answer is 0, 1, and 3.
+/- We let the lower left corner vary, so deleting any side leaves a smaller
+triangle in the same coordinates. If no side is present, every covering line
+must meet all three sides. It must therefore pass through a vertex, and each
+vertex is on just one covering line. These three lines are all sunny.
 
-For existence, it is easy to construct solutions k = 0, 1, 3 for n = 3,
-and for n > 3, add diagonal lines x + y = j + 1 for 3 < j ≤ n based on the n = 3 solutions.
+Conversely, cover a triangle of size 0, 1 or 3 by that many sunny lines,
+then add all remaining diagonals at once. -/
 
-To show any such k must be in {0, 1, 3}, we firstly show that it is true with n = 3, and
-then for n > 3, we show that one of the edge lines x = 1, y = 1, x + y = n + 1 must be in the
-given set of lines, which reduces the problem to n - 1.
+noncomputable section
+open Finset AffineSubspace
+open scoped Classical
 
-The key lemma is that if none of the edge lines x = 1, y = 1, x + y = n + 1 are in the given
-set of lines, then all the n points on the same edge must be on different lines.
--/
-
-section LineOnPlane
-
-/-- The 2-dimensional plane -/
 abbrev Plane := EuclideanSpace ℝ (Fin 2)
+-- As in the problem statement, the rank hypothesis restricts these subspaces to lines.
+abbrev Line := AffineSubspace ℝ Plane
 
-/-- Affine subspaces of the plane (i.e. ∅, point, line, plane) -/
-abbrev AffSubOfPlane := AffineSubspace ℝ Plane
+local instance : DecidablePred Sunny := sunnyPred
 
-/-- Two vectors are equal iff their x and y coordinates are equal. -/
-lemma vec_eq (x1 x2 y1 y2 : ℝ) : !₂[x1, y1] = !₂[x2, y2] ↔ (x1 = x2 ∧ y1 = y2) := by simp
+def pt (a b : ℕ) : Plane := !₂[(a : ℝ), (b : ℝ)]
 
+lemma pt_eq {a b c d : ℕ} : pt a b = pt c d ↔ a = c ∧ b = d := by simp [pt]
 
-/-- Represent a vector as a pair of real numbers -/
-lemma vec_repr (x : Plane) : x = !₂[x 0, x 1] := by
-  ext i; fin_cases i <;> simp
+-- Use level sets of x, y and x+y for the three sides.
+def X : Plane →ₗ[ℝ] ℝ := EuclideanSpace.projₗ 0
+def Y : Plane →ₗ[ℝ] ℝ := EuclideanSpace.projₗ 1
 
-/-- Multiply a vector by a scalar. -/
-lemma vec_mul (k x y : ℝ) : k • !₂[x, y] = !₂[k * x, k * y] := by
-  ext i; fin_cases i <;> simp
+def level (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) : Line where
+  carrier := {p | f p = c}
+  smul_vsub_vadd_mem' r p q s hp hq hs := by
+    simp_all [vsub_eq_sub, vadd_eq_add]
 
-/-- Compute the difference of two vectors -/
-lemma vec_sub (x1 y1 x2 y2 : ℝ) : !₂[x1, y1] - !₂[x2, y2] = !₂[x1 - x2, y1 - y2] := by
-  ext i; fin_cases i <;> simp
+lemma mem_level {f : Plane →ₗ[ℝ] ℝ} {c : ℝ} {p : Plane} :
+    p ∈ level f c ↔ f p = c := Iff.rfl
 
-/-- The "line" `ax + by + c = 0`. ("line" means except for the degenerate case `a = 0 ∧ b = 0`)
-Note: We don't enforce `a ≠ 0 ∨ b ≠ 0`. -/
-noncomputable def line (a b c : ℝ) : AffSubOfPlane where
-  carrier := {p | a * p 0 + b * p 1 + c = 0}
-  smul_vsub_vadd_mem' r p₁ p₂ p₃ hp₁ hp₂ hp₃ := by
-    simp only [Fin.isValue, vsub_eq_sub, vadd_eq_add, Set.mem_ofPred_eq, PiLp.add_apply,
-      PiLp.smul_apply, PiLp.sub_apply, smul_eq_mul]
-    simp_all only [Fin.isValue, Set.mem_ofPred_eq]
-    calc
-    _ = r * (a * p₁ 0 + b * p₁ 1 + c) -
-        r * (a * p₂ 0 + b * p₂ 1 + c) +
-        (a * p₃ 0 + b * p₃ 1 + c) := by ring
-    _ = 0 := by rw [hp₁, hp₂, hp₃]; ring
+lemma level_dir {f : Plane →ₗ[ℝ] ℝ} (hf : Function.Surjective f) (c : ℝ) :
+    (level f c).direction = f.ker := by
+  obtain ⟨p, hp⟩ := hf c
+  ext v
+  rw [← vadd_mem_iff_mem_direction v (mem_level.mpr hp), mem_level, vadd_eq_add, map_add,
+    hp, add_eq_right, LinearMap.mem_ker]
 
-/-- Check if a point `(x, y)` belongs to the line `a * x + b * y + c = 0`. -/
-lemma point_on_line (x y a b c : ℝ) : !₂[x, y] ∈ line a b c ↔ a * x + b * y + c = 0 := by
-  simp [line, ← SetLike.mem_coe, SetLike.coe]
+lemma level_rank {f : Plane →ₗ[ℝ] ℝ} (hf : Function.Surjective f) (c : ℝ) :
+    finrank ℝ (level f c).direction = 1 := by
+  rw [level_dir hf]
+  have h := f.finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.mpr hf, finrank_top, Module.finrank_self,
+    finrank_euclideanSpace, Fintype.card_fin] at h
+  omega
 
-/-- The line `a * x + b * y + c = 0` is nonempty when `a` and `b` are not both zero -/
-lemma line_nonempty (a b c : ℝ) (h : a ≠ 0 ∨ b ≠ 0) :
-    (SetLike.coe (line a b c)).Nonempty := by
-  simp only [Set.Nonempty, SetLike.mem_coe]
-  obtain ha | hb := h
-  · use !₂[-c / a, 0]
-    rw [point_on_line]
-    grind
-  · use !₂[0, -c / b]
-    rw [point_on_line]
-    grind
+lemma level_parallel {f : Plane →ₗ[ℝ] ℝ} (hf : Function.Surjective f) (c : ℝ) :
+    level f c ∥ level f 0 := by
+  have hne (r : ℝ) : level f r ≠ ⊥ := (nonempty_iff_ne_bot _).mp (hf r)
+  rw [parallel_iff_direction_eq_and_eq_bot_iff_eq_bot, level_dir hf, level_dir hf]
+  simp [hne]
 
-/-- `(-b, a)` is the direction of the line `a * x + b * y + c = 0`
-when `a` and `b` are not both zero -/
-lemma line_direction (a b c : ℝ) (h : a ≠ 0 ∨ b ≠ 0) (w : Plane) :
-    w ∈ AffineSubspace.direction (line a b c) ↔ ∃ (k : ℝ), k • !₂[-b, a] = w := by
-  have hv_nonempty := line_nonempty a b c h
+lemma surjX : Function.Surjective X := fun x ↦ ⟨!₂[x, 0], rfl⟩
+lemma surjY : Function.Surjective Y := fun y ↦ ⟨!₂[0, y], rfl⟩
+lemma surjXY : Function.Surjective (X + Y) := fun x ↦ ⟨!₂[x, 0], add_zero x⟩
+
+lemma mem_X {a b c : ℕ} : pt a b ∈ level X c ↔ a = c := Nat.cast_inj
+lemma mem_Y {a b c : ℕ} : pt a b ∈ level Y c ↔ b = c := Nat.cast_inj
+lemma mem_XY {a b c : ℕ} : pt a b ∈ level (X + Y) c ↔ a + b = c := by
+  change (a : ℝ) + b = c ↔ _
+  norm_cast
+
+lemma rank_pair {p q : Plane} (hne : p ≠ q) :
+    finrank ℝ (line[ℝ, p, q]).direction = 1 := by
+  rw [direction_affineSpan, vectorSpan_pair, finrank_span_singleton (vsub_ne_zero.mpr hne)]
+
+lemma line_eq {l : Line} {p q : Plane} (hl : finrank ℝ l.direction = 1)
+    (hp : p ∈ l) (hq : q ∈ l) (hne : p ≠ q) : line[ℝ, p, q] = l := by
+  have hle := affineSpan_pair_le_of_mem_of_mem hp hq
+  exact eq_of_direction_eq_of_nonempty_of_le
+    (Submodule.eq_of_le_of_finrank_eq (direction_le hle) ((rank_pair hne).trans hl.symm))
+    ⟨p, left_mem_affineSpan_pair ..⟩ hle
+
+lemma coord_eq {l : Line} {p q : Plane} {f : Plane →ₗ[ℝ] ℝ} (hf : Function.Surjective f)
+    (hp : p ∈ l) (hq : q ∈ l) (h : l ∥ level f 0) : f p = f q := by
+  have hv := vsub_mem_direction hp hq
+  rwa [h.direction_eq, level_dir hf, LinearMap.mem_ker, vsub_eq_sub, map_sub, sub_eq_zero] at hv
+
+lemma sunny_through (a b c d : ℕ) (h : a ≠ c ∧ b ≠ d ∧ a + b ≠ c + d) :
+    ∃ l : Line, pt a b ∈ l ∧ pt c d ∈ l ∧ finrank ℝ l.direction = 1 ∧ Sunny l := by
+  obtain ⟨hx, hy, hs⟩ := h
+  let l := line[ℝ, pt a b, pt c d]
+  have hp : pt a b ∈ l := left_mem_affineSpan_pair ..
+  have hq : pt c d ∈ l := right_mem_affineSpan_pair ..
+  refine ⟨l, hp, hq, rank_pair (by simp [pt_eq, hx]), ?_⟩
+  refine ⟨fun h ↦ hy (Nat.cast_injective (R := ℝ) (coord_eq surjY hp hq h)),
+    fun h ↦ hx (Nat.cast_injective (R := ℝ) (coord_eq surjX hp hq h)), fun h ↦ hs ?_⟩
+  have he : (a : ℝ) + b = c + (d : ℝ) := coord_eq surjXY hp hq h
+  exact_mod_cast he
+
+variable {s : Finset Line} {m x y : ℕ}
+
+-- The n rows start at (x,y) and run along diagonals of constant coordinate sum.
+def Covers (s : Finset Line) (n x y : ℕ) : Prop :=
+  ∀ a b : ℕ, x ≤ a → y ≤ b → a + b < x + y + n → ∃ l ∈ s, pt a b ∈ l
+
+-- Two distinct points common to two lines force the lines to coincide.
+lemma eq_of_pair {l e : Line} {p q : Plane} (hl : finrank ℝ l.direction = 1)
+    (he : finrank ℝ e.direction = 1) (hp : p ∈ l) (hq : q ∈ l)
+    (hp' : p ∈ e) (hq' : q ∈ e) (hne : p ≠ q) : l = e :=
+  (line_eq hl hp hq hne).symm.trans (line_eq he hp' hq' hne)
+
+-- When the side itself is absent, its m+1 points use up all m+1 lines.
+-- Each line meets the side and each point lies on a unique covering line.
+lemma side (hc : s.card = m + 1) (hr : ∀ l ∈ s, finrank ℝ l.direction = 1)
+    {e : Line} (he : finrank ℝ e.direction = 1) (hne : e ∉ s)
+    (p : ℕ → Plane) (hi : Function.Injective p)
+    (hp : ∀ i ≤ m, p i ∈ e) (hcov : ∀ i ≤ m, ∃ l ∈ s, p i ∈ l) :
+    (∀ l ∈ s, (¬ l ∥ e) ∧ ∃ i ≤ m, p i ∈ l) ∧
+    (∀ i ≤ m, ∀ l ∈ s, ∀ l' ∈ s, p i ∈ l → p i ∈ l' → l = l') := by
+  choose! f hf hmem using hcov
+  have uniq (l) (hl : l ∈ s) (i j : ℕ) (hi' : i ≤ m) (hj : j ≤ m)
+      (h : p i ∈ l) (h' : p j ∈ l) : i = j := by
+    by_contra hij
+    exact hne (eq_of_pair (hr l hl) he h h' (hp i hi') (hp j hj) (hi.ne hij) ▸ hl)
+  have onto : Set.SurjOn f (Iic m) s := by
+    refine surjOn_of_injOn_of_card_le f (fun i h ↦ hf i (mem_Iic.mp h)) ?_ (by simp [hc])
+    intro i hi j hj hij
+    rw [mem_coe, mem_Iic] at hi hj
+    exact uniq (f j) (hf j hj) i j hi hj (hij ▸ hmem i hi) (hmem j hj)
   constructor
-  · intro hw
-    rw [AffineSubspace.mem_direction_iff_eq_vsub hv_nonempty] at hw
-    obtain ⟨w1, hw1, w2, hw2, hw12⟩ := hw
-    rw [vec_repr w1, point_on_line] at hw1
-    rw [vec_repr w2, point_on_line] at hw2
-    simp only [vsub_eq_sub] at hw12
-    obtain ha | hb := h
-    · use (w1 1 - w2 1) / a
-      · rw [hw12]
-        nth_rw 2 [vec_repr w1, vec_repr w2]
-        rw [vec_mul, vec_sub, vec_eq]
-        grind
-    · use (w2 0 - w1 0) / b
-      · rw [hw12]
-        nth_rw 2 [vec_repr w1, vec_repr w2]
-        rw [vec_mul, vec_sub, vec_eq]
-        grind
-  · intro ⟨k, hkw⟩
-    rw [AffineSubspace.mem_direction_iff_eq_vsub hv_nonempty]
-    simp only [Set.Nonempty, SetLike.mem_coe] at hv_nonempty
-    obtain ⟨v1, hv1⟩ := hv_nonempty
-    use v1
-    constructor
-    · exact hv1
-    · use v1 - w; constructor
-      · rw [vec_repr v1, point_on_line] at hv1
-        rw [vec_repr v1, ← hkw, vec_mul, vec_sub, point_on_line]
-        ring_nf; exact hv1
-      · simp
+  · intro l hl
+    obtain ⟨i, hi, rfl⟩ := onto hl
+    have him := mem_Iic.mp hi
+    refine ⟨fun heq ↦ hne ?_, i, him, hmem i him⟩
+    exact (eq_iff_direction_eq_of_mem (hmem i him) (hp i him)).mpr heq.direction_eq ▸ hl
+  · have forced (i) (hi : i ≤ m) (l) (hl : l ∈ s) (h : p i ∈ l) : f i = l := by
+      obtain ⟨j, hj, rfl⟩ := onto hl
+      have hjm := mem_Iic.mp hj
+      exact congrArg f (uniq _ hl i j hi hjm h (hmem j hjm))
+    exact fun i hi l hl l' hl' h h' ↦ (forced i hi l hl h).symm.trans (forced i hi l' hl' h')
 
-/-- The rank of the line `a * x + b * y + c = 0` is `1` when `a` and `b` are not both zero -/
-lemma line_rank (a b c : ℝ) (h : a ≠ 0 ∨ b ≠ 0) : finrank ℝ (line a b c).direction = 1 := by
-  have hv_mem : !₂[-b, a] ∈ AffineSubspace.direction (line a b c) := by
-    rw [line_direction _ _ _ h]
-    exact ⟨1, MulAction.one_smul !₂[-b, a]⟩
-  rw [finrank_eq_one_iff']
-  use ⟨!₂[-b, a], hv_mem⟩
-  constructor
-  · simp; grind
-  · simp only [SetLike.mk_smul_mk, Subtype.forall, Subtype.mk.injEq]
-    intro w; exact (line_direction a b c h w).mp
+-- A line meeting all three sides passes through a vertex. Otherwise its
+-- intercepts on the two legs are both strictly inside, and their segment
+-- cannot reach the hypotenuse.
+lemma vertex {l : Line} (hl : finrank ℝ l.direction = 1)
+    {i j a b : ℕ} (hi : i ≤ m) (hj : j ≤ m) (hab : a + b = m)
+    (hx : pt (x + i) y ∈ l) (hy : pt x (y + j) ∈ l) (hd : pt (x + a) (y + b) ∈ l) :
+    pt x y ∈ l ∨ pt (x + m) y ∈ l ∨ pt x (y + m) ∈ l := by
+  rcases eq_or_ne i 0 with rfl | hi0
+  · exact Or.inl hx
+  rcases eq_or_ne j 0 with rfl | hj0
+  · exact Or.inl hy
+  rcases hi.eq_or_lt with rfl | hi
+  · exact Or.inr (Or.inl hx)
+  rcases hj.eq_or_lt with rfl | hj
+  · exact Or.inr (Or.inr hy)
+  -- The diagonal point has nonnegative coordinates relative to (x,y).
+  -- Thus it is a convex combination of the two intercepts.
+  rw [← line_eq hl hx hy (by simp [pt_eq, hi0]), mem_affineSpan_pair_iff_exists_lineMap_eq] at hd
+  obtain ⟨r, hr⟩ := hd
+  rw [AffineMap.lineMap_apply_module] at hr
+  have h₁ := congrArg (fun p : Plane ↦ p 0) hr
+  have h₂ := congrArg (fun p : Plane ↦ p 1) hr
+  simp [pt] at h₁ h₂
+  have ha : (1 - r) * i = (a : ℝ) := by linarith
+  have hb : r * j = (b : ℝ) := by linarith
+  have hri : 0 ≤ 1 - r := nonneg_of_mul_nonneg_left (ha.ge.trans' (Nat.cast_nonneg _))
+    (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hi0))
+  have hrj : 0 ≤ r := nonneg_of_mul_nonneg_left (hb.ge.trans' (Nat.cast_nonneg _))
+    (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hj0))
+  have hlt : (a : ℝ) + b ≤ max (i : ℝ) j := calc
+    _ = (1 - r) * i + r * j := by rw [ha, hb]
+    _ ≤ (1 - r) * max (i : ℝ) j + r * max (i : ℝ) j := by
+      gcongr <;> simp
+    _ = _ := by ring
+  have : a + b ≤ max i j := by exact_mod_cast hlt
+  omega
 
-/-- The coeffecients of a line a * x + b * y + c = 0 -/
-structure LineCoeffs where
-  a : ℝ
-  b : ℝ
-  c : ℝ
+-- Sunny lines through the three different vertices are necessarily distinct.
+lemma corner_card {A B C : Line} (hm : 0 < m)
+    (ha : pt x y ∈ A) (hb : pt (x + m) y ∈ B) (hc : pt x (y + m) ∈ C)
+    (ra : finrank ℝ A.direction = 1) (rb : finrank ℝ B.direction = 1)
+    (sa : Sunny A) (sb : Sunny B) :
+    ({A, B, C} : Finset Line).card = 3 := by
+  refine card_triple_eq_three_iff.mpr ⟨?_, ?_, ?_⟩
+  · rintro rfl
+    have he := eq_of_pair ra (level_rank surjY y) ha hb (mem_Y.mpr rfl) (mem_Y.mpr rfl)
+      (by simp [pt_eq, hm.ne'])
+    exact sa.1 (he.symm ▸ level_parallel surjY y)
+  · rintro rfl
+    have he := eq_of_pair ra (level_rank surjX x) ha hc (mem_X.mpr rfl) (mem_X.mpr rfl)
+      (by simp [pt_eq, hm.ne'])
+    exact sa.2.1 (he.symm ▸ level_parallel surjX x)
+  · rintro rfl
+    have he := eq_of_pair rb (level_rank surjXY ↑(x + y + m)) hb hc
+      (mem_XY.mpr (by omega)) (mem_XY.mpr (by omega)) (by simp [pt_eq, hm.ne'])
+    exact sb.2.2 (he.symm ▸ level_parallel surjXY _)
 
-/-- Build a line from a `LineCoeffs` -/
-noncomputable def line' (coeff : LineCoeffs) := line coeff.a coeff.b coeff.c
+lemma no_edge (hm : 0 < m) (hc : s.card = m + 1)
+    (hr : ∀ l ∈ s, finrank ℝ l.direction = 1) (hcov : Covers s (m + 1) x y)
+    (hx : level X x ∉ s) (hy : level Y y ∉ s) (hd : level (X + Y) ↑(x + y + m) ∉ s) :
+    #{l ∈ s | Sunny l} = 3 := by
+  obtain ⟨hor, uh⟩ := side hc hr (level_rank surjY y) hy (fun i ↦ pt (x + i) y)
+    (by intro i j; simp [pt_eq]) (fun _ _ ↦ mem_Y.mpr rfl)
+    (fun i hi ↦ hcov _ _ (by omega) le_rfl (by omega))
+  obtain ⟨ver, uv⟩ := side hc hr (level_rank surjX x) hx (fun j ↦ pt x (y + j))
+    (by intro i j; simp [pt_eq]) (fun _ _ ↦ mem_X.mpr rfl)
+    (fun j hj ↦ hcov _ _ le_rfl (by omega) (by omega))
+  obtain ⟨diag, _⟩ := side hc hr (level_rank surjXY _) hd (fun i ↦ pt (x + i) (y + (m - i)))
+    (by intro i j; simp [pt_eq]; tauto) (fun i hi ↦ mem_XY.mpr (by omega))
+    (fun i hi ↦ hcov _ _ (by omega) (by omega) (by omega))
+  -- Each line meets every side without coinciding with it.
+  have sunny (l) (hl : l ∈ s) : Sunny l :=
+    ⟨fun h ↦ (hor l hl).1 (h.trans (level_parallel surjY y).symm),
+     fun h ↦ (ver l hl).1 (h.trans (level_parallel surjX x).symm),
+     fun h ↦ (diag l hl).1 (h.trans (level_parallel surjXY _).symm)⟩
+  obtain ⟨A, hA, ha⟩ := hcov x y le_rfl le_rfl (by omega)
+  obtain ⟨B, hB, hb⟩ := hcov (x + m) y (by omega) le_rfl (by omega)
+  obtain ⟨C, hC, hc'⟩ := hcov x (y + m) le_rfl (by omega) (by omega)
+  -- The lines through the vertices exhaust the cover.
+  have hs : s = {A, B, C} := by
+    refine Subset.antisymm ?_ (insert_subset hA (insert_subset hB (singleton_subset_iff.mpr hC)))
+    intro l hl
+    obtain ⟨i, hi, h⟩ := (hor l hl).2
+    obtain ⟨j, hj, h'⟩ := (ver l hl).2
+    obtain ⟨k, hk, h''⟩ := (diag l hl).2
+    simp only [mem_insert, Finset.mem_singleton]
+    rcases vertex (hr l hl) hi hj (Nat.add_sub_of_le hk) h h' h'' with h₁ | h₂ | h₃
+    · exact Or.inl (uh 0 (Nat.zero_le _) l hl A hA h₁ ha)
+    · exact Or.inr (Or.inl (uh m le_rfl l hl B hB h₂ hb))
+    · exact Or.inr (Or.inr (uv m le_rfl l hl C hC h₃ hc'))
+  rw [filter_eq_self.mpr sunny, hs]
+  exact corner_card hm ha hb hc' (hr A hA) (hr B hB) (sunny A hA) (sunny B hB)
 
-def edgeCoeffs (n : ℕ) (d : Fin 3) : LineCoeffs := match d with
-| 0 => ⟨1, 0, -1⟩
-| 1 => ⟨0, 1, -1⟩
-| 2 => ⟨1, 1, -(n + 1)⟩
-
-/-- The three lines on the edges of the triangular integer grid, each side having n points:
-`x - 1 = 0`; `y - 1 = 0`; `x + y - (n + 1) = 0`.
-These lines are named `edgeLine n 0`, `edgeLine n 1`, `edgeLine n 2`, resp. -/
-noncomputable def edgeLine (n : ℕ) (d : Fin 3) := line' (edgeCoeffs n d)
-
-/-- The y axis is the line `x = 0`. -/
-lemma y_ax_line : line 1 0 0 = yAxis := by
-  simp [line, yAxis]
-
-/-- The x axis is the line `y = 0` -/
-lemma x_ax_line : line 0 1 0 = xAxis := by
-  simp [line, xAxis]
-
-/-- The line `x + y = 0` -/
-lemma xy0_line : line 1 1 0 = linexy0 := by
-  simp [line, linexy0]
-
-/-- Preparation lemma for checking if two lines are parallel -/
-lemma line_para' (a b a' b' : ℝ) (h' : a' ≠ 0 ∨ b' ≠ 0)
-    (hab : a * b' = a' * b) (w : Plane) :
-    (∃ (k : ℝ), k • !₂[-b, a] = w) → (∃ (k : ℝ), k • !₂[-b', a'] = w) := by
-  intro ⟨k, hk1⟩
-  rw [vec_mul, vec_repr w, vec_eq] at hk1
-  obtain ⟨hk1, hk2⟩ := hk1
-  obtain ha | hb := h'
-  · use k * a / a'
-    rw [vec_mul, vec_repr w, vec_eq]
-    grind
-  · use k * b / b'
-    rw [vec_mul, vec_repr w, vec_eq]
-    grind
-
-/-- Two non-degenerate lines `a * x + b * y + c = 0` and `a' * x + b' * y + c = 0`
-are parallel iff `a * b' = a' * b`. -/
-lemma line_para (a b c a' b' c' : ℝ) (h : a ≠ 0 ∨ b ≠ 0) (h' : a' ≠ 0 ∨ b' ≠ 0) :
-    line a b c ∥ line a' b' c' ↔ a * b' = a' * b := by
-  rw [AffineSubspace.parallel_iff_direction_eq_and_eq_bot_iff_eq_bot]
-  constructor
-  · intro ⟨hp, hb⟩
-    let w := !₂[-b, a]
-    have : w ∈ AffineSubspace.direction (line a b c) := by
-      rw [line_direction a b c h w]
-      use 1
-      simp [w]
-    rw [hp] at this
-    rw [line_direction a' b' c' h' w] at this
-    dsimp only [w] at this
-    obtain ⟨k, hk⟩ := this
-    rw [vec_mul, vec_eq] at hk
-    obtain ⟨hk1, hk2⟩ := hk
-    replace hk1 : k * b' = b := by grind
-    rw [← hk1, ← hk2]; ring
-  · intro hab
-    constructor
-    · ext w
-      rw [line_direction a b c h w, line_direction a' b' c' h' w]
-      constructor
-      · exact line_para' a b a' b' h' hab w
-      · exact line_para' a' b' a b h hab.symm w
-    · rw [← AffineSubspace.coe_eq_bot_iff, ← AffineSubspace.coe_eq_bot_iff]
-      have : SetLike.coe (line a b c) ≠ ∅ := by
-        rw [Set.ne_empty_iff_nonempty]
-        exact line_nonempty a b c h
-      have : SetLike.coe (line a' b' c') ≠ ∅ := by
-        rw [Set.ne_empty_iff_nonempty]
-        exact line_nonempty a' b' c' h'
-      tauto
-
-/-- If the line `a * x + b * y + c` is parallel to `L`,
-and both lines go through `(x1, y1)`, `(x2, y2)`,
-then `a * (x2 - x1) + b * (y2 - y1) = 0`. -/
-lemma line_para_two_points (a b c : ℝ) (h : a ≠ 0 ∨ b ≠ 0) (L : AffSubOfPlane) (x1 y1 x2 y2 : ℝ) :
-    line a b c ∥ L → !₂[x1, y1] ∈ L → !₂[x2, y2] ∈ L → a * (x2 - x1) + b * (y2 - y1) = 0 := by
-  by_cases hxy : x1 = x2 ∧ y1 = y2
-  · rw [show x2 - x1 = 0 by simp [hxy], show y2 - y1 = 0 by simp [hxy]]
+lemma necessary {n : ℕ} (hc : s.card = n) (hr : ∀ l ∈ s, finrank ℝ l.direction = 1)
+    (hcov : Covers s n x y) : #{l ∈ s | Sunny l} ∈ ({0, 1, 3} : Set ℕ) := by
+  induction n generalizing s x y with
+  | zero => simp [card_eq_zero.mp hc]
+  | succ m ih =>
+    by_cases hm : m = 0
+    · have h := card_filter_le s Sunny
+      rw [hc, hm] at h
+      have hz : (s.filter Sunny).card = 0 ∨ (s.filter Sunny).card = 1 := by omega
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+      exact hz.imp_right Or.inl
+    -- Delete a side. Only the origin and size of the remaining grid change.
+    have peel (e : Line) (he : e ∈ s) (hn : ¬ Sunny e) (u v : ℕ)
+        (hsub : ∀ a b : ℕ, u ≤ a → v ≤ b → a + b < u + v + m →
+          x ≤ a ∧ y ≤ b ∧ a + b < x + y + (m + 1) ∧ pt a b ∉ e) :
+        #{l ∈ s | Sunny l} ∈ ({0, 1, 3} : Set ℕ) := by
+      have hfilter : (s.erase e).filter Sunny = s.filter Sunny := by
+        rw [filter_erase, erase_eq_of_notMem (by simp [hn])]
+      rw [← hfilter]
+      refine ih (x := u) (y := v) (by rw [card_erase_of_mem he, hc, Nat.add_sub_cancel])
+        (fun l hl ↦ hr l (mem_of_mem_erase hl)) ?_
+      intro a b ha hb hab
+      obtain ⟨ha', hb', hab', hne⟩ := hsub a b ha hb hab
+      obtain ⟨l, hl, hp⟩ := hcov a b ha' hb' hab'
+      exact ⟨l, mem_erase.mpr ⟨by rintro rfl; contradiction, hl⟩, hp⟩
+    by_cases hx : level X x ∈ s
+    · apply peel _ hx (fun h ↦ h.2.1 (level_parallel surjX _)) (x + 1) y
+      simp only [mem_X]
+      omega
+    by_cases hy : level Y y ∈ s
+    · apply peel _ hy (fun h ↦ h.1 (level_parallel surjY _)) x (y + 1)
+      simp only [mem_Y]
+      omega
+    by_cases hd : level (X + Y) ↑(x + y + m) ∈ s
+    · apply peel _ hd (fun h ↦ h.2.2 (level_parallel surjXY _)) x y
+      simp only [mem_XY]
+      omega
+    rw [no_edge (Nat.pos_of_ne_zero hm) hc hr hcov hx hy hd]
     simp
-  · rw [AffineSubspace.parallel_iff_direction_eq_and_eq_bot_iff_eq_bot]
-    intro ⟨hp, _⟩ h1 h2
-    let w := !₂[x2 - x1, y2 - y1]
-    have : w ∈ AffineSubspace.direction L := by
-      rw [AffineSubspace.mem_direction_iff_eq_vsub _]
-      · use !₂[x2, y2]; simp only [h2, vsub_eq_sub, true_and]
-        use !₂[x1, y1]; simp only [h1, true_and]
-        dsimp only [w]; exact (vec_sub x2 y2 x1 y1).symm
-      · exact Set.nonempty_of_mem h1
-    rw [← hp, line_direction _ _ _ h] at this
-    dsimp only [w] at this
-    obtain ⟨k, hk⟩ := this
-    rw [vec_mul, vec_eq] at hk
-    rw [← hk.left, ← hk.right]; ring
 
-/-- If the lines `a * x + b * y + c = 0` and `a' * x + b' * y + c = 0` are equal,
-then `a * b' = a' * b ∧ a * c' = a' * c ∧ b * c' = b' * c`. -/
-lemma line_eq_check (a b c a' b' c' : ℝ) (h : a ≠ 0 ∨ b ≠ 0) (h' : a' ≠ 0 ∨ b' ≠ 0)
-    (heq : line a b c = line a' b' c') :
-    a * b' = a' * b ∧ a * c' = a' * c ∧ b * c' = b' * c := by
-  have hab : a * b' = a' * b := by rw [← line_para a b c a' b' c' h h', heq]
-  rw [AffineSubspace.ext_iff, Set.ext_iff] at heq
-  refine ⟨hab, ?_, ?_⟩
-  · by_cases ha : a = 0
-    · have ha' : a' = 0 := by grind
-      simp [ha, ha']
-    · specialize heq !₂[-c / a, 0]
-      rw [AffineSubspace.mem_coe, AffineSubspace.mem_coe, point_on_line, point_on_line] at heq
-      have on_line : a * (-c / a) + b * 0 + c = 0 := by field
-      have h' := (heq.mp on_line); simp only [mul_zero, add_zero] at h'
-      calc a * c' = a * (-(a' * (-c / a))) := by congr 1; linarith only [h']
-        _ = a' * c := by field_simp
-  · by_cases hb : b = 0
-    · have hb' : b' = 0 := by grind
-      simp [hb, hb']
-    · specialize heq !₂[0, -c / b]
-      rw [AffineSubspace.mem_coe, AffineSubspace.mem_coe, point_on_line, point_on_line] at heq
-      have on_line : a * 0 + b * (-c / b) + c = 0 := by field
-      have h' := (heq.mp on_line); simp only [mul_zero, zero_add] at h'
-      calc b * c' = b * (-(b' * (-c / b))) := by congr 1; linarith only [h']
-        _ = b' * c := by field_simp
-
-/-- Preparation lemma for `get_line_eq`. -/
-lemma line_contains (L L' : AffSubOfPlane) (hL : finrank ℝ L.direction = 1) (a b : Plane) :
-    (a ≠ b → a ∈ L → b ∈ L → a ∈ L' → b ∈ L' → L ≤ L') := by
-  intro hab ha hb ha' hb'
-  rw [AffineSubspace.le_def']
-  intro x hx
-  rw [finrank_eq_one_iff'] at hL
-  obtain ⟨v, hv0, hv⟩ := hL
-  obtain ⟨k, hk⟩ := hv ⟨a -ᵥ b, AffineSubspace.vsub_mem_direction ha hb⟩
-  obtain ⟨q, hq⟩ := hv ⟨x -ᵥ a, AffineSubspace.vsub_mem_direction hx ha⟩
-  apply_fun (·.val) at hk; simp only [SetLike.val_smul, vsub_eq_sub] at hk
-  apply_fun (·.val) at hq; simp only [SetLike.val_smul, vsub_eq_sub] at hq
-  have hk0 : k ≠ 0 := by
-    intro hkC; simp only [hkC, zero_smul] at hk
-    have : a = b := by rw [← sub_eq_zero]; exact hk.symm
-    contradiction
-  have x_a_expr : x - a = (q / k) • (a - b) := by rw [← hk, ← hq, ← mul_smul]; congr 1; field_simp
-  have := L'.smul_vsub_vadd_mem (q / k) (p₁ := a) (p₂ := b) (p₃ := a) ha' hb' ha'
-  simp only [vsub_eq_sub, vadd_eq_add, ← x_a_expr, sub_add_cancel] at this; exact this
-
-/-- If both of the two non-degenerate lines `L` and `L'` go through two different points
-`a` and `b`, then `L = L'`. -/
-lemma get_line_eq
-    (L L' : AffSubOfPlane) (hL : finrank ℝ L.direction = 1) (hL' : finrank ℝ L'.direction = 1)
-    (a b : Plane) (hab : a ≠ b)
-    (ha : a ∈ L) (hb : b ∈ L) (ha' : a ∈ L') (hb' : b ∈ L') : L = L' :=
-  (line_contains L L' hL a b hab ha hb ha' hb').antisymm
-    (line_contains L' L hL' a b hab ha' hb' ha hb)
-
-end LineOnPlane
-
-/-- The decidable equality predicate `L = L'` for `(L L' : AffSubOfPlane)`. -/
-noncomputable def eqAffSubOfPlane : DecidableEq AffSubOfPlane := Classical.decEq _
-
-/-- Check if the line `a * x + b * y + c = 0` is sunny or not. -/
-lemma sunny_slope (a b c : ℝ) (h : a ≠ 0 ∨ b ≠ 0) :
-    Sunny (line a b c) ↔ a ≠ 0 ∧ b ≠ 0 ∧ a ≠ b := by
-  dsimp only [Sunny]
-  rw [← x_ax_line, ← y_ax_line, ← xy0_line]
-  rw [line_para, line_para, line_para]
-  · grind
-  all_goals (first | assumption | simp)
-
-/-- The integer grid consisting of (a, b), where a, b are positive integers and a + b ≤ n + 1. -/
-def grid (n : ℕ) : Set Plane :=
-  {x : Plane | ∃ (a b : ℕ), x 0 = a ∧ x 1 = b ∧ 0 < a ∧ 0 < b ∧ a + b ≤ (n : ℕ) + 1}
-
-/-- Check if (a, b) is in `grid n` for natural numbers a, b. -/
-lemma point_in_grid (n : ℕ) (a b : ℕ) :
-    !₂[(a : ℝ), (b : ℝ)] ∈ grid n ↔ 0 < a ∧ 0 < b ∧ a + b ≤ n + 1 := by simp [grid]
-
-/-- The configuration of a finise set of lines going through a set of points in the plane. -/
-structure coverConfig where
-  /-- The finite set of lines that go through a set of points -/
-  lines : Finset AffSubOfPlane
-  /-- The set of points in the plane to be covered -/
-  g : Set Plane
-  /-- The number of lines -/
-  n : ℕ
-  /-- The number of sunny lines -/
-  nS : ℕ
-  /-- Line number correctness -/
-  lines_count : #lines = n
-  /-- Every line has rank 1 -/
-  lines_rank : ∀ l ∈ lines, finrank ℝ l.direction = 1
-  /-- every point in `g` is covered by a line in `lines` -/
-  lines_cover : ∀ x ∈ g, ∃ l ∈ lines, x ∈ l
-  /-- Sunny line number correctness -/
-  sunny_count : have := sunnyPred; #{l ∈ lines | Sunny l} = nS
-
-lemma coverConfig.nS_leq_n (C : coverConfig) : C.nS ≤ C.n := by
-  rw [← C.sunny_count, ← C.lines_count]
-  simp [Finset.card_filter_le]
-
-/-- `shiftSet v g` is the result of shifting every point in `g` by the vector `v`. -/
-noncomputable def shiftSet (v : Plane) (g : Set Plane) : Set Plane :=
-  Set.image (AffineEquiv.constVAdd ℝ Plane v) g
-
-def gridShift (d : Fin 3) : Plane := match d with
-  | 0 => !₂[-1, 0]
-  | 1 => !₂[0, -1]
-  | 2 => !₂[0, 0]
-
-/-- After removing an edge from `grid (n + 1)` and appropriate shifting,
-the resulting set is `grid n`.
-Remove `edgeLine (n + 1) 0` (i.e. left edge) -> shift by `(-1, 0)`.
-Remove `edgeLine (n + 1) 1` (i.e. bottom edge) -> shift by `(0, -1)`.
-Remove `edgeLine (n + 1) 2` (i.e. diagonal edge) -> shift by `(0, 0)` (i.e. no shift). -/
-lemma grid_shift (n : ℕ) (d : Fin 3) :
-    shiftSet (gridShift d) (grid (n + 1) \ (edgeLine (n + 1) d)) = grid n := by
-  ext x
-  simp only [shiftSet, AffineEquiv.constVAdd_apply, vadd_eq_add, Set.image_add_left, grid,
-    Fin.isValue, exists_and_left, Set.preimage_sdiff, Set.preimage_ofPred_eq, PiLp.add_apply,
-    PiLp.neg_apply, Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_preimage, SetLike.mem_coe]
-  constructor
-  · intro ⟨⟨a, ha, b, hb, ha0, hb0, hab⟩, h2⟩
-    simp only [edgeLine, line'] at h2
-    fin_cases d
-    all_goals
-      simp only [line, Fin.isValue, edgeCoeffs, one_mul, zero_mul, add_zero, gridShift, ←
-        SetLike.mem_coe, SetLike.coe, Set.mem_ofPred_eq, PiLp.add_apply, PiLp.neg_apply,
-        Matrix.cons_val_zero, neg_neg, add_neg_cancel_comm, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, zero_add] at h2
-      simp only [gridShift, Fin.isValue, PiLp.toLp_apply, Matrix.cons_val_zero, neg_neg, neg_zero,
-        zero_add] at ha
-      simp only [gridShift, Fin.isValue, PiLp.toLp_apply, Matrix.cons_val_one, neg_neg,
-        Matrix.cons_val_fin_one, neg_zero, zero_add] at hb
-    · have : a ≠ 1 := by intro hC; rw [hC] at ha; simp only [Fin.isValue, Nat.cast_one,
-        add_eq_left] at ha; contradiction
-      use a - 1
-      constructor
-      · apply_fun (·-1) at ha
-        rw [add_tsub_cancel_left] at ha
-        rw [ha, ← Nat.cast_pred ha0]
-      · use b
-        constructor <;> (first | assumption | lia)
-    · have : b ≠ 1 := by intro hC; rw [hC] at hb
-                         simp only [Fin.isValue, Nat.cast_one, add_eq_left] at hb; exact h2 hb
-      use a
-      constructor
-      · exact ha
-      · use b - 1
-        constructor
-        · apply_fun (·-1) at hb
-          rw [add_tsub_cancel_left] at hb
-          rw [hb, ← Nat.cast_pred hb0]
-        · constructor <;> (first | assumption | lia)
-    · have : a + b ≠ n + 2 := by
-        intro hC; rw [ha, hb] at h2; norm_cast at h2; lia
-      use a
-      constructor
-      · exact ha
-      · use b; constructor
-        · exact hb
-        · constructor <;> (first | assumption | lia)
-  · intro ⟨a, ha, b, hb, ha0, hb0, hab⟩
-    fin_cases d
-    · constructor
-      · use 1 + a
-        simp only [gridShift, Fin.isValue, PiLp.toLp_apply, Matrix.cons_val_zero, neg_neg, ha,
-          Nat.cast_add, Nat.cast_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, neg_zero,
-          zero_add, add_pos_iff, zero_lt_one, ha0, or_self, true_and]
-        use b
-        simp only [Fin.isValue, hb, hb0, true_and]
-        lia
-      · simp only [edgeLine, line', line, Fin.isValue, edgeCoeffs, one_mul, zero_mul, add_zero,
-          gridShift, ← SetLike.mem_coe, SetLike.coe, Set.mem_ofPred_eq, PiLp.add_apply,
-          PiLp.neg_apply, Matrix.cons_val_zero, neg_neg, add_neg_cancel_comm]
-        intro hC; rw [hC] at ha; norm_cast at ha; lia
-    · constructor
-      · use a
-        simp only [gridShift, Fin.isValue, PiLp.toLp_apply, Matrix.cons_val_zero, neg_zero, ha,
-          zero_add, Matrix.cons_val_one, Matrix.cons_val_fin_one, neg_neg, true_and]
-        use 1 + b
-        simp only [Fin.isValue, hb, Nat.cast_add, Nat.cast_one, add_pos_iff, zero_lt_one,
-          hb0, or_self, true_and]
-        lia
-      · simp only [edgeLine, line', line, Fin.isValue, edgeCoeffs, zero_mul, one_mul, zero_add,
-          gridShift, ← SetLike.mem_coe, SetLike.coe, Set.mem_ofPred_eq, PiLp.add_apply,
-          PiLp.neg_apply, Matrix.cons_val_one, Matrix.cons_val_fin_one, neg_neg,
-          add_neg_cancel_comm]
-        intro hC; rw [hC] at hb; norm_cast at hb; lia
-    · constructor
-      · use a
-        simp only [gridShift, Fin.isValue, PiLp.toLp_apply, Matrix.cons_val_zero, neg_zero, ha,
-          zero_add, Matrix.cons_val_one, Matrix.cons_val_fin_one, true_and]
-        use b
-        simp only [Fin.isValue, hb, hb0, true_and]
-        lia
-      · simp only [edgeLine, line', line, Fin.isValue, edgeCoeffs, Nat.cast_add, Nat.cast_one,
-        neg_add_rev, one_mul, gridShift, ← SetLike.mem_coe, SetLike.coe, Set.mem_ofPred_eq,
-        PiLp.add_apply, PiLp.neg_apply, Matrix.cons_val_zero, neg_zero, zero_add,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one]
-        intro hC; rw [ha, hb] at hC; norm_cast at hC; lia
-
-/-- After removing the diagonal edge from `grid (n + 1)` , the resulting set is `grid n`. -/
-lemma grid_remove_diag (n : ℕ) : grid (n + 1) \ (edgeLine (n + 1) 2) = grid n := by
-  rw [← grid_shift n 2, gridShift]
-  set g := grid (n + 1) \ ↑(edgeLine (n + 1) 2)
-  simp only [shiftSet, AffineEquiv.constVAdd_apply, vadd_eq_add, Set.image_add_left]
-  ext x; simp only [Set.mem_preimage]
-  rw [show -!₂[0, 0] + x = x by simp]
-
-/-- `shiftLineMap v L` shifts the line L by the vector `v`. -/
-noncomputable def shiftLineMap (v : Plane) (L : AffSubOfPlane) : AffSubOfPlane :=
-  AffineSubspace.map (AffineEquiv.constVAdd ℝ Plane v) L
-
-/-- The preparation lemma on composing two line-shifts. -/
-lemma affine_trans (e : Plane ≃ᵃ[ℝ] Plane) (e' : Plane ≃ᵃ[ℝ] Plane) :
-    (AffineEquiv.trans e e').toAffineMap = e'.toAffineMap.comp e.toAffineMap := by simp
-
-/-- `shiftLineMap v` is the injective map `AffSubOfPlane ↪ AffSubOfPlane`
-that shifts by the vector `v`. -/
-noncomputable def shiftLine (v : Plane) : AffSubOfPlane ↪ AffSubOfPlane := ⟨
-  shiftLineMap v,
-  by
-    dsimp only [Function.Injective]; intro L1 L2 h
-    apply_fun (shiftLineMap (-v)) at h
-    dsimp only [shiftLineMap] at h
-    rw [AffineSubspace.map_map, AffineSubspace.map_map,
-      ← affine_trans, ← AffineEquiv.constVAdd_add] at h
-    simpa using h
-⟩
-
-/-- The shift of a line is parallel to the original line. -/
-lemma shift_para (v : Plane) (L : AffSubOfPlane) :  L ∥ shiftLine v L := by
-  dsimp only [shiftLine, Function.Embedding.coeFn_mk, shiftLineMap, AffineSubspace.Parallel]; use v
-
-/-- `shiftLines v lines` is the collection of `shiftLine v L` for `L ∈ lines`. -/
-noncomputable def shiftLines (v : Plane) (lines : Finset AffSubOfPlane) : Finset AffSubOfPlane :=
-  Finset.map (shiftLine v) lines
-
-/-- `shiftLine (-v)` is the inverse of `shiftLine v`. -/
-lemma shift_line_inv (v : Plane) (L : AffSubOfPlane) : (shiftLine (-v)) ((shiftLine v) L) = L := by
-  dsimp only [shiftLine, Function.Embedding.coeFn_mk, shiftLineMap]
-  rw [AffineSubspace.map_map, ← affine_trans, ← AffineEquiv.constVAdd_add]
-  simp
-
-/-- If `L` is sunny, then so is its shift. -/
-lemma shift_sunny (v : Plane) (L : AffSubOfPlane) : Sunny L → Sunny (shiftLine v L) := by
-  simp only [Sunny]
-  intro ⟨h1, h2, h3⟩
-  refine ⟨fun hp => h1 ?_, fun hp => h2 ?_, fun hp => h3 ?_⟩ <;> exact (shift_para v L).trans hp
-
-/-- Shift a `coverConfig` by the vector `v`. -/
-noncomputable def coverConfig.shift (C : coverConfig) (v : Plane) : coverConfig where
-  lines := shiftLines v C.lines
-  g := shiftSet v C.g
-  n := C.n
-  nS := C.nS
-  lines_count := by simp [shiftLines, C.lines_count]
-  lines_rank := by
-    simp only [shiftLines, Finset.mem_map, forall_exists_index, and_imp,forall_apply_eq_imp_iff₂]
-    intro l hl
-    rw [← AffineSubspace.Parallel.direction_eq (shift_para v l)]
-    exact C.lines_rank l hl
-  lines_cover := by
-    simp only [shiftLines, Finset.mem_map, exists_exists_and_eq_and]
-    intro x hx
-    simp only [shiftSet, AffineEquiv.constVAdd_apply, vadd_eq_add, Set.image_add_left,
-      Set.mem_preimage] at hx
-    obtain ⟨l, hl1, hl2⟩ := C.lines_cover (-v + x) hx
-    use l; constructor
-    · assumption
-    · simp only [shiftLine, Function.Embedding.coeFn_mk, shiftLineMap, AffineSubspace.mem_map,
-        AffineEquiv.coe_toAffineMap, AffineEquiv.constVAdd_apply, vadd_eq_add]
-      use -v + x; constructor
-      · assumption
-      · simp
-  sunny_count := by
-    intro
-    simp only [shiftLines]
-    rw [← C.sunny_count]
-    symm
-    have := eqAffSubOfPlane
-    apply Finset.card_bij'
-      (fun L ↦ (fun _ ↦ shiftLine v L)) (fun L' ↦ (fun _ ↦ shiftLine (-v) L'))
-    · intro L hL
-      simp only [Finset.mem_filter] at hL
-      simp only [Finset.mem_filter, Finset.mem_map']
-      constructor
-      · tauto
-      · apply shift_sunny; tauto
-    · intro L' hL'; simp only [Finset.mem_filter, Finset.mem_map] at hL'
-      obtain ⟨⟨L, hL1, hL2⟩, hS'⟩ := hL'
-      simp only [Finset.mem_filter, hS', shift_sunny, and_true]
-      rwa [← hL2, shift_line_inv]
-    · intros; rw [shift_line_inv]
-    · intros; nth_rw 1 [show v = -(-v) by simp]; rw [shift_line_inv]
-
-/-- Remove a line `L` from a `coverConfig`. -/
-noncomputable def coverConfig.removeLine (C : coverConfig) (L : AffSubOfPlane) (hL : L ∈ C.lines)
-(hS : ¬Sunny L) : coverConfig where
-  lines := have := eqAffSubOfPlane; C.lines.erase L
-  g := C.g \ L
-  n := C.n - 1
-  nS := C.nS
-  lines_count := by simp [C.lines_count, hL]
-  lines_rank := by
-    intro L' hL'
-    exact C.lines_rank L' (by simp only [Finset.mem_erase, ne_eq] at hL'; exact hL'.right)
-  lines_cover := by
-    intro x hx
-    simp only [Set.mem_sdiff, SetLike.mem_coe] at hx
-    obtain ⟨L', hL'⟩ := C.lines_cover x hx.left
-    use L'; simp only [Finset.mem_erase, ne_eq, hL', and_true]
-    intro hC
-    rw [hC] at hL'
-    grind
-  sunny_count := by
-    rw [← C.sunny_count]
-    congr 1
-    ext L'; simp only [Finset.mem_filter, Finset.mem_erase, ne_eq, and_congr_left_iff,
-      and_iff_right_iff_imp]
-    intro hS' hL' hC
-    rw [hC] at hS'
-    contradiction
-
-/-- A `coverConfig` with the additional requirement that the set of points to be covered is
-`grid n` -/
-structure coverGridConfig extends coverConfig where
-  /-- A proof of the fact that the set of points to be covered is `grid n` -/
-  g_is_grid : g = grid n
-
-/-- The three edge lines of a the grid point to be covered in a `coverGridConfig` -/
-noncomputable def coverGridConfig.edgeLine (C : coverGridConfig) :=
-  Imo2025P1.edgeLine C.n
-
-/-- If a `coverGridConfig` contains a line on the edge, remove the edge and shift it to a smaller
-`coverGridConfig` -/
-noncomputable def reduce (C : coverGridConfig) (d : Fin 3) (hd : C.edgeLine d ∈ C.lines) :
-    coverGridConfig where
-  tocoverConfig :=
-    (C.tocoverConfig.removeLine (C.edgeLine d) hd edge_not_sunny).shift (gridShift d)
-  g_is_grid := by
-    simp only [coverConfig.shift, coverConfig.removeLine]
-    have : C.n > 0 := by rw [← C.lines_count]; simp; use C.edgeLine d
-    have : C.n = C.n - 1 + 1 := by lia
-    convert grid_shift (C.n - 1) d
-    · rw [C.g_is_grid, ← this]
-    · rw [coverGridConfig.edgeLine, ← this]
-  where edge_not_sunny := by {
-    rw [coverGridConfig.edgeLine, edgeLine, line', sunny_slope] <;>
-    fin_cases d <;> simp [edgeCoeffs]}
-
-/-- Applying `coverGridConfig.reduce` decrements `n` by `1` and doesn't change `nS`. -/
-lemma coverGridConfig.reduce_count (C : coverGridConfig) (d : Fin 3) (hd : C.edgeLine d ∈ C.lines) :
-    (reduce C d hd).n = C.n - 1 ∧ (reduce C d hd).nS = C.nS := by
-  simp [reduce, coverConfig.shift, coverConfig.removeLine]
-
-/-- Given reals numbers `M > 0` and `a, b, c ∈ (0, M)`, the points
-`(1, a + 1)`, `(b + 1, 1)`, `(c + 1, M - c + 1)` are not colinear. -/
-lemma not_colinear (L : AffSubOfPlane) (M a b c : ℝ) :
-    finrank ℝ L.direction = 1 → M > 0 → 0 < a → a < M → 0 < b → b < M → 0 < c → c < M →
-    !₂[1, a + 1] ∈ L → !₂[b + 1, 1] ∈ L → !₂[c + 1, M - c + 1] ∈ L → False := by
-  intro hL hM ha0 haM hb0 hbM hc0 hcM hpa hpb hpc
-  have : L = line a b (-a - b - a * b) := by
-    apply get_line_eq (a := !₂[1, a + 1]) (b := !₂[b + 1, 1]) <;> (try assumption)
-    · apply line_rank; left; positivity
-    · intro hC; rw [vec_eq] at hC; have hC := hC.left; simp only [right_eq_add] at hC; linarith
-    · rw [point_on_line]; ring
-    · rw [point_on_line]; ring
-  rw [this, point_on_line] at hpc
-  by_cases hab : b ≤ a
-  · have : (0 : ℝ) > 0 := by
-      calc
-      _ = (a - b) * c + b * (M - a) := by linarith
-      _ > (a - b) * c + b * (a - a) := by gcongr
-      _ = (a - b) * c := by simp
-      _ ≥ (b - b) * c := by gcongr
-      _ = 0 := by simp
-    linarith
-  · have : a < b := by rwa [← not_le]
-    have : (0 : ℝ) > 0 := by
-      calc
-      _ = (b - a) * (M - c) + a * (M - b) := by linarith
-      _ > (b - a) * (M - c) + a * (b - b) := by gcongr
-      _ = (b - a) * (M - c) := by simp
-      _ ≥ (a - a) * (M - c) := by gcongr
-      _ = 0 := by simp
-    linarith
-
-/-- Given natural numbers `M > 0` and `a, b, c ∈ (0, M)`, the points
-`(1, a + 1)`, `(b + 1, 1)`, `(c + 1, M - c + 1)` are not colinear. -/
-lemma not_colinear_nat (L : AffSubOfPlane) (M a b c : ℕ) :
-    finrank ℝ L.direction = 1 → M > 0 → 0 < a → a < M → 0 < b → b < M → 0 < c → c < M →
-    (!₂[1, (a + 1 : ℕ)] : Plane) ∈ L →
-    (!₂[(b + 1 : ℕ), 1] : Plane) ∈ L →
-    (!₂[(c + 1 : ℕ), (M - c + 1 : ℕ)] : Plane) ∈ L →
-    False := by
-  intros
-  have: M ≥ c := by lia
-  convert not_colinear L M a b c _ _ _ _ _ _ _ _ _ _ _ <;> norm_cast
-
-/-- If `n : ℕ` and `n > 1`, if `n' : ℕ` and `n' = n - 1`, then `(n' : ℝ) + (1 : ℝ) = (n : ℝ)`. -/
-lemma n_minus_plus (n : ℕ) (hn : n > 1) : (n - 1 : ℕ) + (1 : ℝ) = n := by norm_cast; lia
-
-/-- If `L` goes through `(x1, y1)` and `(x2, y2)`, and `x1 ≠ x2`, `y1 ≠ y2`, `x2 - x1 ≠ y1 - y2`,
-then `L` is sunny. -/
-lemma line_sunny_two_points (L : AffSubOfPlane) (x1 y1 x2 y2 : ℝ)
-    (h1 : !₂[x1, y1] ∈ L) (h2 : !₂[x2, y2] ∈ L)
-    (hx : x1 ≠ x2) (hy : y1 ≠ y2) (hxy : x2 - x1 ≠ y1 - y2) : Sunny L := by
-  simp only [Sunny, ← x_ax_line, ← y_ax_line, ← xy0_line]
-  refine ⟨fun hp => hy ?_, fun hp => hx ?_, fun hp => hxy ?_⟩ <;>
-    have := line_para_two_points _ _ 0 (by simp) L x1 y1 x2 y2 hp.symm h1 h2 <;>
-    simp only [zero_mul, one_mul, zero_add, add_zero] at this <;> linarith
-
-section FindLines
-
-/-- `coverGridConfig.findLine` chooses a line in `lines` that goes through `x` -/
-noncomputable def coverGridConfig.findLine (C : coverGridConfig) (x : Plane) (hx : x ∈ C.g) :=
-  Classical.choose (C.lines_cover x hx)
-
-/-- `coverGridConfig.findLine` chooses a line in `lines` that goes through `x` -/
-lemma coverGridConfig.find_line_correct (C : coverGridConfig) (x : Plane) (hx : x ∈ C.g) :
-    C.findLine x hx ∈ C.lines ∧ x ∈ C.findLine x hx := by
-  have := Classical.choose_spec (C.lines_cover x hx)
-  simpa [coverGridConfig.findLine]
-
-/-- If `findLine` finds the same line that goes through different points `x` and `y`,
-and if the non-degenerate line `a * x + b * y + c = 0` passes through `x` and `y`,
-then `a * x + b * y + c = 0` is in `lines`. -/
-lemma coverGridConfig.find_same_line (C : coverGridConfig) (x y : Plane)
-    (hx : x ∈ C.g) (hy : y ∈ C.g) (a b c : ℝ) (hxy : x ≠ y)
-    (hEq : C.findLine x hx = C.findLine y hy)
-    (hab : a ≠ 0 ∨ b ≠ 0)
-    (hxL : x ∈ line a b c) (hyL : y ∈ line a b c) :
-    line a b c ∈ C.lines := by
-  let L := C.findLine x hx
-  have hL : L ∈ C.lines := by dsimp only [L]; simp [find_line_correct]
-  suffices L = line a b c by rwa [← this]
-  apply get_line_eq (a := x) (b := y) <;> (try assumption)
-  · exact C.lines_rank L hL
-  · exact line_rank a b c hab
-  · dsimp only [L]; simp [find_line_correct]
-  · dsimp only [L]; rw [hEq]; simp [find_line_correct]
-
-/-- The points on the three edges of a `coverGridConfig` -/
-def coverGridConfig.edgePoint (C : coverGridConfig) (d : Fin 3) (k : Fin C.n) : Plane :=
-  match d with
-  | 0 => !₂[(1 : ℕ), (k.val + 1 : ℕ)]   -- left edge
-  | 1 => !₂[(k.val + 1 : ℕ), (1 : ℕ)]   -- bottom edge
-  | 2 => !₂[(k.val + 1 : ℕ), (C.n - k.val : ℕ)]   -- diagonal edge
-
-/-- The points on the three edges of a `coverGridConfig` are in its grid. -/
-lemma coverGridConfig.edge_point_in_grid (C : coverGridConfig) (d : Fin 3) (i : Fin C.n) :
-    C.edgePoint d i ∈ C.g := by
-  rw [C.g_is_grid]
-  dsimp only [edgePoint]
-  fin_cases d <;> (simp only; rw [point_in_grid]; lia)
-
-/-- The points on the three edges of a `coverGridConfig` are on their edge lines. -/
-lemma coverGridConfig.edge_point_on_line (C : coverGridConfig) (d : Fin 3) (i : Fin C.n) :
-    C.edgePoint d i ∈ C.edgeLine d := by
-  fin_cases d <;>
-  (simp only [edgeLine, Imo2025P1.edgeLine, line', edgeCoeffs, edgePoint, point_on_line])
-  · simp
-  · simp
-  · ring_nf; simp
-
-/-- `coverGridConfig.findLineEdge` chooses a line in `lines` that goes through `C.edgePoint d i`
-using the function `coverGridConfig.findLine`. -/
-noncomputable def coverGridConfig.findLineEdge (C : coverGridConfig) (d : Fin 3) (i : Fin C.n) :=
-  C.findLine (C.edgePoint d i) (C.edge_point_in_grid d i)
-
-/-- `coverGridConfig.findLineEdge` chooses a line in `lines` that goes through `C.edgePoint d i` -/
-lemma coverGridConfig.find_line_edge_correct (C : coverGridConfig) (d : Fin 3) (i : Fin C.n) :
-    C.findLineEdge d i ∈ C.lines ∧ C.edgePoint d i ∈ C.findLineEdge d i := by
-  rw [findLineEdge]
-  refine C.find_line_correct ?_ ?_
-
-/-- A `coverGridConfig` with the additional requirements that `n > 1` and `lines` doesn't contain
-an edge. Note: we need `n > 1` to have three corners in the grid. -/
-structure coverGridNoEdgeConfig extends coverGridConfig where
-  /-- A proof of the fact that  `lines` doesn't contain an edge -/
-  hE : ∀ (e : Fin 3), edgeLine n e ∉ lines
-  /-- A proof of the fact that `n > 1`, to have three corners in the grid -/
-  hn : n > 1
-
-/-- If `lines` does not contain an edge line of `grid n`, then on every edge, the lines chosen by
-`findLineEdge` are distinct. -/
-lemma coverGridNoEdgeConfig.cover_no_edge_line_inj (C : coverGridNoEdgeConfig) (d : Fin 3) :
-    Function.Injective (C.findLineEdge d) := by
-  dsimp only [Function.Injective]
-  intro i j hij
-  by_contra hC
-  suffices edgeLine C.n d ∈ C.lines by have := C.hE d; contradiction
-  let x := C.edgePoint d i
-  let y := C.edgePoint d j
-  apply C.find_same_line
-    (C.edgePoint d i) (C.edgePoint d j) (C.edge_point_in_grid d i) (C.edge_point_in_grid d j)
-  · dsimp only [coverGridConfig.edgePoint]; fin_cases d <;> (
-      simp only
-      intro hC'; rw [vec_eq] at hC'; obtain ⟨hC'1, hC'2⟩ := hC'
-      norm_cast at hC'1; norm_cast at hC'2
-      lia )
-  · assumption
-  · dsimp [edgeCoeffs]; fin_cases d <;> simp
-  · apply coverGridConfig.edge_point_on_line
-  · apply coverGridConfig.edge_point_on_line
-
-/-- If `lines` does not contain an edge line of `grid n`, then for every edge, every line in
-`lines` must be chosen by a point on that edge. -/
-lemma coverGridNoEdgeConfig.cover_no_edge_line_surj (C : coverGridNoEdgeConfig) (d : Fin 3) :
-    Finset.map
-      ⟨ C.findLineEdge d,
-        C.cover_no_edge_line_inj d⟩
-      Finset.univ = C.lines := by
-  set R := Finset.map
-    ⟨ C.findLineEdge d,
-      C.cover_no_edge_line_inj d⟩
-    Finset.univ
-  have : #R = C.n := by simp [R]
-  have : R ⊆ C.lines := by
-    intro x hx
-    simp only [Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk, true_and,
-      R] at hx
-    obtain ⟨i, hi⟩ := hx;
-    rw [← hi]
-    simp [C.find_line_edge_correct]
-  apply Finset.eq_of_subset_of_card_le <;> try (first | assumption | lia)
-  have := C.lines_count
-  lia
-
-def edgeEndpointCornerId (d : Fin 3) (r : Fin 2) : Fin 3 := match d, r with
-  | 0, 0 => 0   -- edge 0 left corner is 0
-  | 0, 1 => 1   -- edge 0 right corner is 1
-  | 1, 0 => 0   -- edge 1 left corner is 0
-  | 1, 1 => 2   -- edge 1 right corner is 2
-  | 2, 0 => 1   -- edge 2 left corner is 1
-  | 2, 1 => 2   -- edge 2 right corner is 2
-
-def coverGridNoEdgeConfig.edgeEndpointIndex (C : coverGridNoEdgeConfig) (r : Fin 2) : Fin C.n :=
-  match r with
-    | 0 => ⟨0, by have := C.hn; lia⟩        -- left endpoint has index 0
-    | 1 => ⟨C.n - 1, by have := C.hn; lia⟩  -- right endpoint has index C.n - 1
-
-/-- The points on the three corners of `grid n` -/
-def coverGridNoEdgeConfig.cornerPoint (C : coverGridNoEdgeConfig) (c : Fin 3) : Plane :=
-  match c with
-  | 0 => C.edgePoint 0 (C.edgeEndpointIndex 0)    -- lower left corner
-  | 1 => C.edgePoint 0 (C.edgeEndpointIndex 1)    -- upper corner
-  | 2 => C.edgePoint 1 (C.edgeEndpointIndex 1)    -- right corner
-
-/-- Every corner of `grid n` belongs to two edgle lines. -/
-lemma coverGridNoEdgeConfig.corner_point_on_edge (C : coverGridNoEdgeConfig)
-  (d : Fin 3) (r : Fin 2) :
-    C.cornerPoint (edgeEndpointCornerId d r) = C.edgePoint d (C.edgeEndpointIndex r) := by
-  dsimp only [cornerPoint, edgeEndpointCornerId, coverGridNoEdgeConfig.edgeEndpointIndex,
-    coverGridConfig.edgePoint]
-  have := n_minus_plus C.n C.hn
-  have : 1 = (C.n : ℝ) - (C.n - 1 : ℕ) := eq_sub_of_add_eq' this
-  fin_cases d <;> fin_cases r <;> (simp only; repeat rw [vec_eq]; simpa)
-
-/-- `coverGridNoEdgeConfig.findLineCorner C c` chooses a line in `lines` that goes through
-`C.cornerPoint c` using the function `findLine`. -/
-noncomputable def coverGridNoEdgeConfig.findLineCorner (C : coverGridNoEdgeConfig)
-  (c : Fin 3) := match c with
-    | 0 => C.findLineEdge 0 (C.edgeEndpointIndex 0)
-    | 1 => C.findLineEdge 0 (C.edgeEndpointIndex 1)
-    | 2 => C.findLineEdge 1 (C.edgeEndpointIndex 1)
-
-/-- `coverGridNoEdgeConfig.findLineCorner C c` chooses a line in `lines` that goes through
-`C.cornerPoint c`. -/
-lemma coverGridNoEdgeConfig.find_line_corner_correct (C : coverGridNoEdgeConfig)
-  (c : Fin 3) :
-    C.findLineCorner c ∈ C.lines ∧
-    C.cornerPoint c ∈ C.findLineCorner c := by
-  fin_cases c <;>
-    (dsimp only [findLineCorner, cornerPoint]; exact C.find_line_edge_correct  _ _)
-
-/-- The line chosen by `findLineCorner` at each of the three corners equals to the line
-chosen by `findLineEdge` at corresponding points on two edge lines. -/
-lemma coverGridNoEdgeConfig.find_line_corner_eq_edge (C : coverGridNoEdgeConfig)
-  (d : Fin 3) (r : Fin 2) :
-    C.findLineCorner (edgeEndpointCornerId d r) = C.findLineEdge d (C.edgeEndpointIndex r) := by
-  simp only [coverGridConfig.findLineEdge, edgeEndpointCornerId,
-    coverGridNoEdgeConfig.findLineCorner]
-  fin_cases r <;> (simp only; fin_cases d) <;> (simp only; congr 1)
-  all_goals
-    rw [← C.corner_point_on_edge _ _, ← C.corner_point_on_edge _ _]
-    congr 1
-
-/-- The three points chosen by `findLineCorner` are distinct. -/
-lemma coverGridNoEdgeConfig.cover_no_edge_corner_distinct (C : coverGridNoEdgeConfig) :
-    C.findLineCorner 0 ≠ C.findLineCorner 1 ∧
-    C.findLineCorner 0 ≠ C.findLineCorner 2 ∧
-    C.findLineCorner 1 ≠ C.findLineCorner 2 := by
-  suffices h : ∀ d : Fin 3,
-      C.findLineCorner (edgeEndpointCornerId d 0) ≠ C.findLineCorner (edgeEndpointCornerId d 1) by
-    exact ⟨h 0, h 1, h 2⟩
-  intro d
-  rw [C.find_line_corner_eq_edge, C.find_line_corner_eq_edge]
-  intro hC
-  have h1 := C.cover_no_edge_line_inj d hC
-  simp only [edgeEndpointIndex, Fin.mk.injEq] at h1
-  have := C.hn; lia
-
-/-- `findLineCorner` is injective. -/
-lemma coverGridNoEdgeConfig.cover_no_edge_corner_inj (C : coverGridNoEdgeConfig) :
-    Function.Injective C.findLineCorner := by
-  have := C.cover_no_edge_corner_distinct
-  intro i j hij
-  fin_cases i <;> fin_cases j <;> tauto
-
-/-- The image set of `findLineCorner`. -/
-noncomputable def coverGridNoEdgeConfig.corner_set (C : coverGridNoEdgeConfig) :
-    Finset AffSubOfPlane :=
-  Finset.map ⟨C.findLineCorner, C.cover_no_edge_corner_inj⟩ Finset.univ
-
-/-- The members of the `corner_set`, i.e., The image set of `findLineCorner` -/
-lemma coverGridNoEdgeConfig.corner_set_members (C : coverGridNoEdgeConfig) (d : Fin 3) :
-    C.findLineCorner d ∈ C.corner_set := by
-  simp [coverGridNoEdgeConfig.corner_set]
-
-/-- The cardinality of the `corner_set`, i.e., The image set of `findLineCorner` -/
-lemma coverGridNoEdgeConfig.corner_set_card (C : coverGridNoEdgeConfig) :
-    #C.corner_set = 3 := by
-  simp [coverGridNoEdgeConfig.corner_set]
-
-/-- `corner_set` (i.e., The image set of `findLineCorner`) is a subset of `lines` -/
-lemma coverGridNoEdgeConfig.corner_set_subset_lines (C : coverGridNoEdgeConfig) :
-    C.corner_set ⊆ C.lines := by
-  intro L
-  simp only [corner_set, Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk, true_and,
-    forall_exists_index]
-  intro i hi
-  rw [← hi]
-  exact (C.find_line_corner_correct _).left
-
-/-- If a `coverGridNoEdgeConfig` has `n = 3`, then `nS = 3`. -/
-lemma coverGridNoEdgeConfig.cover_no_edge_3_lines (C : coverGridNoEdgeConfig)
-    (hn3 : C.n = 3) : C.nS = 3 := by
-  have Leq : C.corner_set = C.lines := by
-    apply Finset.eq_of_subset_of_card_le
-    · exact C.corner_set_subset_lines
-    · rw [C.lines_count, hn3, C.corner_set_card]
-  let line_edge_middle_to_corner (d : Fin 3) : Fin 3 := match d with
-    | 0 => 2
-    | 1 => 1
-    | 2 => 0
-  have line_edge_middle (d : Fin 3) :
-      C.findLineEdge d ⟨1, by lia⟩ = C.findLineCorner (line_edge_middle_to_corner d) := by
-    have : C.findLineEdge d ⟨1, by lia⟩ ∈ C.corner_set := by
-      rw [Leq]; exact (C.find_line_edge_correct _ _).left
-    simp only [coverGridNoEdgeConfig.corner_set, Finset.mem_map, Finset.mem_univ,
-      Function.Embedding.coeFn_mk, true_and] at this
-    obtain ⟨i, hi⟩ := this
-    have middle_neq_endpoints (r : Fin 2) :
-        C.findLineEdge d ⟨1, by lia⟩ ≠ C.findLineCorner (edgeEndpointCornerId d r) := by
-      rw [C.find_line_corner_eq_edge]
-      intro hC
-      have := C.cover_no_edge_line_inj d hC
-      fin_cases r <;> simp [coverGridNoEdgeConfig.edgeEndpointIndex] at this
-      lia
-    have := middle_neq_endpoints 0
-    have := middle_neq_endpoints 1
-    clear middle_neq_endpoints
-    fin_cases d <;> fin_cases i <;> simp_all [line_edge_middle_to_corner, edgeEndpointCornerId]
-  have : !₂[1, 1] ∈ C.findLineCorner 0 ∧ !₂[2, 2] ∈ C.findLineCorner 0 ∧
-      !₂[1, 3] ∈ C.findLineCorner 1 ∧ !₂[2, 1] ∈ C.findLineCorner 1 ∧
-      !₂[1, 2] ∈ C.findLineCorner 2 ∧ !₂[3, 1] ∈ C.findLineCorner 2 := by
-    rw [
-      show !₂[1, 1] = C.cornerPoint 0 by
-        simp [coverGridNoEdgeConfig.cornerPoint, coverGridConfig.edgePoint,
-          coverGridNoEdgeConfig.edgeEndpointIndex],
-      show !₂[2, 2] = C.edgePoint 2 ⟨1, by lia⟩ by simp [coverGridConfig.edgePoint, hn3],
-      show !₂[1, 3] = C.cornerPoint 1 by
-        simp [coverGridNoEdgeConfig.cornerPoint, coverGridConfig.edgePoint,
-          coverGridNoEdgeConfig.edgeEndpointIndex, hn3],
-      show !₂[2, 1] = C.edgePoint 1 ⟨1, by lia⟩ by simp [coverGridConfig.edgePoint],
-      show !₂[1, 2] = C.edgePoint 0 ⟨1, by lia⟩ by simp [coverGridConfig.edgePoint],
-      show !₂[3, 1] = C.cornerPoint 2 by
-        simp [coverGridNoEdgeConfig.cornerPoint, coverGridConfig.edgePoint,
-          coverGridNoEdgeConfig.edgeEndpointIndex, hn3]]
-    repeat' constructor <;> try exact (C.find_line_corner_correct _).right
-    all_goals
-      convert (C.find_line_edge_correct _ ⟨1, by lia⟩).right
-      rw [line_edge_middle]
-  rw [← C.sunny_count, ← Leq, ← hn3, ← C.lines_count, ← Leq]
-  congr 1
-  ext L
-  simp only [corner_set, Finset.mem_filter, Finset.mem_map, Finset.mem_univ,
-    Function.Embedding.coeFn_mk, true_and, and_iff_left_iff_imp]
-  intro ⟨i, hi⟩
-  fin_cases i <;> rw [← hi]
-  · apply line_sunny_two_points _ 1 1 2 2 <;> (first | tauto | norm_num)
-  · apply line_sunny_two_points _ 1 3 2 1 <;> (first | tauto | norm_num)
-  · apply line_sunny_two_points _ 3 1 1 2 <;> (first | tauto | norm_num)
-
-/-- It is impossible to have a `coverGridNoEdgeConfig` with `n ≥ 4`. -/
-lemma coverGridNoEdgeConfig.cover_no_edge_4_impossible (C : coverGridNoEdgeConfig)
-    (hn4 : C.n ≥ 4) : False := by
-  have := eqAffSubOfPlane
-  have : 1 ≤ #(C.lines \ C.corner_set) := calc 1
-    _ ≤ C.n - 3 := by lia
-    _ ≤ #C.lines - #(C.corner_set) := by rw [C.lines_count, C.corner_set_card]
-    _ = #(C.lines \ C.corner_set) := Finset.card_sdiff_of_subset C.corner_set_subset_lines |>.symm
-  simp only [Finset.one_le_card] at this
-  obtain ⟨L', hL'⟩ := Finset.Nonempty.exists_mem this
-  simp only [Finset.mem_sdiff] at hL'
-  have hL'0 (d : Fin 3) : ∃ i, (C.findLineEdge d i = L' ∧
-      i ≠ C.edgeEndpointIndex 0 ∧ i ≠ C.edgeEndpointIndex 1) := by
-    rw [← C.cover_no_edge_line_surj d, Finset.mem_map] at hL'
-    obtain ⟨⟨i, hi1⟩, hi2⟩ := hL'; simp only [Finset.mem_univ, Function.Embedding.coeFn_mk,
-      true_and] at hi1
-    use i; constructor
-    · assumption
-    constructor
-    all_goals
-      by_contra hC
-      have : L' ∈ C.corner_set := by
-        rw [← hi1, hC]
-        rw [← C.find_line_corner_eq_edge d _]
-        refine C.corner_set_members ?_
-      tauto
-  rw [coverGridNoEdgeConfig.edgeEndpointIndex, coverGridNoEdgeConfig.edgeEndpointIndex] at hL'0
-  choose iFunc hiFunc1 hiFunc2 hiFunc3 using hL'0
-  have not_left_endpoint (d : Fin 3): (iFunc d).val > 0 := by
-    by_contra
-    have hC : (iFunc d).val = 0 := by lia
-    have := hiFunc2 d
-    simp [← hC] at this
-  have not_right_endpoint (d : Fin 3): (iFunc d).val < C.n - 1 := by
-    by_contra
-    have hC : (iFunc d).val = C.n - 1 := by lia
-    have := hiFunc3 d
-    simp [← hC] at this
-  have hi0: (!₂[1, ((iFunc 0).val + 1 : ℕ)] : Plane) ∈ L' := by
-    rw [← hiFunc1 0]
-    have := (C.find_line_edge_correct 0 (iFunc 0)).right
-    dsimp only [coverGridConfig.edgePoint] at this
-    norm_cast at this
-  have hi1: (!₂[((iFunc 1).val + 1 : ℕ), 1] : Plane) ∈ L' := by
-    rw [← hiFunc1 1]
-    have := (C.find_line_edge_correct 1 (iFunc 1)).right
-    dsimp only [coverGridConfig.edgePoint] at this
-    norm_cast at this
-  have hi2: (!₂[((iFunc 2).val + 1 : ℕ), (C.n - 1 - (iFunc 2).val + 1 : ℕ)] : Plane) ∈ L' := by
-    rw [← hiFunc1 2]
-    have := (C.find_line_edge_correct 2 (iFunc 2)).right
-    dsimp only [coverGridConfig.edgePoint] at this
-    have hr : C.n - 1 - ↑(iFunc 2) + 1 = C.n - ↑(iFunc 2) := by lia
-    rw [hr]
-    exact this
-  have := C.lines_rank
-  apply not_colinear_nat L' (C.n - 1) (iFunc 0) (iFunc 1) (iFunc 2)
-  any_goals
-    first | assumption | exact not_left_endpoint _ | exact not_right_endpoint _
-  · apply this; exact hL'.left
-  · lia
-
-end FindLines
-
-
-/-- A `coverGridNoEdgeConfig` must satisfy `n = 3 ∧ nS = 3`. -/
-lemma coverGridNoEdgeConfig.cover_edge (C : coverGridNoEdgeConfig) : C.n = 3 ∧ C.nS = 3 := by
-  have : C.n ≥ 3 := by
-    calc
-    _ = #C.lines := C.lines_count.symm
-    _ ≥ #C.corner_set := Finset.card_le_card C.corner_set_subset_lines
-    _ = 3 := C.corner_set_card
-  by_cases C.n = 3
-  · have := C.cover_no_edge_3_lines; tauto
-  · have : C.n ≥ 4 := by lia
-    have := C.cover_no_edge_4_impossible
-    tauto
-
-/-- A `coverGridNoEdgeConfig` must satisfy `nS ≤ n` and `nS ∈ {0, 1, 3}`.
-Proved by induction on `n` of the above fact for all `coverGridNoEdgeConfig`. -/
-lemma coverGridConfig.any_cover (C : coverGridConfig) :
-    (C.nS ≤ C.n ∧ (C.nS = 0 ∨ C.nS = 1 ∨ C.nS = 3)) := by
-  suffices ∀ (n : ℕ), (n = C.n → (C.nS ≤ C.n ∧ (C.nS = 0 ∨ C.nS = 1 ∨ C.nS = 3))) by
-    exact this C.n rfl
-  intro n
-  induction n generalizing C with
-  | zero =>
-    have := C.nS_leq_n
-    intro hn0
-    lia
-  | succ n ih =>
-    have := C.nS_leq_n
-    intro h
-    by_cases n = 0
-    · lia
-    · by_cases hE : ∃ e, C.edgeLine e ∈ C.lines
-      · obtain ⟨d, hd⟩ := hE
-        have := C.reduce_count d hd
-        have := ih (reduce C d hd)
-        lia
-      · push Not at hE
-        let C' : coverGridNoEdgeConfig := {C with hE := hE, hn := by lia}
-        have := C'.cover_edge
-        lia
-
-/-- A `coverGridConfig` with the additional requirements every line in `lines` goes through at
-least one point in `g`. This is used to inductively construct covers of `grid n` with exactly
-`0`, `1`, or `3` sunny lines. -/
-structure strongCoverGridConfig extends coverGridConfig where
-  lines_used : ∀ l ∈ lines, ∃ x ∈ g, x ∈ l
-
-/-- A `strongCoverGridConfig` with `n = 0` and `nS = 0` -/
-def zeroSunny : strongCoverGridConfig where
-  lines := ∅
-  g := ∅
-  n := 0
-  nS := 0
-  lines_count := by simp
-  lines_rank := by simp
-  lines_cover := by simp
-  sunny_count := by simp
-  g_is_grid := by
-    simp only [grid]; ext w
-    simp only [Set.mem_empty_iff_false, Fin.isValue, zero_add,
-      exists_and_left, Set.mem_ofPred_eq, false_iff, not_exists, not_and, not_le]
-    intros
-    lia
-  lines_used := by simp
-
-/-- A `strongCoverGridConfig` with `n = 1` and `nS = 1` -/
-noncomputable def oneSunny : strongCoverGridConfig where
-  lines := {line (-1) 1 0}
-  g := grid 1
-  n := 1
-  nS := 1
-  lines_count := by simp
-  lines_rank := by simp only [Finset.mem_singleton, forall_eq]; apply line_rank; simp
-  lines_cover := by
-    dsimp only [grid, Fin.isValue, Nat.reduceAdd, Set.mem_ofPred_eq]
-    intro x ⟨a, b, ha, hb, ha0, hb0, hab⟩
-    obtain ⟨rfl, rfl⟩ : a = 1 ∧ b = 1 := by lia
-    simp only [line, neg_mul, one_mul, add_zero, Finset.mem_singleton, exists_eq_left]
-    rw [← SetLike.mem_coe, SetLike.coe]
-    simp [AffineSubspace.instSetLike, ha, hb, -AffineSubspace.carrier_eq_coe]
-  sunny_count := by
-    have : Sunny (line (-1) 1 0) := by
-      rw [sunny_slope] <;>
-        simp only [ne_eq, neg_eq_zero, one_ne_zero, not_false_eq_true, or_self, true_and]
-      norm_num
-    calc
-    _ = #{line (-1) 1 0} := by congr 1; simpa
-    _ = 1 := by simp
-  g_is_grid := by rfl
-  lines_used := by
-    simp only [Finset.mem_singleton, forall_eq]
-    use !₂[1, 1]; constructor
-    · simp only [grid, Fin.isValue, Nat.reduceAdd, exists_and_left, Set.mem_ofPred_eq,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-      use 1; norm_cast; simp
-    · simp [line, ← SetLike.mem_coe, SetLike.coe]
-
-/-- The `LineCoeffs` of a 3 sunny solution -/
-def threeSunnyLineCoeffs : Fin 3 → LineCoeffs
-  | 0 => ⟨-1, 1, 0⟩
-  | 1 => ⟨2, 1, -5⟩
-  | 2 => ⟨1, 2, -5⟩
-
-/-- The lines of a 3 sunny solution -/
-noncomputable def threeSunnyLine (d : Fin 3) := line' (threeSunnyLineCoeffs d)
-
-/-- The lines of a 3 sunny solution are distinct. -/
-lemma threeSunnyLineInj : Function.Injective threeSunnyLine := by
-  intro d e h
-  fin_cases d <;> fin_cases e
-  all_goals
-    first
-    | rfl
-    | ( simp only [threeSunnyLine, line', threeSunnyLineCoeffs] at h
-        apply line_eq_check at h <;> norm_num
-        norm_num at h )
-
-/-- The set of lines of a 3 sunny solution -/
-noncomputable def threeSunnyLines :=
-  Finset.map ⟨threeSunnyLine, threeSunnyLineInj⟩ Finset.univ
-
-/-- The members of the set of lines of a 3 sunny solution -/
-lemma threeSunnyLinesMem (L : AffSubOfPlane) : L ∈ threeSunnyLines ↔
-    (L = threeSunnyLine 0) ∨ (L = threeSunnyLine 1) ∨ (L = threeSunnyLine 2) := by
-  simp only [threeSunnyLines, Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk,
-    true_and, Fin.isValue]
-  constructor
-  · rintro ⟨d, rfl⟩; fin_cases d <;> simp
-  · rintro (rfl | rfl | rfl) <;> simp
-
-/-- The points in `grid 3` -/
-lemma grid3Points (x : Plane) : x ∈ grid 3 ↔
-    (x = !₂[1, 1] ∨ x = !₂[1, 2] ∨ x = !₂[1, 3] ∨
-     x = !₂[2, 1] ∨ x = !₂[2, 2] ∨ x = !₂[3, 1]) := by
-  simp only [grid, Fin.isValue, Nat.reduceAdd, exists_and_left, Set.mem_ofPred_eq]
-  constructor
-  · intro ⟨a, ha, b, hb, ha0, hb0, hab⟩
-    rw [vec_repr x]
-    rw [ha, hb, vec_eq, vec_eq, vec_eq, vec_eq, vec_eq, vec_eq]
-    norm_cast
-    lia
-  · intro hx
-    rw [vec_repr x, vec_eq, vec_eq, vec_eq, vec_eq, vec_eq, vec_eq] at hx
-    obtain hx | hx | hx | hx | hx | hx := hx
-    all_goals
-      rw [hx.left, hx.right]
-      norm_cast
-      simp
-
-/-- A `strongCoverGridConfig` with `n = 3` and `nS = 3` -/
-noncomputable def threeSunny : strongCoverGridConfig where
-  lines := threeSunnyLines
-  g := grid 3
-  n := 3
-  nS := 3
-  lines_count := by simp [threeSunnyLines]
-  lines_rank := by
-    simp only [threeSunnyLines, Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk,
-      true_and, forall_exists_index, forall_apply_eq_imp_iff]
-    intro d
-    fin_cases d
-    all_goals
-      simp only [threeSunnyLine, line', threeSunnyLineCoeffs]
-      apply line_rank; simp
-  lines_cover := by
-    simp only [grid3Points, threeSunnyLinesMem]
-    rintro x (hx | hx | hx | hx | hx | hx)
-    all_goals
-      dsimp only [threeSunnyLine, line', threeSunnyLineCoeffs]
-      rw [hx]
-      simp [point_on_line]
-    all_goals norm_num
-  sunny_count := by
-    have hS (d : Fin 3): Sunny (threeSunnyLine d) := by
-      dsimp only [threeSunnyLine, line', threeSunnyLineCoeffs]
-      rw [sunny_slope] <;> fin_cases d <;> (simp only; norm_num)
-    calc
-    _ = #threeSunnyLines := by
-      congr 1; ext l
-      simp only [threeSunnyLines, Finset.mem_filter, Finset.mem_map, Finset.mem_univ,
-        Function.Embedding.coeFn_mk, true_and, and_iff_left_iff_imp, forall_exists_index]
-      intro d hd
-      rw [← hd]
-      exact hS d
-    _ = 3 := by simp [threeSunnyLines]
-  g_is_grid := by rfl
-  lines_used := by
-    simp only [grid3Points, threeSunnyLinesMem, threeSunnyLine, line', threeSunnyLineCoeffs]
-    rintro L (hL | hL | hL)
-    all_goals
-      rw [hL]
-      simp [point_on_line]
-    all_goals norm_num
-
-/-- Add a diagonal line `x + y = n + 2` to a `countAndStrongCover` -/
-noncomputable def strongCoverGridConfig.extend (C : strongCoverGridConfig) :
-    strongCoverGridConfig where
-  lines := Finset.cons (edgeLine (C.n + 1) 2) C.lines hNew
-  g := grid (C.n + 1)
-  n := C.n + 1
-  nS := C.nS
-  lines_count := by simp [C.lines_count]
-  lines_rank := by
-    intro l hl
-    simp only [Fin.isValue, Finset.mem_cons] at hl
-    obtain hl | hl := hl
-    · rw [hl, edgeLine, line', edgeCoeffs]; apply line_rank; simp
-    · exact C.lines_rank l hl
-  lines_cover := by
-    intro x hx
-    by_cases hE : x ∈ edgeLine (C.n + 1) 2
-    · use edgeLine (C.n + 1) 2; simp [hE]
-    · have : x ∈ C.g := by rw [C.g_is_grid, ← grid_remove_diag]; simp [hx, hE]
-      obtain ⟨L, hL1, hL2⟩ := C.lines_cover x this
-      use L; simp [hL1, hL2]
-  sunny_count := by
-    rw [← C.sunny_count]; congr 1
-    ext L
-    simp only [Fin.isValue, Finset.mem_filter, Finset.mem_cons,
-    and_congr_left_iff, or_iff_right_iff_imp]
-    intro hLS hLd
-    rw [hLd, edgeLine, line', edgeCoeffs, sunny_slope] at hLS
-    · replace hLS := hLS.right.right; contradiction
-    · simp
-  g_is_grid := by rfl
-  lines_used := by
-    intro L hL
-    by_cases hE : L = edgeLine (C.n + 1) 2
-    · use !₂[1, C.n + 1]
-      constructor
-      · use 1; simp only [Fin.isValue, Matrix.cons_val_zero, Nat.cast_one,
-          Matrix.cons_val_one, Matrix.cons_val_fin_one, zero_lt_one, true_and]
-        use C.n + 1; simp only [Nat.cast_add, Nat.cast_one, lt_add_iff_pos_left, add_pos_iff,
-          zero_lt_one, or_true, true_and]
-        lia
-      · rw [hE, edgeLine, line', edgeCoeffs, point_on_line]
-        ring_nf
-        simp
-    · have : L ∈ C.lines := Finset.mem_of_mem_cons_of_ne hL hE
-      obtain ⟨x, hx1, hx2⟩ := C.lines_used L this
-      use x; simp only [hx2, and_true]
-      have := grid_remove_diag C.n
-      rw [← C.g_is_grid] at this
-      rw [← this] at hx1
-      exact Set.mem_of_mem_sdiff hx1
-  where hNew : edgeLine (C.n + 1) 2 ∉ C.lines := by {
-    intro hC
-    obtain ⟨x, hx1, hx2⟩ := C.lines_used (edgeLine (C.n + 1) 2) hC
-    simp only [C.g_is_grid, grid, Fin.isValue, exists_and_left, Set.mem_ofPred_eq] at hx1
-    obtain ⟨a, ha, b, hb, ha0, hb0, hab⟩ := hx1
-    have : (a : ℝ) + b ≤ (C.n + 1 : ℕ) := by norm_cast
-    rw [vec_repr x, edgeLine, line', point_on_line, edgeCoeffs] at hx2
-    rw [ha, hb] at hx2
-    linarith}
-
-/-- It is possible to have a `strongCoverGridConfig`, whenever `nS ≤ n` and
-`nS = 0 ∨ nS = 1 ∨ nS = 3` -/
-lemma existsStrongCover (n nS : ℕ) :
-    nS ≤ n → (nS = 0 ∨ nS = 1 ∨ nS = 3) →
-    ∃ (C : strongCoverGridConfig), C.n = n ∧ C.nS = nS := by
-  induction n with
-  | zero =>
-    intro h hS
-    use zeroSunny
-    simp only [zeroSunny, true_and]
-    lia
-  | succ n ih =>
-    intro h hS
-    by_cases hE : nS ≤ n
-    · have ⟨C, hL⟩ := ih hE hS
-      use C.extend
-      simpa [strongCoverGridConfig.extend]
-    · have : nS = n + 1 := by lia
-      rw [← this]
-      obtain hS | hS | hS := hS
-      · rw [hS]; use zeroSunny; simp [zeroSunny]
-      · rw [hS]; use oneSunny; simp [oneSunny]
-      · rw [hS]; use threeSunny; simp [threeSunny]
-
+-- For k = 0, 1, 3 we can cover the first k rows using only sunny lines.
+lemma sunny_start {k : ℕ} (hk : k ∈ ({0, 1, 3} : Set ℕ)) :
+    ∃ s : Finset Line, s.card = k ∧ (∀ l ∈ s, finrank ℝ l.direction = 1) ∧
+      (∀ l ∈ s, Sunny l) ∧ Covers s k 1 1 := by
+  obtain ⟨A, ha, ha', ra, sa⟩ := sunny_through 1 1 2 2 (by decide)
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hk
+  rcases hk with rfl | rfl | rfl
+  · refine ⟨∅, rfl, by simp, by simp, ?_⟩
+    intro a b h₁ h₂ h₃
+    omega
+  · refine ⟨{A}, rfl, by simp [ra], by simp [sa], ?_⟩
+    intro a b h₁ h₂ h₃
+    obtain ⟨rfl, rfl⟩ : a = 1 ∧ b = 1 := by omega
+    exact ⟨A, mem_singleton_self _, ha⟩
+  · -- Join each vertex to the midpoint of the opposite side.
+    obtain ⟨B, hb, hb', rb, sb⟩ := sunny_through 3 1 1 2 (by decide)
+    obtain ⟨C, hc, hc', rc, sc⟩ := sunny_through 1 3 2 1 (by decide)
+    refine ⟨{A, B, C}, corner_card (m := 2) (by decide) ha hb hc ra rb sa sb,
+      by simp [ra, rb, rc], by simp [sa, sb, sc], ?_⟩
+    intro a b h₁ h₂ h₃
+    have ha₃ : a ≤ 3 := by omega
+    have hb₃ : b ≤ 3 := by omega
+    interval_cases a <;> interval_cases b <;>
+      simp [ha, ha', hb, hb', hc, hc'] at h₃ ⊢
+
+-- The remaining rows are covered by distinct non-sunny diagonals.
+lemma sufficient {n k : ℕ} (hkn : k ≤ n) (hk : k ∈ ({0, 1, 3} : Set ℕ)) :
+    ∃ s : Finset Line, s.card = n ∧ (∀ l ∈ s, finrank ℝ l.direction = 1) ∧
+      Covers s n 1 1 ∧ #{l ∈ s | Sunny l} = k := by
+  obtain ⟨s, hcard, hr, hs, hcov⟩ := sunny_start hk
+  let D (i : ℕ) := level (X + Y) i
+  let d := (Ico (k + 2) (n + 2)).image D
+  have hd (l) (hl : l ∈ d) : finrank ℝ l.direction = 1 ∧ ¬ Sunny l := by
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hl
+    exact ⟨level_rank surjXY _, fun h ↦ h.2.2 (level_parallel surjXY _)⟩
+  have hinj : Function.Injective D := by
+    intro i j he
+    have h : pt i 0 ∈ D i := mem_XY.mpr rfl
+    rw [he] at h
+    exact mem_XY.mp h
+  have hdisj : Disjoint s d := disjoint_left.mpr fun l hl hl' ↦ (hd l hl').2 (hs l hl)
+  refine ⟨s ∪ d, ?_, ?_, ?_, ?_⟩
+  · rw [card_union_of_disjoint hdisj, hcard, card_image_of_injective _ hinj, Nat.card_Ico]
+    omega
+  · intro l hl
+    exact (mem_union.mp hl).elim (hr l) (fun h ↦ (hd l h).1)
+  · intro a b ha hb hab
+    by_cases h : a + b < 1 + 1 + k
+    · obtain ⟨l, hl, hp⟩ := hcov a b ha hb h
+      exact ⟨l, mem_union_left _ hl, hp⟩
+    · exact ⟨D (a + b), mem_union_right _ (mem_image_of_mem _ (mem_Ico.mpr (by omega))),
+        mem_XY.mpr rfl⟩
+  · rw [filter_union, filter_eq_self.mpr hs, filter_eq_empty_iff.mpr
+      (show ∀ ⦃l⦄, l ∈ d → ¬ Sunny l from fun l hl ↦ (hd l hl).2), union_empty, hcard]
+
+end
 snip end
 
 determine answer : Set.Ici 3 → Set ℕ := fun _ => {0, 1, 3}
@@ -1342,40 +405,16 @@ problem imo2025_p1 (n : Set.Ici 3) :
       (∀ a b : ℕ, 0 < a → 0 < b → a + b ≤ (n : ℕ) + 1 → ∃ l ∈ lines, !₂[(a : ℝ), b] ∈ l) ∧
       #{l ∈ lines | Sunny l} = k} = answer n := by
   dsimp only [Lean.Elab.WF.paramLet, answer]
-  ext nS
-  simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+  ext k
   constructor
-  · intro ⟨lines, h1, h2, h3, h4⟩
-    let C : coverGridConfig := {
-      lines := lines
-      g := grid n
-      n := n
-      nS := nS
-      lines_count := h1
-      lines_rank := h2
-      lines_cover := by
-        intro x hx
-        simp only [grid, Fin.isValue, exists_and_left, Set.mem_ofPred_eq] at hx
-        obtain ⟨a, ha, b, hb, ha0, hb0, hab⟩ := hx
-        specialize h3 a b ha0 hb0 hab
-        rw [← ha, ← hb, ← vec_repr x] at h3
-        exact h3
-      sunny_count := h4
-      g_is_grid := by rfl
-      }
-    have := C.any_cover
-    grind
-  · intro hS
-    have : n.val ≥ 3 := n.property
-    have : nS ≤ n.val := by lia
-    obtain ⟨C, h⟩ := existsStrongCover n nS this hS
-    use C.lines
-    simp only [C.lines_count, h, C.sunny_count, and_true, true_and]
-    constructor
-    · intro L hL; exact C.lines_rank L hL
-    · intro a b ha0 hb0 hab
-      convert C.lines_cover !₂[(a : ℝ), (b : ℝ)] _
-      rw [C.g_is_grid, point_in_grid]
-      lia
+  · rintro ⟨s, hc, hr, hcov, rfl⟩
+    exact necessary hc hr (x := 1) (y := 1) fun a b ha hb hab ↦ hcov a b ha hb (by omega)
+  · intro hk
+    have hkn : k ≤ n.val := by
+      have hn : 3 ≤ n.val := n.property
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hk
+      omega
+    obtain ⟨s, hc, hr, hcov, hs⟩ := sufficient hkn hk
+    exact ⟨s, hc, hr, fun a b ha hb hab ↦ hcov a b ha hb (by omega), hs⟩
 
 end Imo2025P1
