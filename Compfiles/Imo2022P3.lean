@@ -45,7 +45,7 @@ def Condition (k : ℕ) (S : Finset ℕ) (p : Fin #S ≃ S) : Prop :=
   ∀ i, have : NeZero #S := ⟨i.pos.ne'⟩
   ∃ x : ℕ, 0 < x ∧ ((p i : ℕ) * (p (i + 1) : ℕ)) = x ^ 2 + x + k
 
--- snip begin
+snip begin
 
 /-- Auxiliary condition: `m * n = x ^ 2 + x + k` for some `x : ℕ`. -/
 private def good (k m n : ℕ) : Prop := ∃ x : ℕ, m * n = x ^ 2 + x + k
@@ -399,7 +399,7 @@ private lemma cycle_unique {k : ℕ} :
         have hidx2 : -(b - j) + b = j := by abel
         simpa [q₁, q₂', q₂, hidx, hidx2] using this
 
--- snip end
+snip end
 
 problem imo2023_p3
     {k : ℕ} (_hk : 0 < k) (S : Finset ℕ) (hne : S.Nonempty)

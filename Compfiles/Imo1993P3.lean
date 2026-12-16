@@ -50,7 +50,7 @@ def Solvable (n : ℕ) : Prop := ∃ c : ℤ × ℤ, Relation.ReflTransGen IsMov
 
 determine SolutionSet : Set ℕ := {n | 0 < n ∧ ¬ 3 ∣ n}
 
--- snip begin
+snip begin
 
 /-! ## The parity invariant (impossibility for `3 ∣ n`) -/
 
@@ -531,7 +531,7 @@ lemma solvable_of_pos_not_three_dvd (n : ℕ) (_h0 : 0 < n) (h3 : ¬ 3 ∣ n) : 
     rw [e]
     exact solvable_three_mul_add_two (n / 3)
 
--- snip end
+snip end
 
 problem imo1993_p3 (n : ℕ) : Solvable n ↔ n ∈ SolutionSet := by
   simp only [SolutionSet, Set.mem_ofPred_eq]
