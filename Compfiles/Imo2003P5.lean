@@ -248,8 +248,7 @@ problem imo2003_p5_equality (n : ℕ) (hn : 2 < n) (x : ℕ → ℝ) (hx : Monot
       have h1 : (0 : ℝ) < (n : ℝ) ^ 2 - 1 := by
         rw [sub_pos, one_lt_sq_iff₀ (Nat.cast_nonneg n)]
         exact_mod_cast (show 1 < n by lia)
-      have h2 : (0 : ℝ) < (n : ℝ) := three_pos.trans_le hn3
-      exact div_pos (mul_pos h2 h1) three_pos
+      positivity
     have hDne : D ≠ 0 := ne_of_gt hDpos
     set t : ℝ := C / D with ht
     have hQ'e : Q' = C ^ 2 / D := by rw [key, mul_div_cancel_left₀ Q' hDne]

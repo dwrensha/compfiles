@@ -160,8 +160,7 @@ theorem exists_eval_pos {p : ℝ[X]} (hm : p.Monic) (hd : 1 ≤ p.natDegree) (B 
   have hdeg : 0 < p.degree := natDegree_pos_iff_degree_pos.mp (by lia)
   have hnn : 0 ≤ p.leadingCoeff := by
     have hlc : p.leadingCoeff = 1 := hm
-    rw [hlc]
-    exact zero_le_one
+    positivity
   have hT : Tendsto (fun x : ℝ => p.eval x) atTop atTop :=
     p.tendsto_atTop_of_leadingCoeff_nonneg hdeg hnn
   obtain ⟨c, hc1, hcB⟩ := ((hT.eventually_ge_atTop (1 : ℝ)).and (eventually_gt_atTop B)).exists

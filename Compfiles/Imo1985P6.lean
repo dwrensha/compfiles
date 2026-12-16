@@ -142,7 +142,7 @@ private lemma exists_good :
       (f_continuous h₀ h₁ (Nat.succ_pos N)).continuousAt.eventually (Iio_mem_nhds hN1)
     obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp (hev1.and hev2)
     let b : ℝ := a + δ / 2
-    have hb0 : 0 ≤ b := by dsimp [b]; linarith
+    have hb0 : 0 ≤ b := by positivity
     have hab : a < b := by dsimp [b]; linarith
     have hdist : dist b a < δ := by
       rw [Real.dist_eq, show b - a = δ / 2 by ring, abs_of_pos (half_pos hδ)]
@@ -186,8 +186,7 @@ private lemma lt_not_both_good {a b : ℝ} (hab : a < b)
       rw [hd_step m hm]
       have hma := (ha m hm).1
       have hmb := (hb m hm).1
-      have hinv : (0 : ℝ) < 1 / (m : ℝ) := by positivity
-      nlinarith
+      positivity
   have hd_grow : ∀ n, 2 ≤ n → (3 / 2 : ℝ) * d n ≤ d (n + 1) := by
     intro n hn
     have hn_pos : 0 < n := by omega

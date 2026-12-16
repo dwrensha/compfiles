@@ -131,7 +131,7 @@ theorem sub_mod_eq_add_mod {a b c : Nat} (h : b ≤ a) (cnz : c ≠ 0) : (a - b)
     · exact h
   apply le_of_lt
   apply Nat.mod_lt
-  exact Nat.zero_lt_of_ne_zero cnz
+  positivity
 
 end Nat
 

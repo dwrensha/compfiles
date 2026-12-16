@@ -168,7 +168,7 @@ problem usa2000_p1 :
      have h9 : (A + B - 4 * ↑N) / 2 ^ (N : ℝ) ≤ 0 := div_nonpos_of_nonpos_of_nonneg h8 h130
      calc _ ≤ _ := h4 N
           _ ≤ 0 := h9
-          _ < _ := by rw [one_div_pos]; exact Real.rpow_pos_of_pos h10 _
+          _ < _ := by positivity
 
   -- However, by the very convex condition, f(2⁻ⁿ) + f(-2⁻ⁿ) ≥ 1/2ⁿ⁻².
   have h20 := hc (2 ^(-(N:ℝ))) (-2 ^(-(N:ℝ)))

@@ -55,8 +55,7 @@ lemma one_div_den_le_abs_rat {q : ℚ} (hq : q ≠ 0) :
     1 / (q.den : ℝ) ≤ |(q : ℝ)| := by
   have hnum_real : (1 : ℝ) ≤ |(q.num : ℝ)| := by
     exact_mod_cast Int.one_le_abs (Rat.num_ne_zero.2 hq)
-  have hden_pos : 0 < (q.den : ℝ) := by
-    exact_mod_cast Rat.den_pos q
+  have hden_pos : 0 < (q.den : ℝ) := by positivity
   rw [Rat.cast_def, abs_div, abs_of_pos hden_pos]
   exact (div_le_div_iff_of_pos_right hden_pos).2 hnum_real
 
@@ -80,7 +79,7 @@ lemma one_div_den_le_dist_of_dvd_den
   have hlower := one_div_den_le_abs_rat (q := r - s) (sub_ne_zero.mpr hne)
   have hmono : 1 / (e : ℝ) ≤ 1 / ((r - s).den : ℝ) := by
     exact one_div_le_one_div_of_le
-      (by exact_mod_cast Rat.den_pos (r - s) : (0 : ℝ) < (r - s).den)
+      (by positivity : (0 : ℝ) < (r - s).den)
       (by exact_mod_cast hden_le_e : ((r - s).den : ℝ) ≤ e)
   exact hmono.trans (by simpa [Rat.cast_sub] using hlower)
 

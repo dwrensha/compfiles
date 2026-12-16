@@ -54,9 +54,7 @@ lemma map_mean3_le_mean3_map_of_concaveOn
   set p := ![a, b, c] with hp
   have h₀ : ∀ i ∈ Finset.univ, 0 ≤ w i := by
     intro i hi
-    rw [hw]
-    dsimp
-    norm_num
+    positivity
   have h₁ : ∑ i ∈ Finset.univ, w i = 1 := by
     rw [Fin.sum_univ_three, hw]
     dsimp

@@ -121,7 +121,7 @@ lemma key {a b c τ o₁ o₂ o₃ z₁ z₂ z₃ : ℝ} (ha0 : 0 < a) (ha1 : a 
   have hS0 : S ≠ 0 := by
     have : S = 3 * D * (a + b + c + 1) := by rw [hS, hn, hD]; linear_combination -hF
     rw [this]
-    exact mul_ne_zero (mul_ne_zero three_ne_zero hD0) (by positivity)
+    positivity
   -- Solve for `c`, `τ` and `(z₁, z₂, z₃)` in terms of `a` and `b`.
   have hc : c = n / (3 * D) := by
     rw [eq_div_iff (mul_ne_zero three_ne_zero hD0), hn, hD]; linear_combination hF

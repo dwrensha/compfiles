@@ -461,9 +461,7 @@ lemma card_eq_of_equality_case {n : ℕ} (hn : 2 ≤ n) (x : Fin n → ℝ) (lam
     ((univ.powerset.filter (fun A => lam ≤ ∑ i ∈ A, x i)).card : ℝ) =
       (2 : ℝ) ^ ((n : ℤ) - 3) / lam ^ 2 := by
   set r := (1 : ℝ) / Real.sqrt 2 with hr
-  have hr_pos : 0 < r := by
-    rw [hr]
-    exact one_div_pos.mpr (Real.sqrt_pos.mpr (by norm_num))
+  have hr_pos : 0 < r := by positivity
   have hr_sq : r ^ 2 = 1 / 2 := by
     rw [hr, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
     ring

@@ -500,7 +500,7 @@ lemma alice_wins {c : ℝ} (hc : Real.sqrt 2 / 2 < c) : ∃ s : Strategy, s.Winn
   -- The key inequality: Alice's budget at time N exceeds √(N + 2).
   have hkey : Real.sqrt ((N : ℝ) + 2) < c * ((N : ℝ) + 1) - Real.sqrt 2 * M := by
     have hNc : (N : ℝ) = 2 * (M : ℝ) := by rw [hN]; push_cast; ring
-    have hpos : 0 < c + 2 * (c - Real.sqrt 2 / 2) * M := by nlinarith [mul_pos hε hMpos]
+    have hpos : 0 < c + 2 * (c - Real.sqrt 2 / 2) * M := by positivity
     rw [show c * ((N : ℝ) + 1) - Real.sqrt 2 * M = c + 2 * (c - Real.sqrt 2 / 2) * M from
       by rw [hNc]; ring, hNc, Real.sqrt_lt' hpos]
     nlinarith [mul_lt_mul_of_pos_right hε2 hMpos, sq_nonneg c,

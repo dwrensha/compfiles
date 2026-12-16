@@ -300,7 +300,7 @@ problem usa1999_p3 (p : ℕ) (hp : p.Prime) (hp2 : 2 < p) (a b c d : ℤ)
     rw [e1, e2, e3, e4] at h2
     have h3 : (((n * A).val + (n * B).val + (n * C).val + (n * D).val : ℕ) : ℝ)
         = 2 * (p : ℝ) := by
-      have hpR : (p : ℝ) ≠ 0 := by exact_mod_cast hp.pos.ne'
+      have hpR : (p : ℝ) ≠ 0 := by positivity
       have h4 := congrArg (· * (p : ℝ)) h2
       rw [add_mul, add_mul, add_mul] at h4
       rw [div_mul_cancel₀ _ hpR, div_mul_cancel₀ _ hpR, div_mul_cancel₀ _ hpR,
@@ -420,7 +420,7 @@ problem usa1999_p3 (p : ℕ) (hp : p.Prime) (hp2 : 2 < p) (a b c d : ℤ)
         1 / (chi p (-(m * C')) - 1) + 1 / (chi p (-(m * D')) - 1)) = (p : ℂ) * (-2) := by
       rw [mul_add, mul_add, mul_add, h2]
       ring
-    exact mul_left_cancel₀ (by exact_mod_cast hp.pos.ne' : (p : ℂ) ≠ 0) h3
+    exact mul_left_cancel₀ (by positivity : (p : ℂ) ≠ 0) h3
   -- clearing denominators: the symmetric relation, valid for every `m`
   have symEq : ∀ m : ZMod p,
       2 + (chi p ((-(A' + B' + C')) * m) + chi p ((-(A' + B' + D')) * m) +
@@ -545,7 +545,7 @@ problem usa1999_p3 (p : ℕ) (hp : p.Prime) (hp2 : 2 < p) (a b c d : ℤ)
           (if B' + C' + D' = 0 then (1 : ℂ) else 0)))
           = (p : ℂ) * (2 * (if A' + B' + C' + D' = 0 then (1 : ℂ) else 0)) := by
         linear_combination bigSum
-      exact mul_left_cancel₀ (by exact_mod_cast hp.pos.ne' : (p : ℂ) ≠ 0) h6
+      exact mul_left_cancel₀ (by positivity : (p : ℂ) ≠ 0) h6
     by_cases hT : A' + B' + C' + D' = 0
     · exact hT
     · rw [ite_eq_right hT, mul_zero] at h5
@@ -644,7 +644,7 @@ problem usa1999_p3 (p : ℕ) (hp : p.Prime) (hp2 : 2 < p) (a b c d : ℤ)
       exact_mod_cast hz
     have h3 : A' + A' = 2 * A' := by ring
     rw [h3]
-    exact mul_ne_zero h2 hA'0
+    positivity
   -- at least one of `A' + B'`, `A' + C'`, `A' + D'` vanishes
   have hone : A' + B' = 0 ∨ A' + C' = 0 ∨ A' + D' = 0 := by
     rw [ite_eq_left (sub_self A'), ite_eq_right h2A] at hFinal
@@ -663,7 +663,7 @@ problem usa1999_p3 (p : ℕ) (hp : p.Prime) (hp2 : 2 < p) (a b c d : ℤ)
       have h6 : (p : ℂ) * (1 + ((if B' - A' = 0 then (1 : ℂ) else 0) +
           ((if C' - A' = 0 then (1 : ℂ) else 0) + (if D' - A' = 0 then (1 : ℂ) else 0)))) = 0 := by
         linear_combination hFinal
-      exact mul_left_cancel₀ (by exact_mod_cast hp.pos.ne' : (p : ℂ) ≠ 0)
+      exact mul_left_cancel₀ (by positivity : (p : ℂ) ≠ 0)
         (h6.trans (mul_zero (p : ℂ)).symm)
     split_ifs at h5 <;> norm_num at h5
   -- turn a vanishing pair of inverses into a vanishing pair

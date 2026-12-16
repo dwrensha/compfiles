@@ -44,7 +44,7 @@ lemma schur (a b c : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
 
   have h6 : 0 ≤ (a - b) * (a * (a - c) - b * (b - c)) := by
     apply mul_nonneg
-    · exact sub_nonneg_of_le Hba
+    · positivity
     · nlinarith
 
   rw [← h5] at h6

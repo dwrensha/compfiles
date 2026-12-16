@@ -136,7 +136,7 @@ lemma exists_alternating_multiple {n u : ℕ} (hu : Nat.Coprime u 10)
   obtain ⟨hniceJ, hlenJ, hofJ⟩ := nice_flatten_replicate hnice hlen t
   have hJlen : 0 < ((List.replicate t L).flatten).length := by
     rw [hlenJ]
-    exact Nat.mul_pos ht0 hlpos
+    positivity
   have hJne : (List.replicate t L).flatten ≠ [] := List.ne_nil_of_length_pos hJlen
   have hlast : ∀ h : (List.replicate t L).flatten ≠ [],
       ((List.replicate t L).flatten).getLast h ≠ 0 := by

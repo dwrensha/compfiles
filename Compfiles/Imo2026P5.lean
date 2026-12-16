@@ -168,10 +168,7 @@ lemma absurd_lt (f : PositiveReal → PositiveReal) (h : IsAdmissible f) (a b : 
   set q := (f a : ℝ) - (a : ℝ) with hq
   have hqp : (0 : ℝ) < q - p := by linarith
   set K := |(b : ℝ) - (a : ℝ) - p| + p / 2 with hK
-  have hKpos : (0 : ℝ) ≤ K := by
-    rw [hK]
-    have h1 := abs_nonneg ((b : ℝ) - (a : ℝ) - p)
-    linarith [h1, hb]
+  have hKpos : (0 : ℝ) ≤ K := by positivity
   obtain ⟨n, hn⟩ := exists_nat_gt ((K ^ 2 / (4 * (q - p)) - (b : ℝ) + p / 2) / q)
   have hnq : K ^ 2 / (4 * (q - p)) - (b : ℝ) + p / 2 < (n : ℝ) * q := (div_lt_iff₀ ha).mp hn
   set m := ⌊((n : ℝ) * q) / p + 1 / 2⌋₊ with hm
@@ -273,9 +270,7 @@ lemma ascend (f : PositiveReal → PositiveReal) (h : IsAdmissible f) (a : Posit
   have htpos : (0 : ℝ) < (t : ℝ) := t.2
   have h2dt : (0 : ℝ) < 2 * d * (t : ℝ) := mul_pos (mul_pos two_pos hd) htpos
   set δ := Real.sqrt (2 * d * (t : ℝ)) / 2 with hδ_def
-  have hδ : (0 : ℝ) < δ := by
-    have hs := Real.sqrt_pos_of_pos h2dt
-    linarith [hδ_def, hs]
+  have hδ : (0 : ℝ) < δ := by positivity
   set i := ⌊((x : ℝ) - (t : ℝ)) / δ⌋₊ with hi_def
   have hxt : (0 : ℝ) ≤ (x : ℝ) - (t : ℝ) := sub_nonneg.mpr (le_of_lt htx)
   have hi_le : (i : ℝ) ≤ ((x : ℝ) - (t : ℝ)) / δ :=

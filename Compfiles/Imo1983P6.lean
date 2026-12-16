@@ -50,14 +50,7 @@ lemma cauchy_schwarz_equals {ι: Type*} (s : Finset ι)
     linarith
   have h3 : ∑ i ∈ s, f i^2 ≠ 0 := by
     obtain ⟨ii, hii, hiif⟩ := hf
-    have h6 : ∀ i ∈ s, f i ^ 2 = f i * f i := by
-      intro h hi
-      exact pow_two (f h)
-    rw [Finset.sum_congr rfl h6]
-    intro H
-    rw [Finset.sum_mul_self_eq_zero_iff] at H
-    specialize H ii hii
-    contradiction
+    positivity
   obtain ⟨t0, ht0, -⟩ := (discrim_eq_zero_iff h3).mp h2
   rw [← h1] at ht0
   unfold q at ht0
@@ -175,7 +168,7 @@ problem imo1983_p6 (T : Affine.Triangle ℝ (EuclideanSpace ℝ (Fin 2))) :
   set z := (a + b - c) / 2
   have hx : 0 < x := by unfold x; linarith
   have hy : 0 < y := by unfold y; linarith
-  have hz : 0 < z := by unfold z; linarith
+  have hz : 0 < z := by positivity
 
   constructor
   · suffices H : x * y * z * (z + x + y) ≤ x * y ^3 + y * z^3 + z * x ^3 by

@@ -161,7 +161,7 @@ lemma good_of_good_of_good {k M q r : ℕ} (hM : Nat.Prime M) (hq : q < M) (hr :
       exact this h
   have hw0 : 0 ≤ max z (-1 - z) := by
     by_cases h : 0 ≤ z
-    · exact le_max_of_le_left h
+    · positivity
     · exact le_max_of_le_right (by lia)
   have hww : max z (-1 - z) ^ 2 + max z (-1 - z) = z ^ 2 + z := by
     by_cases h : 0 ≤ z

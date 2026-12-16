@@ -110,7 +110,7 @@ problem usa1999_p4 (n : ℕ) (hn : 3 < n) (a : Fin n → ℝ)
       rw [hSdef, hMdef]
       linarith [hsum, hp]
     have hSpos : 0 < S := by
-      have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by lia)
+      have hnpos : (0 : ℝ) < n := by positivity
       linarith [hSM, hMpos, hnpos]
     -- Bound the two parts of `∑ aᵢ²`: on `P` use `aᵢ² ≤ 2aᵢ`, on `N` the
     -- cross terms of `M²` are nonnegative.

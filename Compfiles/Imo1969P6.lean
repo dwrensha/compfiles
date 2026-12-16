@@ -95,7 +95,7 @@ problem imo1969_p6 (x₁ x₂ y₁ y₂ z₁ z₂ : ℝ)
   have hDpos : 0 < D := lt_of_lt_of_le (sq_pos_of_pos (add_pos hp hq)) hD
   have hkey₁ : 8 * (a * b) ≤ (a + b) * (p + q) ^ 2 := by
     have hprod : (0 : ℝ) ≤ (p - q) ^ 2 * ((p + q) ^ 2 + 2 * (p * q)) :=
-      mul_nonneg (sq_nonneg _) (by linarith only [mul_pos hp hq, sq_nonneg (p + q)])
+      mul_nonneg (sq_nonneg _) (by positivity)
     rw [← hp₂, ← hq₂]
     linarith only [hprod]
   have hkey : 8 * (a * b) ≤ (a + b) * D :=

@@ -101,9 +101,7 @@ lemma aux₃ {a b : Real.Angle} (h : 2 • a + 2 • b = Real.pi)
           ≤ |a'| + |b'| := abs_add_le a' b'
         _ < Real.pi / 2 + Real.pi / 2 := add_lt_add ha hb
         _ = Real.pi := by ring
-    have h₂ : 0 ≤ Real.pi / 2 := by
-      apply div_nonneg Real.pi_nonneg
-      norm_num
+    have h₂ : 0 ≤ Real.pi / 2 := by positivity
     have h₃ : |a' + b'| + |Real.pi / 2| < 2 * Real.pi := by
       calc |a' + b'| + |Real.pi / 2|
             < Real.pi + |Real.pi / 2| := add_lt_add_left h₁ _

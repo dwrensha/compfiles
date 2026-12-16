@@ -371,12 +371,10 @@ lemma exists_good_seq_of_nine_le {n : ℕ} (hn : 9 ≤ n) :
       rcases hr with hrp | hrq
       · rw [hrp]
         show (if p = p then x else if p = q then y else 1) ≠ 0
-        rw [ite_eq_left rfl]
-        exact hx
+        positivity
       · rw [hrq]
         show (if q = p then x else if q = q then y else 1) ≠ 0
-        rw [ite_eq_right (ne_of_lt hplt).symm, ite_eq_left rfl]
-        exact hy
+        positivity
     · intro k hk
       apply condition_of_sum_eq_zero _ k hk
       have hsplit : ∑ j ∈ Finset.Icc 1 n, (j : ℤ) * mulSeq {p, q} (cfun p q x y) j

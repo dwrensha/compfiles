@@ -74,7 +74,7 @@ lemma sum_div_pow_le_one (P : Finset ℕ) (v : ℕ → ℕ) :
     exact pow_pos hp₀P.pos _
   have hNpos : 0 < N := by
     rw [hNeq]
-    exact Nat.mul_pos hMpos hqqpos
+    positivity
   have hMpos' : (0 : ℚ) < M := by exact_mod_cast hMpos
   have hqqpos' : (0 : ℚ) < qq := by exact_mod_cast hqqpos
   have hqq2 : 2 ≤ qq := by
@@ -206,7 +206,7 @@ lemma sum_div_pow_le_one (P : Finset ℕ) (v : ℕ → ℕ) :
       have h5 : (0 : ℚ) ≤ ((qq : ℚ) - 2) * (M - 2) := by
         have h6 : (2 : ℚ) ≤ qq := by exact_mod_cast hqq2
         have h7 : (2 : ℚ) ≤ M := by exact_mod_cast hM2
-        exact mul_nonneg (by linarith) (by linarith)
+        positivity
       have h8 : (5 : ℚ) ≤ (qq : ℚ) + M := by exact_mod_cast hsum5
       nlinarith [h5, h8]
     have h9 : 1 / (qq : ℚ) + 1 / (M : ℚ) + 1 / ((qq : ℚ) * M) ≤ 1 := by

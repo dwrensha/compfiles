@@ -237,7 +237,7 @@ lemma lemma_1'
           rw [h0] at ht2
           simp at ht2
           exact absurd ht2 (ne_of_gt hc)
-        · exact lt_of_le_of_ne ht6 (Ne.symm h0)
+        · positivity
       have hn : 0 < n := by
         have hpos : (0 : ℤ) < 2 * m * n := by rw [← ht2]; exact hpos_c
         exact pos_of_mul_pos_right hpos (by linarith)
@@ -294,7 +294,7 @@ lemma lemma_1'
           rw [h0] at ht2
           simp at ht2
           exact absurd ht2 (ne_of_gt hb)
-        · exact lt_of_le_of_ne ht6 (Ne.symm h0)
+        · positivity
       have hn : 0 < n := by
         have hpos : (0 : ℤ) < 2 * m * n := by rw [← ht2]; exact hpos_b2
         exact pos_of_mul_pos_right hpos (by linarith)
@@ -317,7 +317,7 @@ lemma lemma_1'
             rw [h0] at hu2
             simp at hu2
             linarith
-          · exact lt_of_le_of_ne hu6 (Ne.symm h0)
+          · positivity
         have hq : 0 < q := by
           have hpos : (0 : ℤ) < 2 * p * q := by rw [← hu2]; exact hm
           exact pos_of_mul_pos_right hpos (by linarith)
@@ -339,7 +339,7 @@ lemma lemma_1'
             rw [h0] at hu2
             simp at hu2
             linarith
-          · exact lt_of_le_of_ne hu6 (Ne.symm h0)
+          · positivity
         have hq : 0 < q := by
           have hpos : (0 : ℤ) < 2 * p * q := by rw [← hu2]; exact hn
           exact pos_of_mul_pos_right hpos (by linarith)

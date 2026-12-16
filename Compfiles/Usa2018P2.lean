@@ -289,12 +289,8 @@ theorem hfn_one : hfn f 1 = 0 := by
 include fe in
 theorem hfn_jensen {s t : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     hfn f ((s + t) / 2) = (hfn f s + hfn f t) / 2 := by
-  have hs : (0:ℝ) < (2 * s + 1) / 8 := by
-    have h2s : (0:ℝ) < 2 * s + 1 := by linarith
-    positivity
-  have ht : (0:ℝ) < (2 * t + 1) / 8 := by
-    have h2t : (0:ℝ) < 2 * t + 1 := by linarith
-    positivity
+  have hs : (0:ℝ) < (2 * s + 1) / 8 := by positivity
+  have ht : (0:ℝ) < (2 * t + 1) / 8 := by positivity
   have hst : (2 * s + 1) / 8 + (2 * t + 1) / 8 < 1 := by linarith
   have key := g_jensen fe hs ht hst
   have e : ((2 * s + 1) / 8 + (2 * t + 1) / 8) / 2 = (2 * ((s + t) / 2) + 1) / 8 := by ring
@@ -304,9 +300,7 @@ theorem hfn_jensen {s t : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (ht0 : 0 ≤ t) (
 
 include fpos fe in
 theorem hfn_bdd {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) : |hfn f t| ≤ 1 := by
-  have hu0 : (0:ℝ) < (2 * t + 1) / 8 := by
-    have h2t : (0:ℝ) < 2 * t + 1 := by linarith
-    positivity
+  have hu0 : (0:ℝ) < (2 * t + 1) / 8 := by positivity
   have hu1 : (2 * t + 1) / 8 < 1 := by linarith
   have gu0 := g_pos fpos hu0 hu1
   have gu1 := g_lt_one fpos fe hu0 hu1
@@ -523,8 +517,7 @@ theorem backward {f : ℝ → ℝ} {k : ℝ} (hk : k ∈ Set.Icc (-1 / 2) 1)
       rcases eq_or_lt_of_le h with h0 | h0
       · have e3 : (0:ℝ) < (1 - k) / 3 := by linarith
         linarith
-      · have e4 : (0:ℝ) < k / (x + 1) := by positivity
-        linarith
+      · positivity
     · have h11 : (1:ℝ) / (x + 1) < 1 := by
         rw [div_lt_one hx1]
         linarith

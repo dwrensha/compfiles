@@ -67,7 +67,7 @@ lemma recurrent_averages_absurd
     (hx_avg : ∀ n ≥ N, (n : ℝ) * x n < ∑ k ∈ Finset.range n, x k)
     (hx_step : ∀ n, ε ≤ |x (n + 1) - x n|) :
     False := by
-  have hN' : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by lia : 0 < N)
+  have hN' : (0 : ℝ) < (N : ℝ) := by positivity
   -- every term is below the average of the previous ones
   have hx_lt_avg : ∀ n ≥ N, x n < (∑ k ∈ Finset.range n, x k) / n := by
     intro n hn

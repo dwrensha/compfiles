@@ -43,7 +43,7 @@ problem imo1993_p1 : ∀ n > 1, ¬∃ p q : ℤ[X], f n = p*q ∧ ¬ isConstant 
     rw [zero_pow, zero_pow]
     · simp
     · exact Nat.sub_ne_zero_iff_lt.mpr n_gt_1
-    · exact Nat.ne_zero_of_lt n_gt_1
+    · positivity
 
   have h1' : (b.coeff 0) * (c.coeff 0) = 3 := by
     repeat rw [coeff_zero_eq_eval_zero]

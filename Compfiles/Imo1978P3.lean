@@ -54,7 +54,7 @@ noncomputable def a (n : ℕ) : ℕ := (⌊(n : ℝ) * φ⌋).toNat
 lemma a_eq (n : ℕ) : (a n : ℤ) = ⌊(n : ℝ) * φ⌋ := by
   unfold a
   rw [Int.toNat_of_nonneg]
-  exact Int.floor_nonneg.mpr (by positivity)
+  positivity
 
 /-- `a n + n = ⌊n·φ²⌋`, using `φ² = φ + 1`. -/
 lemma a_add_eq (n : ℕ) : ((a n : ℤ) + n) = ⌊(n : ℝ) * φ ^ 2⌋ := by

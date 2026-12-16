@@ -127,7 +127,7 @@ lemma aux_1
         have h₅₃: 0 ≤ t ^ 2 - 4 := by linarith
         have h₅₄: 0 ≤ 5 * t ^ 2 - 4 := by linarith
         rw [h₅₁]
-        exact Left.mul_nonneg h₅₄ h₅₃
+        positivity
       linarith
   refine le_trans h₅ ?_
   rw [h₄] at h₃

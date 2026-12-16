@@ -60,7 +60,7 @@ lemma apPoly_degree (k d : ℕ) : (apPoly k d).degree = k := by
 lemma coeff_X_add_C_nonneg {c : ℤ} (hc : 0 ≤ c) (j : ℕ) :
     0 ≤ (X + C c : ℤ[X]).coeff j := by
   rw [coeff_add, coeff_X, coeff_C]
-  split_ifs with h1 h2 h2 <;> simp_all
+  positivity
 
 /-- Coercion of a `ℕ+`-valued product to `ℤ`. -/
 lemma pnat_prod_coe {ι : Type*} (s : Finset ι) (f : ι → ℕ+) :
@@ -648,7 +648,7 @@ lemma diff_eventually_const {k : ℕ} (hk : 2 ≤ k) {P : Polynomial ℤ} (hmon 
 lemma apPoly_coeff_nonneg_aux (d : ℕ) (s : Finset ℕ) (n : ℕ) :
     0 ≤ (∏ i ∈ s, (X + C ((i + 1) * d : ℤ))).coeff n := by
   induction s using Finset.induction generalizing n with
-  | empty => rw [Finset.prod_empty, coeff_one]; split_ifs <;> norm_num
+  | empty => rw [Finset.prod_empty, coeff_one]; positivity
   | insert i s hi ih =>
       rw [Finset.prod_insert hi, coeff_mul]
       apply Finset.sum_nonneg
@@ -692,7 +692,7 @@ lemma backward_bounded {k : ℕ} (hk : 2 ≤ k) {P : Polynomial ℤ} (hmon : P.M
     have h4 : ∑ j ∈ Finset.range k, P.coeff j * (V : ℤ) ^ j = 0 := by linarith [h3]
     rw [Finset.sum_eq_zero_iff_of_nonneg (fun j hj => by
       exact mul_nonneg (hcoef j (Nat.le_of_lt (Finset.mem_range.1 hj)))
-        (pow_nonneg (by exact_mod_cast (by lia : (0 : ℤ) ≤ V)) j))] at h4
+        (pow_nonneg (by positivity) j))] at h4
     intro j hj
     have h5 := h4 j (Finset.mem_range.2 hj)
     have h6 : (0 : ℤ) < (V : ℤ) := by exact_mod_cast hV1
@@ -872,8 +872,7 @@ lemma backward_unbounded {k : ℕ} (hk : 2 ≤ k) {P : Polynomial ℤ} (hmon : P
           have ht0 : 0 ≤ t := by
             have hm'' := hmono (show m' ≤ m' + 1 by lia)
             have h'' : (A m' : ℤ) ≤ (A (m' + 1) : ℤ) := by exact_mod_cast hm''
-            rw [ht]
-            linarith
+            positivity
           have hpos' : (0 : ℤ) < (A m' : ℤ) := by exact_mod_cast hpos m'
           rcases lt_trichotomy t c with htc | htc | htc
           · have hlt : ∏ i ∈ Finset.range k, ((A m' : ℤ) + t + (i : ℤ) * c) <

@@ -139,7 +139,7 @@ theorem Writable.exists_rep {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (hmn : m.Copri
     refine ⟨2 * a * c, a * d + b * c, hne, ?_, ?_, hne1⟩
     · have hb' : (b : ℚ) ≠ 0 := by exact_mod_cast hb
       have hd' : (d : ℚ) ≠ 0 := by exact_mod_cast hd
-      have hbd' : ((b * d : ℤ) : ℚ) ≠ 0 := by exact_mod_cast mul_ne_zero hb hd
+      have hbd' : ((b * d : ℤ) : ℚ) ≠ 0 := by positivity
       have hne' : ((a * d + b * c : ℤ) : ℚ) ≠ 0 := by exact_mod_cast hne
       have hsum : (a : ℚ) / (b : ℚ) + (c : ℚ) / (d : ℚ) =
           ((a * d + b * c : ℤ) : ℚ) / (b * d) := by
@@ -231,9 +231,7 @@ problem usa2019_p5 (m n : ℕ) (hm : 0 < m) (hn : 0 < n) (hmn : m.Coprime n) :
       (y := (n : ℚ) / (m : ℚ)) (by lia) Writable.base₁ Writable.base₂
     have hm0 : (m : ℚ) ≠ 0 := by exact_mod_cast hm.ne'
     have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
-    have hmn0 : (m : ℚ) + (n : ℚ) ≠ 0 := by
-      have h1 : (0 : ℚ) < (m : ℚ) + (n : ℚ) := by exact_mod_cast (by lia)
-      exact ne_of_gt h1
+    have hmn0 : (m : ℚ) + (n : ℚ) ≠ 0 := by positivity
     have e3 : ((n : ℚ) * ((m : ℚ) / (n : ℚ)) + (m : ℚ) * ((n : ℚ) / (m : ℚ))) /
         ((2 ^ k : ℕ) : ℚ) = 1 := by
       have hkc : ((2 ^ k : ℕ) : ℚ) = (m : ℚ) + (n : ℚ) := by

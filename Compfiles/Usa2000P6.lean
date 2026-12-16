@@ -172,7 +172,7 @@ theorem min_kernel_nonneg {ι : Type*} [DecidableEq ι] (z : ι → ℝ) :
         exact (Finset.sum_subset (T.erase_ssubset hi₀).subset hvi').symm
       rw [hsplit, hrestrict]
       apply add_nonneg
-      · exact mul_nonneg ht (sq_nonneg _)
+      · positivity
       · exact ih _ (T.erase_ssubset hi₀) (fun i => s i - s i₀)
           (fun i hi => sub_nonneg.mpr (hmin i (Finset.mem_of_mem_erase hi)))
 

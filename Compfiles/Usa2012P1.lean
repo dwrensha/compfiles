@@ -196,7 +196,7 @@ lemma not_isGood_of_le_twelve {n : ℕ} (h3 : 3 ≤ n) (h12 : n ≤ 12) : ¬ IsG
       _ = (n : ℝ) * 1 := by rw [mul_one]
       _ = (n : ℝ) * counterexSeq n ⟨0, hn0'⟩ := by rw [h0]
       _ ≤ (n : ℝ) * counterexSeq n j :=
-          mul_le_mul_of_nonneg_left (ha_mono _ _ (by show (0 : ℕ) ≤ j.val; lia)) (le_of_lt hn0)
+          mul_le_mul_of_nonneg_left (ha_mono _ _ (by positivity)) (le_of_lt hn0)
   -- But no three terms form an acute triangle: for `p < q < r` we have
   -- `a p ^ 2 + a q ^ 2 = F_{p+1} + F_{q+1} ≤ F_q + F_{q+1} = F_{q+2} ≤ F_{r+1} = a r ^ 2`.
   have key : ∀ p q r : Fin n, p < q → q < r →

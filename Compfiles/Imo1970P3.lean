@@ -127,11 +127,11 @@ problem imo1970_p3 :
       have h1 : seq.a k ≤ seq.a (k + 1) := seq.a_mono (Nat.le_succ k)
       have h2 : 0 < seq.a (k + 1) := seq_pos seq (k + 1)
       have h3 : seq.a k / seq.a (k + 1) ≤ 1 := (div_le_one h2).mpr h1
-      exact div_nonneg (sub_nonneg.mpr h3) (Real.sqrt_nonneg _)
+      positivity
 
     · -- b_n < 2
       cases n with
-      | zero => simp only [b_seq, Finset.range_zero, Finset.sum_empty, zero_lt_two]
+      | zero => positivity
       | succ n =>
         -- Use telescoping sum
         -- Change of index: the k-th term for k ≥ 1 is bounded by 2(1/√a_{k-1} - 1/√a_k)

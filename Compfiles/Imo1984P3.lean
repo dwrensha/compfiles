@@ -59,7 +59,7 @@ problem imo1984_p3 {ι : Type*} [Fintype ι] (O A : ℂ) (hOA : O ≠ A) (color 
       ∃ c : ι, c ∈ S ρ ∧ c ∉ S r := by
     intro ρ r hρ hρr hbound
     set θ₀ : ℝ := ρ * (r - ρ) with hθ₀
-    have hθpos : 0 < θ₀ := by rw [hθ₀]; exact mul_pos hρ (sub_pos.mpr hρr)
+    have hθpos : 0 < θ₀ := by positivity
     have hθmem : θ₀ ∈ Set.Ioc (-Real.pi) Real.pi :=
       ⟨by have hπ := Real.pi_pos; linarith, by have hπ := Real.pi_gt_three; linarith⟩
     set w : ℂ := (ρ / ‖A - O‖ : ℝ) * (Complex.cos θ₀ + Complex.sin θ₀ * Complex.I) with hw

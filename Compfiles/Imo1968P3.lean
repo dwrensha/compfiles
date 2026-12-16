@@ -64,7 +64,7 @@ lemma sol_structure_f (a b c : ℝ) (a_ne_zero : a ≠ 0) :
     have key : ∀ x, f a b c x = a * (x + (b-1)/(2*a))^2 := by
       intro x; simp [f, csq]; field_simp; ring
     by_cases ha : (0 : ℝ) ≤ a
-    · left; intro x; rw [key]; exact mul_nonneg ha (sq_nonneg _)
+    · left; intro x; rw [key]; positivity
     · right; intro x; rw [key]; exact mul_nonpos_of_nonpos_of_nonneg (not_le.mp ha).le (sq_nonneg _)
   -- Part 3: discrim > 0 → two distinct roots
   · have ⟨s, hs⟩ : ∃ s : ℝ, discrim a (b-1) c = s * s :=

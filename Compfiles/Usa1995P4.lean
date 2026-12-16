@@ -294,7 +294,7 @@ lemma clearPoly_eq_of_large (a : ℕ → ℤ)
   have hm1 : 1 ≤ m := by lia
   set Z : ℤ := (clearPoly q N).eval (m : ℤ) - (denomProd q N : ℤ) * a m with hZ
   by_contra hne
-  have hZne : Z ≠ 0 := by rw [hZ]; exact sub_ne_zero.mpr hne
+  have hZne : Z ≠ 0 := by positivity
   -- The lcm of `m, m - 1, ..., m - N` divides `Z`.
   have hpoint : ∀ i ∈ Finset.range (N + 1), (m - i) ∣ Z.natAbs := by
     intro i hi
@@ -336,7 +336,7 @@ lemma clearPoly_eq_of_large (a : ℕ → ℤ)
           have h2 : |(denomProd q N : ℤ) * a m| ≤
               (denomProd q N : ℤ) * ((C₁ : ℤ) * (m : ℤ) ^ N) := by
             rw [abs_mul, abs_of_nonneg (Int.natCast_nonneg (denomProd q N))]
-            exact mul_le_mul_of_nonneg_left (hC₁ m hm1) (by exact_mod_cast Nat.zero_le _)
+            exact mul_le_mul_of_nonneg_left (hC₁ m hm1) (by positivity)
           exact add_le_add (hC m hm1) h2
       _ = ((C + denomProd q N * C₁ : ℕ) : ℤ) * (m : ℤ) ^ N := by push_cast; ring
   -- Combining the bounds gives `m ^ (N + 1) ≤ B * m ^ N`, hence `m ≤ B`:
@@ -370,7 +370,7 @@ lemma clearPoly_eq_of_large (a : ℕ → ℤ)
     rwa [h'] at h
   rw [pow_succ (m : ℤ) N, mul_comm (((2 ^ (N + 1) * N ^ (N * (N + 1)) *
       (C + denomProd q N * C₁) : ℕ) : ℤ)) ((m : ℤ) ^ N)] at hfinal
-  have hmpos : (0 : ℤ) < (m : ℤ) ^ N := pow_pos (by exact_mod_cast (by lia : 0 < m)) N
+  have hmpos : (0 : ℤ) < (m : ℤ) ^ N := pow_pos (by positivity) N
   have hmle : (m : ℤ) ≤
       ((2 ^ (N + 1) * N ^ (N * (N + 1)) * (C + denomProd q N * C₁) : ℕ) : ℤ) :=
     (mul_le_mul_iff_right₀ hmpos).mp hfinal

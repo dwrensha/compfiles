@@ -140,7 +140,7 @@ lemma primesum_inv_sq_le (M : ℕ) (hM : 50 ≤ M) :
         ring
       rw [hid]
       apply one_div_le_one_div_of_le
-      · exact mul_pos (by linarith) (by linarith)
+      · positivity
       · nlinarith [hk1q, h2q]
     calc ∑ k ∈ Finset.Ico 50 (M + 1), (1 : ℚ) / k ^ 2
         ≤ ∑ k ∈ Finset.Ico 50 (M + 1), ((1 : ℚ) / (k - 1) - 1 / k) :=
@@ -169,7 +169,7 @@ lemma primesum_inv_sq_le (M : ℕ) (hM : 50 ≤ M) :
           rw [hc]
           ring_nf
       _ ≤ 1 / 49 := by
-          have hMpos : (0 : ℚ) < M := by exact_mod_cast (by lia : 0 < M)
+          have hMpos : (0 : ℚ) < M := by positivity
           have h1M : (0 : ℚ) ≤ 1 / (M : ℚ) := by positivity
           linarith
   linarith [hP1, hL, hP2, htail]
@@ -278,9 +278,7 @@ lemma hundred_clog_le (n M : ℕ) (hn : 2 ^ 15 ≤ n) (hM : M + 1 ≤ n ^ 2) :
 lemma pow_gt_final (n : ℕ) (hn : 2 ^ 15 ≤ n) :
     (1 / 65536 * (n : ℝ)) ^ n + n < ((n : ℝ) ^ 2 / 1000) ^ ((n + 3) / 2) := by
   have hnR : (2 : ℝ) ^ 15 ≤ (n : ℝ) := by exact_mod_cast hn
-  have hnpos : (0 : ℝ) < (n : ℝ) := by
-    have h' : (0 : ℝ) < (2 : ℝ) ^ 15 := by positivity
-    linarith
+  have hnpos : (0 : ℝ) < (n : ℝ) := by positivity
   have hn1ℕ : 1 ≤ n := by lia
   set X : ℝ := (n : ℝ) ^ 2 / 1000 with hXdef
   set e : ℕ := (n + 3) / 2 with he
@@ -532,7 +530,7 @@ lemma row_bound (a b n : ℕ) (ha : 0 < a) (hb : 0 < b) (hn : 2 ^ 15 ≤ n)
       push_cast at h
       exact h
     have h2 : (n : ℚ) ^ 2 / 1000 < ((n : ℚ) + 1) ^ 2 / 100 := by
-      have hnpos : (0 : ℚ) < (n : ℚ) := by exact_mod_cast (by lia : 0 < n)
+      have hnpos : (0 : ℚ) < (n : ℚ) := by positivity
       have h3 : (n : ℚ) ^ 2 < 10 * ((n : ℚ) + 1) ^ 2 := by nlinarith [sq_nonneg (n : ℚ), hnpos]
       nlinarith [h3, hnpos]
     rw [hNQ]

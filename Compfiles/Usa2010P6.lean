@@ -146,7 +146,7 @@ lemma total_weight (n : ℕ) (q : ℚ) : ∑ t : Finset (Fin n), w n q t = 1 := 
 lemma w_pos (n : ℕ) (q : ℚ) (hq0 : 0 < q) (hq1 : q < 1) (t : Finset (Fin n)) :
     0 < w n q t := by
   apply mul_pos (pow_pos hq0 _)
-  exact pow_pos (by linarith) _
+  positivity
 
 /-! ### Board setup -/
 

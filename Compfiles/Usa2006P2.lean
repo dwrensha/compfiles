@@ -137,8 +137,7 @@ problem usa2006_p2 (k : ℕ) (hk : 0 < k) :
     · -- its elements are positive
       intro x hx
       obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-      rw [Finset.mem_Icc] at hi
-      lia
+      positivity
     · -- its sum `(2 * k + 1) * (k ^ 2 + k + 1) = 2 * k ^ 3 + 3 * k ^ 2 + 3 * k + 1`
       -- is greater than `N`
       have hsum : ∑ x ∈ (Finset.Icc 1 (2 * k + 1)).image (· + k ^ 2), x

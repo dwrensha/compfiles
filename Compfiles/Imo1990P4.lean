@@ -150,7 +150,7 @@ theorem PRat.prime_induction (P : ℚ+ → Prop) (base : P 1)
   have := this ⟨x.val.num.toNat, x.val.den⟩ (by {
     simp only [cast_num_toNat]
     refine (Rat.lt_div_iff ?_).mpr ?_
-    · simpa using Rat.den_pos _
+    · positivity
     · simpa using Subtype.prop _
   })
   have h (t) : ⟨x.val.num.toNat / x.val.den, t⟩ = x := by simp
@@ -325,7 +325,7 @@ theorem PRat.mk_mul_hom_fun.inv_prime (g : ℕ → ℚ+) : ∀ p : Nat.Primes, P
       simp
     rw [Int.sign_eq_one_iff_pos.mpr]
     · simp
-    · simpa using Nat.zero_lt_of_ne_zero h
+    · positivity
 
 
 theorem exists_f : ∃ f : ℚ+ → ℚ+, ∀ x y : ℚ+, f (x * f y) = f x / y := by

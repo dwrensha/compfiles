@@ -146,9 +146,7 @@ lemma main_inequality {k : ℝ} (hk : k ^ 3 = 2) (x : ℚ) (hx : 0 ≤ x) :
   have hk2sq : k ^ 2 < 2 := sq_lt_two_of_cube_eq_two hk
   have hxr : (0 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx
   -- The denominator is positive.
-  have hD : 0 < (x : ℝ) ^ 2 + 2 * (x : ℝ) + 2 := by
-    have hsq := sq_nonneg (x : ℝ)
-    linarith
+  have hD : 0 < (x : ℝ) ^ 2 + 2 * (x : ℝ) + 2 := by positivity
   -- The second factor of the factored numerator is positive.
   have hN : 0 < (2 - k) * (x : ℝ) + 2 - k ^ 2 := by
     have h1 : 0 ≤ (2 - k) * (x : ℝ) := mul_nonneg (by linarith) hxr

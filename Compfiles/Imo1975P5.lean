@@ -103,9 +103,7 @@ theorem sin_mul_θ_ne_zero (n : ℕ) (hz : 1 ≤ n) : Real.sin (n * θ) ≠ 0 :=
     let ⟨z, h⟩ := this
     use z/n
     rify
-    have : 0 < (n:ℝ) := by
-      rw [Nat.cast_pos]
-      exact Nat.zero_lt_of_lt hz
+    have : 0 < (n:ℝ) := by positivity
     grind only
   · rw [sin_θ]
     use ?_

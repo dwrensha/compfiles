@@ -100,7 +100,7 @@ problem imo1984_p6
     have h1 : (0 : ℤ) < ((b : ℤ) - a) * (c - a) := by
       have hab' : (a : ℤ) < b := by exact_mod_cast hab
       have hac' : (a : ℤ) < c := by exact_mod_cast lt_trans hab hbc
-      exact mul_pos (by lia) (by lia)
+      positivity
     have h2 : (a : ℤ) * (b + c) < a * (a + d) := by nlinarith
     have h3 : ((b : ℤ) + c) < a + d :=
       lt_of_mul_lt_mul_left h2 (by positivity)

@@ -254,10 +254,10 @@ theorem coeff_stable {f : Polynomial ℕ} (hf : ∀ n ∈ K, f.eval n ∈ K)
         rw [hb]
         simp [h5]
       rw [h6]
-      exact Nat.pos_of_neZero _
+      positivity
   have hEm : 10 ^ (S + 1) * m ∈ K := by
     constructor
-    · exact Nat.mul_pos (pow_pos (by norm_num) (S + 1)) hmpos
+    · positivity
     · rw [Nat.digits_base_pow_mul (by norm_num : 1 < 10) hmpos]
       intro h7
       rw [List.mem_append] at h7
@@ -295,7 +295,7 @@ theorem coeff_stable {f : Polynomial ℕ} (hf : ∀ n ∈ K, f.eval n ∈ K)
     rw [List.mem_flatMap]
     exact ⟨i, List.mem_range.mpr (Nat.lt_succ_of_le hi_le), List.mem_append_left _ h⟩
   constructor
-  · exact Nat.mul_pos (Nat.pos_of_ne_zero hi) (pow_pos hmpos i)
+  · positivity
   · exact h7i
 
 /-- Linear classification: if `x ↦ c * x` maps `K` into `K` and `c ≠ 0`, then
@@ -510,8 +510,7 @@ theorem not_stable_of_degree_two_le {c d : ℕ} (hc : c ≠ 0) (hd : 2 ≤ d)
       Polynomial.coeff_C_mul, coeff_one_pow_linear]
   have hne : g.coeff 1 ≠ 0 := by
     rw [hcoeff]
-    exact mul_ne_zero hc (mul_ne_zero (mul_ne_zero (by lia) (by norm_num))
-      (pow_ne_zero _ (by norm_num)))
+    positivity
   have hlin : ∀ m ∈ K, c * (d * 10 * 3 ^ (d - 1)) * m ∈ K := by
     intro m hm
     have h2 := coeff_stable hg_stable hm hne
@@ -588,9 +587,7 @@ theorem stable_of_form {e k : ℕ} (hlt : k < 10 ^ e) (hk : k = 0 ∨ k ∈ K) :
       · rw [List.mem_replicate] at h
         exact absurd h.2 (by norm_num)
     · exact hn7 h
-  exact ⟨by
-    have hpos : 0 < 10 ^ e * n := Nat.mul_pos (pow_pos (by norm_num) e) hnpos
-    lia, h7⟩
+  exact ⟨by positivity, h7⟩
 
 snip end
 

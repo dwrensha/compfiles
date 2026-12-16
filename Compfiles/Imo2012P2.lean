@@ -82,9 +82,7 @@ lemma aux₁ {n : ℕ} (hn : 2 ≤ n) : (n : ℝ) ^ n = ∏ i ∈ Finset.Icc 2 n
 lemma aux₂ {i : ℕ} {x : ℝ} (hi : 2 ≤ i) (hx : 0 < x) :
     (i : ℝ) ^ i / ((i : ℝ) - 1) ^ (i - 1) * x =
     (i : ℝ) ^ i * (x ^ (1 / (i : ℝ)) * (1 / ((i : ℝ) - 1)) ^ (((i : ℝ) - 1) / (i : ℝ))) ^ i := by
-  have hpos₁ : 0 < (i : ℝ) := by
-    rw [Nat.cast_pos]
-    lia
+  have hpos₁ : 0 < (i : ℝ) := by positivity
   have hpos₂ : 0 < (i : ℝ) - 1 := by
     rw [← Nat.cast_one, ← Nat.cast_sub (by lia), Nat.cast_pos]
     lia
@@ -98,9 +96,7 @@ lemma aux₂ {i : ℕ} {x : ℝ} (hi : 2 ≤ i) (hx : 0 < x) :
 
 lemma aux₃ {i : ℕ} {x : ℝ} (hi : 2 ≤ i) (hx : 0 < x) : (1 + x) ^ i =
     (i : ℝ) ^ i * ((1 / (i : ℝ)) * x + (((i : ℝ) - 1) / (i : ℝ)) * (1 / ((i : ℝ) - 1))) ^ i := by
-  have hpos₁ : 0 < (i : ℝ) := by
-    rw [Nat.cast_pos]
-    lia
+  have hpos₁ : 0 < (i : ℝ) := by positivity
   have hpos₂ : 0 < (i : ℝ) - 1 := by
     rw [← Nat.cast_one, ← Nat.cast_sub (by lia), Nat.cast_pos]
     lia
@@ -111,9 +107,7 @@ lemma aux₃ {i : ℕ} {x : ℝ} (hi : 2 ≤ i) (hx : 0 < x) : (1 + x) ^ i =
 
 lemma aux₄ {i : ℕ} {x : ℝ} (hi : 2 ≤ i) (hx : 0 < x) :
     (i : ℝ) ^ i / ((i : ℝ) - 1) ^ (i - 1) * x ≤ (1 + x) ^ i := by
-  have hpos₁ : 0 < (i : ℝ) := by
-      rw [Nat.cast_pos]
-      lia
+  have hpos₁ : 0 < (i : ℝ) := by positivity
   have hpos₂ : 0 < (i : ℝ) - 1 := by
     rw [← Nat.cast_one, ← Nat.cast_sub (by lia), Nat.cast_pos]
     lia
@@ -124,9 +118,7 @@ lemma aux₄ {i : ℕ} {x : ℝ} (hi : 2 ≤ i) (hx : 0 < x) :
 
 lemma aux₅ {i : ℕ} {x : ℝ} (hi : 2 ≤ i) (hx : 0 < x) :
     (i : ℝ) ^ i / ((i : ℝ) - 1) ^ (i - 1) * x = (1 + x) ^ i ↔ x = 1 / ((i : ℝ) - 1) := by
-  have hpos₁ : 0 < (i : ℝ) := by
-      rw [Nat.cast_pos]
-      lia
+  have hpos₁ : 0 < (i : ℝ) := by positivity
   have hpos₂ : 0 < (i : ℝ) - 1 := by
     rw [← Nat.cast_one, ← Nat.cast_sub (by lia), Nat.cast_pos]
     lia

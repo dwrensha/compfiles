@@ -454,16 +454,12 @@ lemma natDegree_le_two (P : Polynomial ℝ) (hP0 : P ≠ 0) (hPhi : PhiPoly P = 
   rw [hcoeff] at hcoeff0
   have hcn : (P.leadingCoeff : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (Polynomial.leadingCoeff_ne_zero.mpr hP0)
-  have hn0 : (n : ℂ) ≠ 0 := by
-    norm_cast
-    lia
+  have hn0 : (n : ℂ) ≠ 0 := by positivity
   have hn1 : (n : ℂ) - 1 ≠ 0 := by
     apply sub_ne_zero.mpr
     norm_cast
     lia
-  have hh0 : h ^ 2 ≠ 0 := by
-    rw [hh]
-    norm_num
+  have hh0 : h ^ 2 ≠ 0 := by positivity
   exact (mul_ne_zero (mul_ne_zero (mul_ne_zero hcn hn0) hn1) hh0) hcoeff0
 
 snip end

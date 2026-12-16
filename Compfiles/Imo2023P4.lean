@@ -150,7 +150,7 @@ theorem imo2023_p4_generalized
         intro i hi
         specialize hxp i
         positivity
-      exact Left.mul_nonneg h3 h4
+      positivity
     rw [Real.sq_sqrt h2] at h1; clear h2
     have h5 : ⟨n + 2, hn2⟩ ∉
          Finset.filter (fun x ↦ x ≤ ⟨n + 1, hn1⟩)

@@ -194,9 +194,7 @@ theorem card_le_of_separated {ι : Type*} (S : Finset ι) (f : ι → ℝ) {ε a
     (hab : a ≤ b) (h_sep : (S : Set ι).Pairwise fun x y => ε ≤ dist (f x) (f y))
     (hbound : ∀ x ∈ S, f x ∈ Set.Icc a b) : #S ≤ ⌊(b - a) / ε + 1⌋ := by
   suffices h : #S ≤ #(Icc 0 ⌊(b - a) / ε⌋) by
-    have : 0 ≤ ⌊(b - a) / ε⌋ + 1 := by
-      have := sub_nonneg_of_le hab
-      positivity
+    have : 0 ≤ ⌊(b - a) / ε⌋ + 1 := by positivity
     simpa [this] using h
   apply Finset.card_le_card_of_injOn fun x => ⌊(f x - a) / ε⌋
   · intro x hx

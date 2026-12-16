@@ -255,9 +255,7 @@ lemma polygon_of_prop {S : Set Pt} (hfin : S.Finite) (h3 : 3 ≤ S.ncard)
   generalize hfin.toFinset = F at hF h3
   obtain ⟨n, hn⟩ : ∃ n, n = F.card := ⟨_, rfl⟩
   rw [← hn] at h3
-  have hn0 : (n : ℝ) ≠ 0 := by
-    have : n ≠ 0 := by lia
-    exact_mod_cast this
+  have hn0 : (n : ℝ) ≠ 0 := by positivity
   obtain ⟨G, hGdef⟩ : ∃ G : Pt, G = (n : ℝ)⁻¹ • ∑ s ∈ F, s := ⟨_, rfl⟩
   -- The centroid is equidistant from the points of `S`.
   have step1 : ∀ a ∈ S, ∀ b ∈ S, a ≠ b → dist G a = dist G b := by

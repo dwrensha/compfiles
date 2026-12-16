@@ -221,7 +221,7 @@ problem imo1995_p3 (n : ℕ) (hn : 3 < n) :
         ∃ h : AffineIndependent ℝ ![p₁, p₂, p₃],
           (⟨_, h⟩ : Affine.Triangle ℝ Pt).volume = 1 / 6 + 1 / 6 + 1 / 6 := by
       intro p₁ p₂ p₃ hd
-      have hI := affineIndependent_of_det_ne_zero p₁ p₂ p₃ (by rw [hd]; norm_num)
+      have hI := affineIndependent_of_det_ne_zero p₁ p₂ p₃ (by positivity)
       refine ⟨hI, ?_⟩
       have h4 := two_mul_volume_sq p₁ p₂ p₃ hI
       rw [hd] at h4

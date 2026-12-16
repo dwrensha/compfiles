@@ -132,7 +132,7 @@ problem usa2006_p4 (n : ℕ) (hn : 0 < n) :
           simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
             List.mem_replicate] at hx
           rcases hx with (rfl | rfl) | ⟨_, rfl⟩
-          · exact_mod_cast (by lia : 0 < m)
+          · positivity
           · norm_num
           · norm_num
         · have hrs : (List.replicate (m - 2) (1 : ℚ)).sum = ((m - 2 : ℕ) : ℚ) := by
@@ -207,7 +207,7 @@ problem usa2006_p4 (n : ℕ) (hn : 0 < n) :
       push_cast at hB
       rw [div_pow] at hB
       -- from `n ≤ n ^ k / k ^ k` deduce `k ^ k ≤ n ^ (k - 1)`
-      have hkR : (0 : ℝ) < l.length := by exact_mod_cast (by lia : 0 < l.length)
+      have hkR : (0 : ℝ) < l.length := by positivity
       have hnR : (0 : ℝ) < n := by exact_mod_cast hn
       have e1 : (n : ℝ) * (l.length : ℝ) ^ l.length ≤ (n : ℝ) ^ l.length :=
         (le_div_iff₀ (pow_pos hkR _)).mp hB

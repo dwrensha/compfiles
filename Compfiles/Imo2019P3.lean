@@ -891,7 +891,7 @@ problem imo2019_p3 (G : SimpleGraph (Fin 2019))
   -- there is a vertex of odd degree
   obtain ⟨z, hz⟩ : ∃ z, Odd (G.degree z) := by
     have hne1009 : (Finset.univ.filter (fun v => G.degree v = 1009)).Nonempty :=
-      Finset.card_pos.mp (by rw [h1009]; norm_num)
+      Finset.card_pos.mp (by positivity)
     obtain ⟨z, hz⟩ := hne1009
     rw [Finset.mem_filter] at hz
     exact ⟨z, hz.2 ▸ ⟨504, by norm_num⟩⟩
@@ -900,7 +900,7 @@ problem imo2019_p3 (G : SimpleGraph (Fin 2019))
     intro htop
     obtain ⟨z, hz'⟩ : ∃ z, G.degree z = 1009 := by
       have hne1009 : (Finset.univ.filter (fun v => G.degree v = 1009)).Nonempty :=
-        Finset.card_pos.mp (by rw [h1009]; norm_num)
+        Finset.card_pos.mp (by positivity)
       obtain ⟨z, hz⟩ := hne1009
       exact ⟨z, (Finset.mem_filter.mp hz).2⟩
     have htopdeg : G.degree z = 2018 := by

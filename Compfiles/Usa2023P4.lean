@@ -181,7 +181,7 @@ lemma lemma5' {a x : ℕ} (hx : 0 < x)
     have h21 : (xx + 2 ^ (1 + c) * aa) % 2 = 1 := Nat.two_dvd_ne_zero.mp h15
     obtain ⟨k, hk⟩ : Odd (xx + 2 ^ (1 + c) * aa) := Nat.odd_iff.mpr h21
     rw [hk]
-    exact Nat.zero_lt_succ (2 * k)
+    positivity
 
   replace h15 : multiplicity (2 : ℕ) (xx + 2 ^ (1 + c) * aa) = 0 :=
     multiplicity_eq_zero_of_not_dvd h15

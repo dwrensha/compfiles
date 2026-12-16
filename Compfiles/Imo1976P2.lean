@@ -185,7 +185,7 @@ noncomputable def makePlot (n : ℕ) (npos : 0 < n) : NicePlotOfP n npos :=
           rw [P_natDegree] at hi ⊢
           · grind only
           · exact Nat.zero_lt_succ n
-          · exact Nat.lt_add_of_pos_left npos
+          · positivity
         pl'.x ⟨i/2, this⟩
       else
         have : (i-1)/2+1 < pl'.k := by
@@ -193,7 +193,7 @@ noncomputable def makePlot (n : ℕ) (npos : 0 < n) : NicePlotOfP n npos :=
           rw [P_natDegree] at hi ⊢
           · grind only [Nat.pow_pos, = Nat.even_iff]
           · exact Nat.zero_lt_succ n
-          · exact Nat.lt_add_of_pos_left npos
+          · positivity
         (pl'.findRoot _ this).choose
     strictMono := by
       apply strictMono_of_lt_succ

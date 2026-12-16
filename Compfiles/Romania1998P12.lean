@@ -368,7 +368,7 @@ lemma romania1998_p12_mp (u : ℝ → ℝ) :
     · obtain h1 | h2 | h3 := lt_trichotomy x 0
       · have := hm2 h1
         rw [hf0] at this
-        exact (ne_of_lt this).symm
+        positivity
       · exfalso; exact hx h2
       · have := hm2 h3
         rw [hf0] at this

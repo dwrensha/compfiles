@@ -391,7 +391,7 @@ def reports (σ : Strategy) (n : ℕ) : Pt :=
 
 lemma phaseLen_pos (j : ℕ) : 0 < phaseLen j := by
   unfold phaseLen
-  split_ifs <;> norm_num
+  positivity
 
 lemma phaseLen_ge (j : ℕ) : 400 ≤ phaseLen j := by
   unfold phaseLen

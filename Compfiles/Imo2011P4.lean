@@ -141,7 +141,7 @@ lemma balance_ne_zero {l : List (ℕ × Bool)} (hne : l ≠ []) (hnd : (l.map Pr
         rw [Finset.mem_range]
         exact hltM p hpm
       · intro i _ _
-        exact pow_nonneg (by norm_num) _
+        positivity
     have h3 : (Finset.range M).sum (fun i ↦ (2 : ℤ) ^ i) = (2 : ℤ) ^ M - 1 := by
       have hmul := geom_sum_mul (2 : ℤ) M
       linarith

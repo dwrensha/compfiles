@@ -250,9 +250,7 @@ lemma schur (h : ℤ[X]) (hd : h.natDegree ≠ 0) (s : Finset ℕ) (hs : ∀ q �
       rw [hP, Finset.prod_ne_zero_iff]
       intro q₀ hq₀
       exact_mod_cast (hs q₀ hq₀).ne_zero
-    have hPnn : 0 ≤ P := by
-      rw [hP]
-      exact Finset.prod_nonneg fun q₀ _ ↦ by positivity
+    have hPnn : 0 ≤ P := by positivity
     have hcP : c * P ≠ 0 := mul_ne_zero hc0 hP0
     -- The relevant polynomials are nonzero, so their root sets are finite.
     have hsub : (h - C c) ≠ 0 := by
@@ -322,8 +320,7 @@ lemma schur (h : ℤ[X]) (hd : h.natDegree ≠ 0) (s : Finset ℕ) (hs : ∀ q �
       by_cases hcc0 : 0 ≤ c
       · refine ⟨t₀, fun hh ↦ ht₀nb (Or.inl hh), fun hh ↦ ht₀nb (Or.inr (Or.inl hh)),
           fun hh ↦ ht₀nb (Or.inr (Or.inr hh)), ?_⟩
-        rw [show c * P * t₀ = c.natAbs * P * t₀ by rw [Int.natAbs_of_nonneg hcc0]]
-        exact hpos₀
+        positivity
       · refine ⟨-t₀, fun hh ↦ hneg_nb (Or.inl hh), fun hh ↦ hneg_nb (Or.inr (Or.inl hh)),
           fun hh ↦ hneg_nb (Or.inr (Or.inr hh)), ?_⟩
         rw [show c * P * (-t₀) = c.natAbs * P * t₀ by
@@ -463,7 +460,7 @@ lemma exists_root_of_pbound (f : ℤ[X]) (hd : f.natDegree ≠ 0) (B : ℕ) (hB 
   -- Schur's theorem applied to `f ∘ X²`.
   have hcomp : (f.comp (X ^ 2)).natDegree ≠ 0 := by
     rw [natDegree_comp, natDegree_X_pow]
-    exact Nat.mul_ne_zero hd (by norm_num)
+    positivity
   obtain ⟨q, hq, hqs, m, hqm⟩ := schur (f.comp (X ^ 2)) hcomp
     (insert 2 M.natAbs.primeFactors) (by
       intro q₀ hq₀

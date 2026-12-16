@@ -66,7 +66,7 @@ lemma lemma1 (x : ℝ) (hx : x ∈ Set.Ioo 0 (Real.pi / 2)) :
   apply h6
   · exact Set.mem_Icc_of_Ioo hx
   · constructor
-    · exact le_of_lt Real.pi_div_two_pos
+    · positivity
     · exact Eq.le rfl
   · exact hx.2
 
@@ -206,8 +206,7 @@ problem usa1998_p3
       intro ii hii
       rw [Finset.mem_erase] at hii
       have := sub_nonneg.mpr (le_of_lt (lemma1 (a ii) (ha ii hii.2)))
-      have := Real.rpow_nonneg this (1 / ↑n)
-      exact this -- if I try to collapse this to the previous line, i get timeouts.
+      positivity
     have h21 := Finset.prod_le_prod₀ h20 h5
     have h23 : ∏ i ∈ Finset.range (n + 1),
                 ∏ j ∈ Finset.erase (Finset.range (n + 1)) i, (1 - y j) ^ (1 / (n:ℝ))
@@ -237,9 +236,7 @@ problem usa1998_p3
       exact mul_one_div _ _
     rw [h24] at h21; clear h24
     rw [Finset.prod_div_distrib]
-    have h25 : 0 < (n:ℝ) ^ ((n:ℝ) + 1) := by
-      norm_cast
-      exact Nat.pow_pos (Nat.zero_lt_of_ne_zero h0)
+    have h25 : 0 < (n:ℝ) ^ ((n:ℝ) + 1) := by positivity
     have h26 : 0 < ∏ x ∈ Finset.range (n + 1), (1 - y x) := by
       apply Finset.prod_pos
       intro x hx

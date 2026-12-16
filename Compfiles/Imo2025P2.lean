@@ -163,7 +163,7 @@ lemma inner_eq_coords {e₁ e₂ : V} (h1 : inner ℝ e₁ e₁ = 1) (h2 : inner
     · simpa [real_inner_comm e₂ e₁] using h12
     · simpa using h2
   have hV : finrank ℝ V = 2 := Fact.out
-  have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by rw [hV]; norm_num)
+  have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by positivity)
   let b := OrthonormalBasis.mk hon
     (hon.linearIndependent.span_eq_top_of_card_eq_finrank' (by simp [hV])).ge
   have h := b.sum_inner_mul_inner x y
@@ -243,7 +243,7 @@ problem imo2025_p2 {M N A B C D P E F H : Pt} {Ω Γ : Sphere Pt}
       (⟨_, affineIndependent_BEF⟩ : Triangle ℝ Pt).circumsphere.IsTangent
         (AffineSubspace.mk' H line[ℝ, A, P].direction) := by
   have hV : finrank ℝ V = 2 := Fact.out
-  have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by rw [hV]; norm_num)
+  have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by positivity)
   -- Unpack the hypotheses.
   have hAΩ : dist A M = Ω.radius := by rw [← Ω_center_eq_M]; exact A_mem_inter.1
   have hAΓ : dist A N = Γ.radius := by rw [← Γ_center_eq_N]; exact A_mem_inter.2

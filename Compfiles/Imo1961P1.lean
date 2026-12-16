@@ -63,7 +63,7 @@ lemma aux_1
   have h₈: (x + y - z) = b ^ 2 / a := by
     rw [h₂] at h₇
     refine (eq_div_iff ?_).mpr ?_
-    · exact Ne.symm (ne_of_lt ha)
+    · positivity
     · rw [mul_comm] at h₇
       exact h₇
   have h₉: z = (a ^ 2 - b ^ 2) / (2 * a) := by

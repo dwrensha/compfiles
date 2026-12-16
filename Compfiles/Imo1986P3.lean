@@ -106,7 +106,7 @@ lemma potential_decreasing (s : State) (i : Fin 5) (h_neg : s i < 0) (h_sum_pos 
 /-- The potential is always non-negative. -/
 lemma potential_nonneg (s : State) : 0 ≤ potential s := by
   rw [potential]
-  exact Finset.sum_nonneg (fun i _ => sq_nonneg (s i - s (i + 2)))
+  positivity
 
 /-- Since the potential is non-negative and decreasing,
     its value as a natural number also decreases. -/

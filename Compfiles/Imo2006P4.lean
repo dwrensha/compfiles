@@ -96,7 +96,7 @@ problem imo2006_p4 :
         simp [hx, ← h]
       · -- Now let $(x, y)$ be a solution with $x&gt;0$;
         -- without loss of generality confine attention to $y&gt;0$.
-        have hxpos : x > 0 := by apply Nat.ne_zero_iff_zero_lt.mp hx
+        have hxpos : x > 0 := by positivity
         have hypos : y > 0 := by by_contra hy; simp at hy; simp [hy] at h
         -- The equation rewritten as $$ 2^{x}\left(1+2^{x+1}\right)=(y-1)(y+1) $$
         have h : 2 ^ x * (2 ^ (x + 1) + 1) = (y - 1) * (y + 1) := by
@@ -309,8 +309,7 @@ problem imo2006_p4 :
           rw [this] at hmnonpos
           have hm' : m ^ 2 - 8 ≤ (0 : ℤ) := by
             apply nonpos_of_mul_nonpos_right hmnonpos
-            apply pow_pos
-            simp
+            positivity
           simp at hm'
           norm_cast at hm'
           have hm' : m < 3 := by
@@ -328,7 +327,7 @@ problem imo2006_p4 :
               · exact Nat.le_sub_of_add_le hxge3
             · simp
             · apply nonneg_of_mul_nonneg_right (a := 2 ^ (x - 2))
-              · rw [← this]; exact Int.le.intro_sub (1 + m + 0) rfl
+              · rw [← this]; positivity
               · positivity
             · positivity
           -- $$ implying $2 m^{2}-m-17 \leq 0$. Hence $m \leq 3$;

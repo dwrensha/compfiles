@@ -202,7 +202,7 @@ lemma aux_recursive (I : Finset (Fin 8)) (a : Fin 8 → ℝ)
           rw [hai k h_k]
           have h_pos_N : 0 < N := Odd.pos h_odd_N
           simp only [pow_eq_zero_iff', ne_eq, true_and]
-          exact Nat.ne_zero_of_lt h_pos_N
+          positivity
         exact Finset.sum_eq_zero h_terms_K_zero
       rw [h_sum_J_eq_zero_of_odd N h_odd_N, h_sum_K_zero, zero_add]
 

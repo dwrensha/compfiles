@@ -159,8 +159,8 @@ problem imo1991_p6 (a : ℝ) (ha : 1 < a) :
     unfold solution
     rw [abs_mul, abs_of_nonneg, Int.abs_fract, mul_le_iff_le_one_right]
     · apply le_of_lt (Int.fract_lt_one _)
-    · apply add_pos <;> simp
-    · apply add_nonneg <;> simp
+    · positivity
+    · positivity
   · intro i j inej
     wlog w : j < i
     · have w' : i < j := by lia
@@ -181,7 +181,7 @@ problem imo1991_p6 (a : ℝ) (ha : 1 < a) :
           norm_cast
           lia
       · have := abs_fract_sqrt_two_mul_sub_fract_sqrt_two_mul i j w
-        rw [← div_le_iff₀' (by apply add_pos <;> simp)]
+        rw [← div_le_iff₀' (by positivity)]
         apply le_trans _ (le_of_lt this)
         rw [abs_of_nonneg (by norm_cast; lia)]
         rw [div_div, div_le_div_iff_of_pos_left, mul_add]
@@ -192,12 +192,12 @@ problem imo1991_p6 (a : ℝ) (ha : 1 < a) :
         · simp
         · apply mul_pos
           · norm_cast; lia
-          · apply add_pos <;> simp
+          · positivity
         · simp only [Nat.ofNat_pos, mul_pos_iff_of_pos_left]
           apply add_pos <;> simp [w]
     · apply Real.rpow_pos_of_pos
       rw [abs_of_nonneg] <;> {norm_cast; lia}
-    · apply add_nonneg <;> simp
+    · positivity
 
 
 

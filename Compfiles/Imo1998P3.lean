@@ -440,7 +440,7 @@ theorem odd_k_satisfies (k : ℕ)
               simp at hi
               obtain ⟨a, ha⟩ := hi
               rw [ha.right.symm]
-              exact Nat.mul_pos hCpos (Nat.two_pow_pos a)
+              positivity
             have hlent : exps.length = t := by
               dsimp [exps]; rw [List.length_map, List.length_range]
             have hlen : ps.length = exps.length := by
@@ -480,7 +480,7 @@ theorem odd_k_satisfies (k : ℕ)
               simp at hi
               obtain ⟨a, ha⟩ := hi
               rw [ha.right.symm]
-              exact Nat.mul_pos (by decide) (Nat.mul_pos hCpos (Nat.two_pow_pos a))
+              positivity
             have hlent : (List.map (fun y ↦ 2 * y) exps).length = t := by
               dsimp [exps]; rw [List.length_map, List.length_map, List.length_range]
             have hlen : ps.length = (List.map (fun y ↦ 2 * y) exps).length := by

@@ -267,7 +267,7 @@ def transform_B_to_A [NeZero n] : (B n) → (A n) := fun ⟨⟨x, k⟩, h⟩ ↦
     unfold x_k
     simp
     rw [Nat.sub_one_eq_self]
-    exact Nat.ne_zero_of_lt ib1
+    positivity
   by_cases c2 : i < k
   · nth_rw 1 [partial_cycle.symm.apply_of_le _ _ _ _ (by simp; grind) (by exact_mod_cast igt)]
     nth_rw 1 [partial_cycle.symm.apply_of_le _ _ _ _ (by simpa using c2) (by rw [← Subtype.coe_lt_coe]; exact Nat.lt_add_of_pos_left ib1)]

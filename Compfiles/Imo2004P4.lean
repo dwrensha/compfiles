@@ -56,7 +56,6 @@ lemma exists_triangle {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
     have f1 : 0 < b - a + c := by linarith
     have f2 : 0 < b + a - c := by linarith
     have f3 : 0 < a + c - b := by linarith
-    have f4 : 0 < a + c + b := by positivity
     positivity
   set py := Real.sqrt (c^2 - px^2)
   have hpy2 : py^2 = c^2 - px^2 := Real.sq_sqrt hpos.le

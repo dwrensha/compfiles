@@ -111,14 +111,7 @@ lemma core {u v w x y : ℝ} (hu : 0 < u) (hv : 0 < v) (hw : 0 < w)
     simp only [N, hD, hX, hY] at h4
     linear_combination h4
   have hK : -4 * u * v * w * (u + v) * (u + w) * (v + w) * (u + v + w) *
-      (u * (v - w) ^ 2 + u ^ 2 * v + u ^ 2 * w + v ^ 2 * w + v * w ^ 2) ≠ 0 := by
-    have h6 : 0 < u * (v - w) ^ 2 + u ^ 2 * v + u ^ 2 * w + v ^ 2 * w + v * w ^ 2 := by
-      positivity
-    have h7 : 0 < 4 * u * v * w * (u + v) * (u + w) * (v + w) * (u + v + w) := by positivity
-    refine mul_ne_zero ?_ h6.ne'
-    rw [show -4 * u * v * w * (u + v) * (u + w) * (v + w) * (u + v + w) =
-      -(4 * u * v * w * (u + v) * (u + w) * (v + w) * (u + v + w)) by ring]
-    exact neg_ne_zero.2 h7.ne'
+      (u * (v - w) ^ 2 + u ^ 2 * v + u ^ 2 * w + v ^ 2 * w + v * w ^ 2) ≠ 0 := by positivity
   rcases mul_eq_zero.1 ((mul_eq_zero.1 h5).resolve_left hK) with h | h
   · exact Or.inl h
   · exact Or.inr (mul_eq_zero.1 h)

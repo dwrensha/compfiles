@@ -32,7 +32,7 @@ lemma geom_mean_le_arith_mean_3 {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc 
         rw [←(Real.rpow_mul abc_pos ((1 : ℝ)/3) 3)]; simp]
   apply Real.rpow_le_rpow; rotate_right
   · norm_num
-  · apply Real.rpow_nonneg abc_pos
+  · positivity
   · let w := (1 : ℝ) / 3
     change (a * b * c) ^ w ≤ (a + b + c) / 3
     trans w * a + w * b + w * c; rotate_left

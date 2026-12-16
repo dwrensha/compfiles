@@ -63,7 +63,7 @@ lemma value_nonneg (c : Multiset ℕ) : 0 ≤ value c := by
   intro x hx
   simp only [Multiset.mem_map] at hx
   obtain ⟨n, -, rfl⟩ := hx
-  exact inv_nonneg.mpr (Nat.cast_nonneg _)
+  positivity
 
 lemma value_sum {ι : Type*} (s : Finset ι) (f : ι → Multiset ℕ) :
     value (∑ m ∈ s, f m) = ∑ m ∈ s, value (f m) := by
@@ -171,7 +171,7 @@ lemma box_capacity_lt_one (m : ℕ) :
     field_simp
     ring
   have h2 : ((2 * m + 2 : ℕ) : ℚ)⁻¹ < ((2 * m + 1 : ℕ) : ℚ)⁻¹ := by
-    have hpos : (0 : ℚ) < ((2 * m + 1 : ℕ) : ℚ) := by exact_mod_cast Nat.succ_pos (2 * m)
+    have hpos : (0 : ℚ) < ((2 * m + 1 : ℕ) : ℚ) := by positivity
     have hlt : ((2 * m + 1 : ℕ) : ℚ) < ((2 * m + 2 : ℕ) : ℚ) := by
       exact_mod_cast Nat.lt_succ_self (2 * m + 1)
     exact inv_strictAnti₀ hpos hlt

@@ -179,7 +179,7 @@ theorem exists_seq_of_linked {a b : ℤ} (h : Linked a b) :
   induction h with
   | refl ha =>
     exact ⟨0, fun _ => a, rfl, rfl,
-      fun i hi => by have h0 := Nat.eq_zero_of_le_zero hi; subst h0; exact ha,
+      fun i hi => by positivity,
       fun i hi => absurd hi (Nat.not_lt_zero i)⟩
   | snoc _ hc hbc ih =>
     rename_i _ c _

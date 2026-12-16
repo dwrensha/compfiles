@@ -119,7 +119,7 @@ problem imo2008_p2b : Set.Infinite rationalSolutions := by
           use x, y, z; constructor
           · rfl
           · use t; constructor
-            · exact lt_max_of_lt_right zero_lt_one
+            · positivity
             exact ⟨rfl, rfl, rfl⟩
         · have hg : -z = g (x, y, z) := rfl
           rw [hg, hz_def]; ring

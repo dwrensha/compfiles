@@ -166,7 +166,7 @@ theorem imo2006_p5' {P : Polynomial ℤ} (hP : 1 < P.natDegree) :
         simpa using hP
       rwa [natDegree_sub_eq_left_of_natDegree_lt]
       rw [h₁, natDegree_intCast]
-      exact zero_lt_one.trans hP
+      positivity
     have hPab' : P + (X : ℤ[X]) - a - b ≠ 0 := by
       intro h
       rw [h, natDegree_zero] at hPab

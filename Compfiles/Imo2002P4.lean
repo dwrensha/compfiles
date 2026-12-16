@@ -299,11 +299,8 @@ lemma pairSum_lt (n : ℕ) (hn : 1 < n) : pairSum n < n ^ 2 := by
         ring
       rw [hkc]
     have hsum5 : (n : ℚ) ^ 2 * (1 - 1 / (n.divisors.card : ℚ)) < (n : ℚ) ^ 2 := by
-      have hkn : (0 : ℚ) < (n.divisors.card : ℚ) := by
-        exact_mod_cast (by lia : 0 < n.divisors.card)
-      have hn2 : (0 : ℚ) < (n : ℚ) ^ 2 := by
-        have hn0' : (0 : ℚ) < (n : ℚ) := by exact_mod_cast hn0
-        positivity
+      have hkn : (0 : ℚ) < (n.divisors.card : ℚ) := by positivity
+      have hn2 : (0 : ℚ) < (n : ℚ) ^ 2 := by positivity
       have hpos : (0 : ℚ) < (n : ℚ) ^ 2 / (n.divisors.card : ℚ) := div_pos hn2 hkn
       have heq : (n : ℚ) ^ 2 * (1 - 1 / (n.divisors.card : ℚ)) =
           (n : ℚ) ^ 2 - (n : ℚ) ^ 2 / (n.divisors.card : ℚ) := by

@@ -263,7 +263,7 @@ lemma pos_start_add (hk : 0 < k) [NeZero m] (i : Fin k) {t : ℕ} (ht : t < P.le
 lemma arcOf_cover (hk : 0 < k) [NeZero m] (x : ZMod m) :
     ∃ i : Fin k, x ∈ P.arcOf i := by
   obtain ⟨j, hjk, hj1, hj2⟩ := exists_Ico_of_mono (off := P.offExt hk) (K := k) (p := P.pos x)
-    (by rw [offExt_zero]; exact Nat.zero_le _)
+    (by positivity)
     (by rw [offExt_k]; exact ZMod.val_lt (x - P.base))
   have hj1' : P.off ⟨j, hjk⟩ ≤ P.pos x := by
     rw [off_eq_offExt P hk ⟨j, hjk⟩]

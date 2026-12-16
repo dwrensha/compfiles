@@ -613,8 +613,8 @@ lemma seps_card_le_two {n : Pt} {c : ℝ} {s : Finset ℕ}
       · exact ⟨j + 1, Or.inr rfl, by dsimp [f]; linarith⟩
     have hex_pos : ∀ j ∈ s, ∃ y : ℕ, (y = j ∨ y = j + 1) ∧ 0 < f y := fun j hj ↦ by
       rcases hsign j hj with ⟨_, h2⟩ | ⟨_, h2⟩
-      · exact ⟨j + 1, Or.inr rfl, by dsimp [f]; linarith⟩
-      · exact ⟨j, Or.inl rfl, by dsimp [f]; linarith⟩
+      · exact ⟨j + 1, Or.inr rfl, by positivity⟩
+      · exact ⟨j, Or.inl rfl, by positivity⟩
     obtain ⟨x₁, hx₁, hfx₁⟩ := hex_neg a ha
     obtain ⟨y₂, hy₂, hfy₂⟩ := hex_pos b hb
     obtain ⟨x₃, hx₃, hfx₃⟩ := hex_neg d hd

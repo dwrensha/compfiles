@@ -174,9 +174,7 @@ lemma good_wins (θ : ℝ) (hθ0 : 0 < θ) : ∀ k : ℕ, 1 ≤ k → ∀ s : Mu
     have hsum' : ((k + 1 : ℕ) : ℝ) * θ + B + C = 180 := by
       rw [hs', triple_sum] at hsum
       exact hsum
-    have hkθ : (0 : ℝ) < (k : ℝ) * θ := by
-      have h1 : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by lia : 0 < k)
-      positivity
+    have hkθ : (0 : ℝ) < (k : ℝ) * θ := by positivity
     have hx1 : C < C + θ := by linarith
     have hx2 : C + θ < 180 - B := by linarith
     have h3 : 180 - B - (C + θ) = (k : ℝ) * θ := by linarith
@@ -189,8 +187,7 @@ lemma good_wins (θ : ℝ) (hθ0 : 0 < θ) : ∀ k : ℕ, 1 ≤ k → ∀ s : Mu
         rcases hy with rfl | rfl | rfl
         · exact hB
         · linarith
-        · rw [h3]
-          exact hkθ
+        · positivity
       · rw [triple_sum]
         ring
     have hR : MulanWins θ {C, 180 - (C + θ), (C + θ) - C} := by
@@ -368,8 +365,7 @@ problem imo2026_p4 (θ : ℝ) (hθ0 : 0 < θ) (hθ180 : θ < 180) :
       have hy60 : y = 60 := by
         rw [mem3] at hy
         rcases hy with h | h | h <;> exact h
-      rw [hy60]
-      norm_num
+      positivity
     -- No angle of the equilateral triangle is an integer multiple of `θ`.
     have hP60 : ∀ y ∈ ({60, 60, 60} : Multiset ℝ), ∀ k : ℤ, y ≠ (k : ℝ) * θ := by
       intro y hy k hky
@@ -408,9 +404,7 @@ problem imo2026_p4 (θ : ℝ) (hθ0 : 0 < θ) (hθ180 : θ < 180) :
     have hsum3 : a + b + c = 180 := by
       rw [triple_sum] at hsum
       exact hsum
-    have hn0 : (n : ℝ) ≠ 0 := by
-      have h1 : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by lia : 0 < n)
-      exact ne_of_gt h1
+    have hn0 : (n : ℝ) ≠ 0 := by positivity
     have hnθ : (n : ℝ) * θ = 180 := by
       rw [hθn]
       exact mul_div_cancel₀ _ hn0

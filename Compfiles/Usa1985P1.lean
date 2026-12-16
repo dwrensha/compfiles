@@ -83,28 +83,21 @@ problem usa1985_p1 :
 
   have h0 : ∀ ii ∈ Finset.range 1985, 0 < (ii:ℤ) + 1 := by
     intro ii _
-    exact Int.pos_of_sign_eq_one rfl
+    positivity
 
   have h4 : ∀ ii ∈ Finset.range 1985, 0 < ((ii:ℤ) + 1)^2 := by
     intro ii _
-    exact Int.pos_of_sign_eq_one rfl
+    positivity
 
   have hne : (Finset.range 1985).Nonempty := by aesop
-  have h3 : 0 < (∑ ii ∈ Finset.range 1985, ((ii:ℤ) + 1) ^ 2) := by
-    exact Finset.sum_pos h4 hne
+  have h3 : 0 < (∑ ii ∈ Finset.range 1985, ((ii:ℤ) + 1) ^ 2) := by positivity
 
   use x, k^3, k^6 * j
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro ii hii
-    dsimp [x]
-    have h1 : 0 < (ii : ℤ) + 1 := h0 ii hii
-    have h2 : 0 < (∑ ii ∈ Finset.range 1985, ((ii:ℤ) + 1) ^ 2) ^ 4 := by
-      exact pow_pos h3 4
-    exact Int.mul_pos h1 h2
+    positivity
   · exact pow_pos h3 3
-  · have h20 : 0 < k^6 := pow_pos h3 6
-    have h21 : 0 < j := Finset.sum_pos h0 hne
-    exact Int.mul_pos h20 h21
+  · positivity
   · have h5 : ∑ i ∈ Finset.range 1985, x i ^ 2 =
               ∑ i ∈ Finset.range 1985, (((i : ℤ) + 1) ^ 2 * k ^ 8) := by
       rw [Finset.sum_congr rfl]

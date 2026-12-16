@@ -69,8 +69,7 @@ lemma value_pos (x : ℕ → ℕ) {c n : ℕ} (hc : 1 < c) (hn : 1 ≤ n) (hxn :
   rw [value_succ x c n hn]
   have h1 : (0 : ℝ) ≤ value x c (n - 1) := by
     simp only [value]
-    exact Finset.sum_nonneg
-      fun i _ => mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (Nat.cast_nonneg _) _)
+    positivity
   positivity
 
 /-- The crux: `bⁿ · B' < aⁿ · A'`, where `A'` and `B'` are the numbers obtained

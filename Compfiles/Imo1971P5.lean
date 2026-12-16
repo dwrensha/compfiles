@@ -79,8 +79,7 @@ lemma norm_one_inter_finite {s : Pt} (hs : s ≠ 0)
   rw [ne_eq, EuclideanGeometry.Sphere.ext_iff]
   dsimp
   rw [and_iff_left rfl, ← ne_eq]
-  symm
-  exact hs
+  positivity
 
 lemma finite₁ {S : Set Pt} (hS : S.Finite)
   : {p | ∃ s t, s ∈ S ∧ t ∈ S ∧ s - t = p}.Finite := by

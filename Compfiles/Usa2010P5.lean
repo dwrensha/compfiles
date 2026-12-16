@@ -213,7 +213,7 @@ problem usa2010_p5 (p q : ℕ) (hpp : Nat.Prime p) (hpo : Odd p) (hq : q = (3*p-
     have hsq : ((1+i : ℕ):ℚ)^2 < ((2*t+1 : ℕ):ℚ)^2 := by
       simp only [pow_two]
       exact lt_trans m1 m2
-    exact ne_of_gt (sub_pos.mpr hsq)
+    positivity
   have hSigma0 := sum_one_div_eq_div_prod (s := Finset.range t)
     (c := fun i ↦ ((2*t+1 : ℕ):ℚ)^2 - ((1+i : ℕ):ℚ)^2) hcQ
   set V : ℤ := ∏ i ∈ Finset.range t, (((2*t+1 : ℕ):ℤ)^2 - ((1+i : ℕ):ℤ)^2) with hV_def
@@ -237,10 +237,10 @@ problem usa2010_p5 (p q : ℕ) (hpp : Nat.Prime p) (hpo : Odd p) (hq : q = (3*p-
   have hcpos : ∀ i ∈ Finset.range t, (0:ℤ) < ((2*t+1 : ℕ):ℤ)^2 - ((1+i : ℕ):ℤ)^2 := by
     intro i hi
     rw [Finset.mem_range] at hi
-    have h1i : (0:ℤ) < ((1+i : ℕ):ℤ) := by exact_mod_cast (show 0 < 1+i by lia)
+    have h1i : (0:ℤ) < ((1+i : ℕ):ℤ) := by positivity
     have hpi : ((1+i : ℕ):ℤ) < ((2*t+1 : ℕ):ℤ) := by
       exact_mod_cast (show (1:ℕ)+i < 2*t+1 by lia)
-    have hp0 : (0:ℤ) < ((2*t+1 : ℕ):ℤ) := by exact_mod_cast (show 0 < 2*t+1 by lia)
+    have hp0 : (0:ℤ) < ((2*t+1 : ℕ):ℤ) := by positivity
     have m1 := mul_lt_mul_of_pos_left hpi h1i
     have m2 := mul_lt_mul_of_pos_right hpi hp0
     have hsq : ((1+i : ℕ):ℤ)^2 < ((2*t+1 : ℕ):ℤ)^2 := by
@@ -250,7 +250,7 @@ problem usa2010_p5 (p q : ℕ) (hpp : Nat.Prime p) (hpo : Odd p) (hq : q = (3*p-
   have hVpos : 0 < V := by
     rw [hV_def]
     exact Finset.prod_pos hcpos
-  have hV0Q : ((V : ℤ) : ℚ) ≠ 0 := by exact_mod_cast (ne_of_gt hVpos)
+  have hV0Q : ((V : ℤ) : ℚ) ≠ 0 := by positivity
   -- Hence `1/p - 2S_q = (V - 2pU)/V` with `V - 2pU ≡ V (mod p)`.
   have haform : (1:ℚ)/((2*t+1 : ℕ)) - 2 * (∑ k ∈ (Finset.Icc 2 q).filter (fun k ↦ k % 3 = 2),
         (1 : ℚ)/(k*(k+1)*(k+2))) =

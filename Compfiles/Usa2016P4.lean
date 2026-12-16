@@ -223,8 +223,7 @@ theorem f_eq_zero_if_not_sq (f: ℝ→ℝ) (hf : f_good f) :
       · intro ex
         apply hb' at ex
         rwa [f_even f hf]
-      push Not
-      rwa [neg_ne_zero]
+      positivity
     push Not at hb'
     simp at hb hb'
     have : b = 0 := by linarith
@@ -302,13 +301,9 @@ theorem f_eq_zero_if_not_sq (f: ℝ→ℝ) (hf : f_good f) :
   rw [f_c_zero] at hf_c
   simp at hf_c
   rw [← add_mul,add_assoc,← add_mul] at hf_c
-  have x_prime_pos : x' > 0 := by
-    unfold x'
-    linarith
-  have y_prime_pos : y' > 0 := by
-    unfold y'
-    linarith
-  have xyprime_pos : x'*y' > 0 := by apply Right.mul_pos x_prime_pos y_prime_pos
+  have x_prime_pos : x' > 0 := by positivity
+  have y_prime_pos : y' > 0 := by positivity
+  have xyprime_pos : x'*y' > 0 := by positivity
   have t1 : 0 ≤ (x' * y' + f y') * f (x' * 3 - y') := by
     rw [mul_nonneg_iff]
     left

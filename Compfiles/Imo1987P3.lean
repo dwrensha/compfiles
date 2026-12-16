@@ -147,7 +147,7 @@ problem imo1987_p3 {n : ℕ} (hn : 0 < n) (x : Fin n → ℝ) (hx : ∑ i, x i ^
   have hkn2' : (2 : ℝ) ≤ (k : ℝ) ^ n := by exact_mod_cast hkn2
   have hMpos : 0 < M := by rw [hM]; linarith
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hLpos : 0 < L := by rw [hL]; positivity
+  have hLpos : 0 < L := by positivity
   -- every scaled sum lies in `[0, M]`
   have hub : ∀ b : Fin n → Fin k, 0 ≤ S x b * M / L ∧ S x b * M / L ≤ M := by
     intro b
@@ -216,7 +216,7 @@ problem imo1987_p3 {n : ℕ} (hn : 0 < n) (x : Fin n → ℝ) (hx : ∑ i, x i ^
     have hv' : (b i : ℕ) ≠ (b' i : ℕ) := fun h' => hi (Fin.ext h')
     show (if 0 ≤ x i then (1 : ℤ) else -1) * (((b i : ℕ) : ℤ) - ((b' i : ℕ) : ℤ)) ≠ 0
     apply mul_ne_zero
-    · split_ifs <;> norm_num
+    · positivity
     · exact sub_ne_zero.mpr (by exact_mod_cast hv')
   · have hsum : ∑ i, (coef x b b' i : ℝ) * x i = S x b - S x b' :=
       calc ∑ i, (coef x b b' i : ℝ) * x i

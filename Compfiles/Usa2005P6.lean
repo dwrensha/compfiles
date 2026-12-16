@@ -420,7 +420,7 @@ problem usa2005_p6 : ∃ C₁ C₂ : ℝ, 0 < C₁ ∧ C₁ < C₂ ∧
     norm_num
   refine ⟨1 / 2, 48, by norm_num, by norm_num, fun n hn => ?_⟩
   have hn2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hn0 : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by lia : 0 < n)
+  have hn0 : (0 : ℝ) < (n : ℝ) := by positivity
   have hLn2 : (3 : ℝ) / 10 ≤ Real.logb 10 n :=
     le_trans hlog10_2 (Real.logb_le_logb_of_le (by norm_num) (by norm_num) hn2)
   refine ⟨?_, ?_⟩
@@ -489,7 +489,7 @@ problem usa2005_p6 : ∃ C₁ C₂ : ℝ, 0 < C₁ ∧ C₁ < C₂ ∧
         nlinarith [hstep, hn2]
       have h3 : Real.logb 10 (↑(n * (n + 1) / 2)) ≤ Real.logb 10 ((n : ℝ) ^ 2) :=
         Real.logb_le_logb_of_le (by norm_num)
-          (by exact_mod_cast Nat.pos_of_ne_zero hm0) hmn
+          (by positivity) hmn
       rw [Real.logb_pow] at h3
       norm_num at h3
       exact h3

@@ -753,7 +753,7 @@ lemma exists_g (S : Finset (ℤ × ℤ)) (hS : ∀ s ∈ S, IsCoprime s.1 s.2)
     rw [hPs, Nat.mem_primeFactors]
     refine ⟨hpp, ?_, ?_⟩
     · exact Int.ofNat_dvd_left.mp hpdvdD
-    · exact Int.natAbs_ne_zero.mpr hDne
+    · positivity
 
 
 snip end
@@ -927,7 +927,7 @@ problem imo2017_p6 (S : Finset (ℤ × ℤ)) (hS : ∀ s ∈ S, gcd s.1 s.2 = 1)
       rw [HForm.pow_deg, hE]
     have hFdegpos : 0 < F.deg := by
       rw [hFdeg]
-      exact Nat.mul_pos hKpos hgpos
+      positivity
     have hFeven : Even F.deg := by
       rw [hFdeg]
       exact hge.mul_left K

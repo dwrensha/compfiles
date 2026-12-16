@@ -44,7 +44,6 @@ problem usa1998_p5 (n : ℕ) (_hn : 2 ≤ n) :
       refine Finset.prod_pos fun s _ ↦ Finset.prod_pos ?_
       intro t ht
       obtain ⟨t_ne_s, _⟩ := Finset.mem_erase.mp ht
-      have : s - t ≠ 0 := sub_ne_zero_of_ne t_ne_s.symm
       positivity
 
     -- Define Sₙ₊₁ = { L + a : a ∈ Sₙ } ∪ { 0 }.

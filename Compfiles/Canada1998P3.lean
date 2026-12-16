@@ -34,7 +34,7 @@ problem canada1998_p3 (n : ℕ) (hn : 2 ≤ n) :
   -- (n + 1)(1/2 + 1/4 + ... + 1/2n) < n(1 + 1/3 + ... + 1/(2n - 1)).
   suffices h : ((n:ℝ) + 1) * ∑ i ∈ Finset.range n, (1/(2 * (i:ℝ) + 2)) <
       (n:ℝ) * ∑ i ∈ Finset.range n, (1/(2 * (i:ℝ) + 1)) by
-    have hn0 : (0:ℝ) < n := by exact_mod_cast Nat.zero_lt_two.trans_le hn
+    have hn0 : (0:ℝ) < n := by positivity
     rw [div_mul_eq_mul_div₀, one_mul, div_mul_eq_mul_div₀, one_mul,
         div_lt_div_iff₀ hn0 (by positivity)]
     linarith

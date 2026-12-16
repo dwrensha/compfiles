@@ -125,7 +125,7 @@ lemma imo_1990_p3_forward
           refine Odd.of_dvd_nat ?_ hp₄
           refine Even.add_one ?_
           refine (Nat.even_pow' ?_).mpr ?_
-          · exact Nat.ne_zero_of_lt h₀
+          · positivity
           · exact Nat.even_iff.mpr rfl
         exact (Nat.Prime.odd_iff hp₁).mp hp₆₀
       have hp₇: p ∣ Nat.gcd (2 ^ (2 * n) - 1) (2 ^ (p - 1) - 1) := by
@@ -201,7 +201,7 @@ lemma imo_1990_p3_forward
           refine (FiniteMultiplicity.multiplicity_lt_iff_not_dvd ?_).mp ?_
           · refine Nat.finiteMultiplicity_iff.mpr ?_
             simp
-            exact Nat.zero_lt_of_lt h₀
+            positivity
           · exact Nat.lt_add_one _
         exact hh₂ hh₁
     obtain ⟨d, hn₁, hd₀⟩ := hp₆
@@ -209,7 +209,7 @@ lemma imo_1990_p3_forward
       refine (dvd_iff_multiplicity_pos ?_).mpr ?_
       · refine Nat.finiteMultiplicity_iff.mpr ?_
         simp
-        exact Nat.zero_lt_of_lt h₀
+        positivity
       · rw [← hp₃]
         exact Nat.dvd_of_mem_primeFactors hp₀
     have hk₁: k = 1 := by
@@ -219,10 +219,10 @@ lemma imo_1990_p3_forward
       rw [hp₃] at hp₁
       have hn₂: FiniteMultiplicity (3 : ℕ) n := by
         refine FiniteMultiplicity.of_prime_left hp₄ ?_
-        exact Nat.ne_zero_of_lt h₀
+        positivity
       have hn₃: FiniteMultiplicity (3 : ℕ) ((2 : ℕ) ^ n + (1 : ℕ) ^ n) := by
         refine FiniteMultiplicity.of_prime_left hp₄ ?_
-        exact Ne.symm (NeZero.ne' _)
+        positivity
       have hk₂: multiplicity 3 (2 ^ n + 1 ^ n) = k + 1 := by
         have hk₂₀: k = multiplicity (3 : ℕ) n := by rfl
         rw [hk₂₀]
@@ -242,7 +242,7 @@ lemma imo_1990_p3_forward
         refine (FiniteMultiplicity.multiplicity_le_multiplicity_iff ?_ ?_).mpr ?_
         · exact FiniteMultiplicity.pow hp₄ hn₂
         · refine FiniteMultiplicity.of_prime_left hp₄ ?_
-          exact Ne.symm (Nat.zero_ne_add_one ((2 : ℕ) ^ n))
+          positivity
         · exact fun _ h ↦ h.trans h₁
       have hk₄: multiplicity 3 (n ^ 2) = 2 * k := by
         exact multiplicity_pow hp₄
@@ -304,10 +304,8 @@ lemma imo_1990_p3_forward
             let m : ℕ := (q - (1 : ℕ)).gcd (3 : ℕ)
             have hm₀: m ≤ 3 := by
               refine Nat.gcd_le_right (q - 1) ?_
-              exact Nat.zero_lt_succ (2 : ℕ)
-            have hm₁: 0 < m := by
-              refine Nat.gcd_pos_of_pos_right _ ?_
-              exact Nat.zero_lt_succ (2 : ℕ)
+              positivity
+            have hm₁: 0 < m := by positivity
             have hm₂: m = (q - (1 : ℕ)).gcd (3 : ℕ) := by rfl
             rw [← hm₂]
             interval_cases m
@@ -359,7 +357,7 @@ lemma imo_1990_p3_forward
             refine (Nat.coprime_pow_right_iff (by norm_num) _ _).mpr ?_
             refine (Nat.Prime.coprime_iff_not_dvd hq₁).mpr ?_
             refine Nat.not_dvd_of_pos_of_lt ?_ ?_
-            · exact Nat.zero_lt_succ (2 : ℕ)
+            · positivity
             · exact Nat.lt_of_add_left_lt hq₅
           have hh₇: q ≤ 7 := Nat.le_of_dvd (by lia) hh₆
           interval_cases q

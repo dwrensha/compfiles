@@ -298,7 +298,7 @@ problem imo2026_p2 {A B C M N K L O : P}
     linear_combination eK + hK_sq
   have hLab : l₁ * (2 * a - (p ^ 2 / 2 + t)) + l₂ * (2 * b - (q ^ 2 / 2 + t)) = 0 := by
     linear_combination eL + hL_sq
-  have hdet' : k₁ * l₂ - k₂ * l₁ ≠ 0 := by rw [hdet]; exact (mul_pos k₁pos hb₂).ne'
+  have hdet' : k₁ * l₂ - k₂ * l₁ ≠ 0 := by rw [hdet]; positivity
   have ha' : 2 * a - (p ^ 2 / 2 + t) = 0 := by
     refine (mul_eq_zero.1 ?_).resolve_left hdet'
     linear_combination l₂ * hKab - k₂ * hLab

@@ -271,7 +271,7 @@ lemma stageA (n : ℕ) : ∀ j, j ≤ n →
       (by intro f hf; exact Finset.empty_subset _)
       (by intro f hf; rw [Finset.card_empty])
       (by intro f hf; rw [Finset.card_univ, Fintype.card_fin])
-      (by intro f hf; rw [Finset.card_empty]; exact Nat.zero_le _),
+      (by intro f hf; positivity),
       fillings_empty, Set.ncard_singleton, Finset.prod_range_zero]
     simp [target]
   | succ j ih =>
