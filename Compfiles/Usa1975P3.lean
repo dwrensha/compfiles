@@ -115,7 +115,7 @@ problem usa1975_p3 (n : ℕ) (p : ℝ[X]) (hp : p.natDegree = n)
     have hcoeff : q.coeff (n + 1) = p.leadingCoeff := by
       have hexp : (X + 1 : ℝ[X]) * p = X * p + p := by ring
       rw [hq, hexp, coeff_sub, coeff_add, coeff_X_mul, hpn, coeff_X,
-        ite_eq_right (by lia : (1 : ℕ) ≠ n + 1), add_zero, sub_zero, ← coeff_natDegree, hp]
+        ite_eq_right (by lia : n + 1 ≠ 1), add_zero, sub_zero, ← coeff_natDegree, hp]
     have hne : q.coeff (n + 1) ≠ 0 := by
       rw [hcoeff]
       exact leadingCoeff_ne_zero.mpr hp_ne

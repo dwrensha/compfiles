@@ -55,7 +55,7 @@ lemma e_lt_p : e < p := by
     _ ≤ a ^ 5 + b ^ 5 := by gcongr 1 <;> exact Nat.pow_le_pow_right ‹_› (by norm_num)
     _ < (a + b) ^ 5 := by group; simp_all
     _ ≤ _ := by gcongr <;> nlinarith
-  exact lt_of_pow_lt_pow_left' 5 h
+  exact lt_of_pow_lt_pow_left 5 h
 
 include ha hb hc hd he habe in
 lemma not_p_dvd_e :  ¬ p ∣ e :=
@@ -105,7 +105,7 @@ problem usa2015_p5 : ¬ Nat.Prime (a * c + b * d) ∧ (1 < a * c + b * d) := by
     have h_d_lt_b : d < b := by
       rw [← hcde] at habe
       have : a ^ 4 < c ^ 4 := by gcongr
-      exact lt_of_pow_lt_pow_left' 4 (by grind only)
+      exact lt_of_pow_lt_pow_left 4 (by grind only)
     nlinarith
   · nlinarith
 

@@ -237,7 +237,7 @@ lemma prod_factorization_le (n : ℕ) (hn : 0 < n) :
     · have hlog : Nat.log p n < n + 1 := by
         refine (Nat.log_lt_iff_lt_pow hpp.one_lt (x := n + 1) (y := n) (by lia : n ≠ 0)).2 ?_
         calc n < 2 ^ n := Nat.lt_two_pow_self
-          _ ≤ 2 ^ (n + 1) := pow_le_pow_right' (by lia : 1 ≤ 2) (by lia : n ≤ n + 1)
+          _ ≤ 2 ^ (n + 1) := pow_le_pow_right (by lia : 1 ≤ 2) (by lia : n ≤ n + 1)
           _ ≤ p ^ (n + 1) := Nat.pow_le_pow_left hpp.two_le _
       have h1 : n / p ≤ (Nat.factorial n).factorization p := by
         rw [Nat.factorization_factorial hpp hlog]
@@ -352,7 +352,7 @@ problem ciim2022_p6 (n : ℕ) (hn : 0 < n) :
   have hfact : ∀ p : ℕ, (Nat.factorial (n + 1)).factorization p
       = (Nat.factorial n).factorization p + (n + 1).factorization p := by
     intro p
-    rw [Nat.factorial_succ, Nat.factorization_mul hn1 hfn, Finsupp.add_apply, Nat.add_comm]
+    rw [Nat.factorial_succ, Nat.factorization_mul hn1 hfn, add_apply, Nat.add_comm]
   have hPF : (Nat.factorial (n + 1)).primeFactors = (Nat.factorial n).primeFactors ∪ (n + 1).primeFactors := by
     ext p
     simp only [Nat.mem_primeFactors, Finset.mem_union]

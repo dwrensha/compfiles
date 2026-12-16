@@ -140,7 +140,7 @@ problem imo1987_p3 {n : ℕ} (hn : 0 < n) (x : Fin n → ℝ) (hx : ∑ i, x i ^
   have hkn2 : 2 ≤ k ^ n := by
     calc 2 ≤ k := hk
     _ = k ^ 1 := (pow_one k).symm
-    _ ≤ k ^ n := pow_le_pow_right' (by lia : (1 : ℕ) ≤ k) (by lia : 1 ≤ n)
+    _ ≤ k ^ n := pow_le_pow_right (by lia : (1 : ℕ) ≤ k) (by lia : 1 ≤ n)
   have hkn1 : 1 ≤ k ^ n := by lia
   have hk2 : (2 : ℝ) ≤ k := by exact_mod_cast hk
   have hk1 : (0 : ℝ) < (k : ℝ) - 1 := by linarith

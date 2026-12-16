@@ -236,7 +236,7 @@ lemma dvd_bound (a : ℕ → ℤ) (apos : ∀ n, 0 < a n) (N : ℕ) (hN : 0 < N)
     intro p
     by_cases hp : p.Prime
     · rw [Nat.factorization_mul (Int.natAbs_ne_zero.mpr (apos 0).ne')
-        (Int.natAbs_ne_zero.mpr (apos (N - 1)).ne'), Finsupp.add_apply,
+        (Int.natAbs_ne_zero.mpr (apos (N - 1)).ne'), add_apply,
         Nat.factorization_def _ hp, Nat.factorization_def _ hp, Nat.factorization_def _ hp]
       exact bound a apos N hN h n hn p hp
     · rw [Nat.factorization_eq_zero_of_not_prime _ hp,

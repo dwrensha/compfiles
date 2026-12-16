@@ -98,7 +98,7 @@ lemma pow_bound (a : ℕ → ℕ)
   | succ k ih =>
     intro hk
     have ih' := ih (by lia)
-    have hpow : (2 : ℕ) ^ k ≤ 2 ^ 9 := pow_le_pow_right' (by norm_num) (by lia)
+    have hpow : (2 : ℕ) ^ k ≤ 2 ^ 9 := pow_le_pow_right (by norm_num) (by lia)
     have hlt : ∑ i ∈ Finset.range k, a i < 1500 := by lia
     have hgap := gap a hsub hmono (j := k) (by lia) hlt
     rw [Finset.sum_range_succ]

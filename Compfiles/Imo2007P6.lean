@@ -47,8 +47,6 @@ noncomputable def rootFactor (i : Fin 3) (x : ℝ) : MvPolynomial (Fin 3) ℝ :=
 lemma coeff_rootFactor (i : Fin 3) (x : ℝ) :
     (rootFactor i x).coeff (Finsupp.single i 1) = 1 := by
   simp [rootFactor, MvPolynomial.coeff_C]
-  intro h
-  simpa using (DFunLike.congr (x := i) h rfl)
 
 lemma totalDegree_rootFactor (i : Fin 3) (x : ℝ) : (rootFactor i x).totalDegree = 1 := by
   apply le_antisymm
@@ -70,7 +68,7 @@ lemma rootFactor_inj {i j : Fin 3} {r s : ℝ} (h : rootFactor i r = rootFactor 
   · by_contra hij
     have hcoeff := congrArg (fun p : MvPolynomial (Fin 3) ℝ => p.coeff (Finsupp.single i 1)) h
     simp [rootFactor, MvPolynomial.coeff_C, Finsupp.ext_iff, hrs] at hcoeff
-    exact hij hcoeff.symm
+    exact hij hcoeff
   · exact hrs
 
 lemma rootPlane_injective {n : ℕ} : Function.Injective (fun p : Fin 3 × Fin n => rootPlane p.1 p.2) := by

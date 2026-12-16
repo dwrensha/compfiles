@@ -300,16 +300,16 @@ problem usa2016_p2 (k : ℕ) (hk : 0 < k) :
       exact_mod_cast h2
     rw [Nat.factorization_mul (hfact _) hprod,
       Nat.factorization_prod fun j _ => hfact (j + k),
-      Nat.factorization_prod fun j _ => hfact j, Finsupp.add_apply]
+      Nat.factorization_prod fun j _ => hfact j, add_apply]
     have eLHS : (∑ j ∈ Finset.range k, ((j + k) !).factorization) p
         = ∑ j ∈ Finset.range k, ∑ i ∈ Finset.Ico 1 B, (j + k) / p ^ i := by
-      rw [Finsupp.finsetSum_apply]
+      rw [sum_apply]
       refine Finset.sum_congr rfl fun j hj => hB (j + k) ?_
       have hjlt : j < k := Finset.mem_range.mp hj
       lia
     have eRHS : (∑ j ∈ Finset.range k, (j !).factorization) p
         = ∑ j ∈ Finset.range k, ∑ i ∈ Finset.Ico 1 B, j / p ^ i := by
-      rw [Finsupp.finsetSum_apply]
+      rw [sum_apply]
       refine Finset.sum_congr rfl fun j hj => hB j ?_
       have hjlt : j < k := Finset.mem_range.mp hj
       have hkk : k ≤ k ^ 2 := by

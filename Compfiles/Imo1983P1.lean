@@ -129,7 +129,7 @@ problem imo1983_p1 (f : ℝ+ → ℝ+) :
   have h13 := hx0 (a ^ m0) hm1
   rw [hi3] at h13
   have h14 : 1 ≤ a ^ m0 :=
-    one_le_pow_of_one_le' (le_of_lt H1) m0
+    one_le_pow_of_one_le (le_of_lt H1) m0
   rw [lt_iff_not_ge] at h13
   contradiction
 

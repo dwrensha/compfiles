@@ -151,7 +151,7 @@ theorem imo1992_p6_a : ∀ n ≥ 4, S n ≤ n^2-14 := by
       apply Nat.lt_of_add_one_le
       simp_all
       exact Nat.le_of_add_left_le this
-    exact pow_le_pow_left' nge 2
+    exact pow_le_pow_left nge 2
   have nge' : 13 < n^2 := by
     trans 14
     · simp

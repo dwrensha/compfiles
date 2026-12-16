@@ -139,7 +139,7 @@ lemma prod_le_lcm_mul_pow (N m : ℕ) (hm : N < m) :
             ∏ j ∈ Finset.range N,
               Nat.gcd ((Finset.range (j + 1)).lcm (fun i => m - i)) (m - (j + 1)) := hid
       _ ≤ (Finset.range (N + 1)).lcm (fun i => m - i) * N ^ (N * (N + 1)) :=
-            Nat.mul_le_mul_left _ (hG.trans (pow_le_pow_right' (by lia) hexp))
+            Nat.mul_le_mul_left _ (hG.trans (pow_le_pow_right (by lia) hexp))
 
 
 /-- Lagrange interpolation (over ℚ): the first `N + 1` values of an integer
@@ -261,7 +261,7 @@ lemma sum_pow_abs_le (c : ℕ → ℤ) (N : ℕ) (m : ℕ) (hm : 1 ≤ m) :
     _ ≤ ∑ i ∈ Finset.range (N + 1), |c i| * (m : ℤ) ^ N := by
         refine Finset.sum_le_sum fun i hi => mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
         have h : m ^ i ≤ m ^ N :=
-          pow_le_pow_right' (by lia) (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))
+          pow_le_pow_right (by lia) (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))
         exact_mod_cast h
     _ = ((∑ i ∈ Finset.range (N + 1), (c i).natAbs : ℕ) : ℤ) * (m : ℤ) ^ N := by
         simp only [Int.abs_eq_natAbs]

@@ -50,11 +50,11 @@ theorem factorization_eq_of_pow (k : ℕ) (hk : 0 < k) (y z C : ℕ)
     rw [zero_pow hk.ne'] at hv
     exact mul_ne_zero hz hC hv.symm
   have eu : Nat.factorization (u ^ k) p = k * Nat.factorization u p := by
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul]
   have ev : Nat.factorization (v ^ k) p = k * Nat.factorization v p := by
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
-  rw [hu, Nat.factorization_mul hy hC, Finsupp.add_apply] at eu
-  rw [hv, Nat.factorization_mul hz hC, Finsupp.add_apply] at ev
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul]
+  rw [hu, Nat.factorization_mul hy hC, add_apply] at eu
+  rw [hv, Nat.factorization_mul hz hC, add_apply] at ev
   use (Nat.factorization u p : ℤ) - Nat.factorization v p
   have e1 : (k : ℤ) * Nat.factorization u p =
       Nat.factorization y p + Nat.factorization C p := by

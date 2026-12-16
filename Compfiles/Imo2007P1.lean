@@ -46,6 +46,7 @@ problem imo2007_p1a {n : ℕ} (hn : 0 < n) (a x : Fin n → ℝ) (h : Monotone x
       use i
     apply exists_eq_ciSup_of_finite
   have h₃ : ∃ k : {k // i ≤ k}, a k = ⨅ k : {k // i ≤ k}, a k := by
+    have : Nonempty {k // i ≤ k} := ⟨⟨i, le_rfl⟩⟩
     apply exists_eq_ciInf_of_finite
   rcases h₂ with ⟨j, hj⟩
   rcases h₃ with ⟨k, hk⟩

@@ -221,7 +221,7 @@ problem usa2006_p4 (n : ℕ) (hn : 0 < n) :
       suffices hnn : 6 ≤ n from Or.inr hnn
       by_contra hlt
       have hn5 : n ≤ 5 := by lia
-      have e5 : n ^ (l.length - 1) ≤ 5 ^ (l.length - 1) := pow_le_pow_left' hn5 _
+      have e5 : n ^ (l.length - 1) ≤ 5 ^ (l.length - 1) := pow_le_pow_left hn5 _
       have e6 : l.length ^ l.length ≤ 5 ^ (l.length - 1) := le_trans e4 e5
       have hk5 : l.length ≤ 5 := by
         have e7 : l.length ^ l.length ≤ 5 ^ l.length :=

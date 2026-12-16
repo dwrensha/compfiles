@@ -39,7 +39,7 @@ def mulSeq (P : Finset ℕ) (c : ℕ → ℤ) (j : ℕ) : ℤ :=
 
 lemma mulSeq_mul (P : Finset ℕ) (c : ℕ → ℤ) {u v : ℕ} (hu : u ≠ 0) (hv : v ≠ 0) :
     mulSeq P c (u * v) = mulSeq P c u * mulSeq P c v := by
-  simp only [mulSeq, Nat.factorization_mul hu hv, Finsupp.add_apply, pow_add,
+  simp only [mulSeq, Nat.factorization_mul hu hv, add_apply, pow_add,
     Finset.prod_mul_distrib]
 
 lemma mulSeq_ne_zero (P : Finset ℕ) (c : ℕ → ℤ) (hc : ∀ r ∈ P, c r ≠ 0) (j : ℕ) :
@@ -150,7 +150,7 @@ lemma mulSeq_cfun_2p {p q : ℕ} {x y : ℤ} (hp : p.Prime) (hq : q.Prime) (hp5 
     mulSeq {p, q} (cfun p q x y) (2 * p) = x := by
   have hpq : p ≠ q := ne_of_lt hplt
   have hfac1 : Nat.factorization (2 * p) p = 1 := by
-    rw [Nat.factorization_mul (by norm_num) hp.ne_zero, Finsupp.add_apply,
+    rw [Nat.factorization_mul (by norm_num) hp.ne_zero, add_apply,
       Nat.factorization_eq_zero_of_not_dvd
         (Nat.not_dvd_of_pos_of_lt (by norm_num) (by lia)),
       hp.factorization_self]
@@ -168,7 +168,7 @@ lemma mulSeq_cfun_3p {p q : ℕ} {x y : ℤ} (hp : p.Prime) (hq : q.Prime) (hp5 
     mulSeq {p, q} (cfun p q x y) (3 * p) = x := by
   have hpq : p ≠ q := ne_of_lt hplt
   have hfac1 : Nat.factorization (3 * p) p = 1 := by
-    rw [Nat.factorization_mul (by norm_num) hp.ne_zero, Finsupp.add_apply,
+    rw [Nat.factorization_mul (by norm_num) hp.ne_zero, add_apply,
       Nat.factorization_eq_zero_of_not_dvd
         (Nat.not_dvd_of_pos_of_lt (by norm_num) (by lia)),
       hp.factorization_self]
@@ -467,7 +467,7 @@ lemma f35 : factorization 3 5 = 0 := by norm_num
 lemma f37 : factorization 3 7 = 0 := by norm_num
 
 lemma f42 : factorization 4 2 = 2 := by
-  rw [show (4 : ℕ) = 2 * 2 from rfl, factorization_mul, Finsupp.add_apply, f22]
+  rw [show (4 : ℕ) = 2 * 2 from rfl, factorization_mul, add_apply, f22]
   all_goals norm_num
 
 lemma f43 : factorization 4 3 = 0 := by

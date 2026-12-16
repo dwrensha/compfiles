@@ -42,7 +42,7 @@ lemma factorization_pqr {p q r : ℕ} (hp : p.Prime) (hq : q.Prime) (hr : r.Prim
       = p.factorization + q.factorization + r.factorization := by
     rw [Nat.factorization_mul (mul_ne_zero hp.pos.ne' hq.pos.ne') hr.pos.ne',
       Nat.factorization_mul hp.pos.ne' hq.pos.ne']
-  rw [h, Finsupp.add_apply, Finsupp.add_apply, hp.factorization, hq.factorization,
+  rw [h, add_apply, add_apply, hp.factorization, hq.factorization,
     hr.factorization, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hpq,
     Finsupp.single_eq_of_ne hpr]
   rfl
@@ -58,7 +58,7 @@ lemma not_cube_mul_cube {p q r a b : ℕ} (hp : p.Prime) (hq : q.Prime) (hr : r.
   rw [Nat.factorization_mul (mul_ne_zero (mul_ne_zero hp.pos.ne' hq.pos.ne')
       hr.pos.ne') (pow_ne_zero 3 hb), Nat.factorization_pow,
     Nat.factorization_pow] at hcon
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+  simp only [add_apply, smul_apply, smul_eq_mul,
     factorization_pqr hp hq hr hpq hpr] at hcon
   lia
 

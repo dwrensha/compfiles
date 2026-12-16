@@ -39,7 +39,7 @@ theorem ordCompl_two_mul {m : ℕ} (hm : Odd m) : ordCompl[2] (2 * m) = m := by
     fun hd ↦ ((Nat.not_even_iff_odd).mpr hm) ((even_iff_two_dvd).mpr hd)
   have hfacm : m.factorization 2 = 0 := Nat.factorization_eq_zero_of_not_dvd hnot2
   have hfac : (2 * m).factorization 2 = 1 := by
-    rw [Nat.factorization_mul (by norm_num) h2m, Finsupp.add_apply, hfac2, hfacm]
+    rw [Nat.factorization_mul (by norm_num) h2m, add_apply, hfac2, hfacm]
   show 2 * m / 2 ^ (2 * m).factorization 2 = m
   rw [hfac, pow_one]
   lia
