@@ -145,6 +145,7 @@ public import Compfiles.Imo1992P5
 public import Compfiles.Imo1992P6
 public import Compfiles.Imo1993P1
 public import Compfiles.Imo1993P3
+public import Compfiles.Imo1993P4
 public import Compfiles.Imo1993P5
 public import Compfiles.Imo1993P6
 public import Compfiles.Imo1994P1
