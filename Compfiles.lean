@@ -88,6 +88,7 @@ public import Compfiles.Imo1978P5
 public import Compfiles.Imo1978P6
 public import Compfiles.Imo1979P1
 public import Compfiles.Imo1979P2
+public import Compfiles.Imo1979P4
 public import Compfiles.Imo1979P5
 public import Compfiles.Imo1979P6
 public import Compfiles.Imo1981P2
