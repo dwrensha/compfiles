@@ -39,6 +39,7 @@ public import Compfiles.Imo1966P3
 public import Compfiles.Imo1966P4
 public import Compfiles.Imo1966P5
 public import Compfiles.Imo1966P6
+public import Compfiles.Imo1967P2
 public import Compfiles.Imo1967P3
 public import Compfiles.Imo1967P5
 public import Compfiles.Imo1967P6
