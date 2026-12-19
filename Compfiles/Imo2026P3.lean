@@ -6,11 +6,16 @@ Authors: Kimi K3
 
 module
 
-public import Mathlib.Algebra.Field.ZMod
-public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Finset.Sort
-public import Mathlib.Data.ZMod.ValMinAbs
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.Fintype.Pigeonhole
+public import Mathlib.Data.Fintype.Powerset
+public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.WLOG
 public import ProblemExtraction
 
 @[expose] public section
@@ -85,10 +90,25 @@ end
 
 snip begin
 
-/-! ## Pieces and cut points
+/-! ## Proof idea
 
-`diffsFrom` and `sumsFrom` are mutually inverse: they translate between the
-(sorted) list of cut points and the list of piece lengths. -/
+Suppose Liu uses all `n` marks. The smallest gap he can be left with is the
+minimum distance between the sums of two distinct subsets of his `n + 1` pieces.
+
+* For any reply, pair the final pieces in decreasing order. A three-color
+  pigeonhole argument gives a nonzero choice of signs in `{0, ±1}` on Liu's
+  pieces, with opposite signs on each pair. The positive and negative signs
+  specify two subsets whose sums differ by at most the gap.
+* Conversely, Xiang can match pieces from any two such subsets after removing
+  their intersection. Each matched pair cancels from the gap.
+
+The `2^(n+1)` subset sums lie in `[0, 1]`. Liu spaces them evenly by choosing
+piece lengths proportional to the powers of two. If Liu uses fewer marks,
+Xiang can halve every piece.
+
+## Pieces and cut points
+
+`diffsFrom` and `sumsFrom` translate between sorted cut points and lengths. -/
 
 /-- Consecutive differences of `a :: l`. -/
 def diffsFrom (a : ℝ) : List ℝ → List ℝ
@@ -125,36 +145,13 @@ lemma sum_diffsFrom (a e : ℝ) (t : List ℝ) : (diffsFrom a (t ++ [e])).sum = 
   | nil => simp [diffsFrom]
   | cons y t ih => simp [diffsFrom, ih]
 
-lemma diffsFrom_pos {a : ℝ} {m : List ℝ} (h : (a :: m).Pairwise (· < ·)) :
-    ∀ x ∈ diffsFrom a m, 0 < x := by
+lemma diffsFrom_pos_iff (a : ℝ) (m : List ℝ) :
+    (∀ x ∈ diffsFrom a m, 0 < x) ↔ (a :: m).Pairwise (· < ·) := by
   induction m generalizing a with
   | nil => simp [diffsFrom]
   | cons y m ih =>
-    rw [List.pairwise_cons] at h
-    simp only [diffsFrom, List.mem_cons, forall_eq_or_imp]
-    exact ⟨sub_pos.2 (h.1 y (by simp)), ih h.2⟩
-
-lemma sumsFrom_pairwise {l : List ℝ} (hpos : ∀ x ∈ l, 0 < x) (a : ℝ) :
-    (a :: sumsFrom a l).Pairwise (· < ·) := by
-  induction l generalizing a with
-  | nil => simp [sumsFrom]
-  | cons x l ih =>
-    have hx := hpos x (by simp)
-    have h := ih (fun y hy => hpos y (by simp [hy])) (a + x)
-    refine List.pairwise_cons.2 ⟨fun y hy => ?_, h⟩
-    rcases List.mem_cons.1 hy with rfl | hy
-    · linarith
-    · linarith [(List.pairwise_cons.1 h).1 y hy]
-
-lemma sumsFrom_eq_concat {l : List ℝ} (hne : l ≠ []) (a : ℝ) :
-    ∃ init, sumsFrom a l = init ++ [a + l.sum] := by
-  induction l generalizing a with
-  | nil => exact absurd rfl hne
-  | cons x l ih =>
-    obtain rfl | hl := eq_or_ne l []
-    · exact ⟨[], by simp [sumsFrom]⟩
-    · obtain ⟨init, h⟩ := ih hl (a + x)
-      exact ⟨(a + x) :: init, by simp [sumsFrom, h, add_assoc]⟩
+    simp only [diffsFrom, List.mem_cons, forall_eq_or_imp, sub_pos, ih,
+      List.pairwise_cons_cons_iff_of_trans]
 
 theorem pieceLengths_sum (S : Finset ℝ) : (pieceLengths S).sum = 1 := by
   rw [pieceLengths_eq, sum_diffsFrom, sub_zero]
@@ -164,59 +161,36 @@ theorem pieceLengths_length (S : Finset ℝ) : (pieceLengths S).length = S.card 
 
 lemma pieceLengths_pos (S : Finset ℝ) (hS : ↑S ⊆ Set.Ioo (0 : ℝ) 1) :
     ∀ x ∈ pieceLengths S, 0 < x := by
-  rw [pieceLengths_eq]
-  apply diffsFrom_pos
-  rw [List.pairwise_cons, List.pairwise_append]
+  rw [pieceLengths_eq, diffsFrom_pos_iff, List.pairwise_cons, List.pairwise_append]
   refine ⟨fun x hx => ?_, (Finset.sortedLT_sort S).pairwise, by simp, fun x hx y hy => ?_⟩
   · rcases List.mem_append.1 hx with hx | hx
     · exact (hS ((Finset.mem_sort _).1 hx)).1
-    · simp_all
+    · rw [List.mem_singleton.1 hx]; exact zero_lt_one
   · rw [List.mem_singleton.1 hy]
     exact (hS ((Finset.mem_sort _).1 hx)).2
 
 /-- Any list of positive lengths summing to `1` is the list of pieces of some
 set of cut points. -/
-lemma exists_cuts {l : List ℝ} (hne : l ≠ []) (hpos : ∀ x ∈ l, 0 < x) (hsum : l.sum = 1) :
-    ∃ T : Finset ℝ, ↑T ⊆ Set.Ioo (0 : ℝ) 1 ∧ T.sort (· ≤ ·) ++ [1] = sumsFrom 0 l := by
-  obtain ⟨init, h⟩ := sumsFrom_eq_concat hne 0
-  rw [hsum, zero_add] at h
-  have hp := sumsFrom_pairwise hpos 0
+lemma exists_cuts {l : List ℝ} (hpos : ∀ x ∈ l, 0 < x) (hsum : l.sum = 1) :
+    ∃ T : Finset ℝ, ↑T ⊆ Set.Ioo (0 : ℝ) 1 ∧ pieceLengths T = l := by
+  have hd := diffsFrom_sumsFrom 0 l
+  obtain h | ⟨init, e, h⟩ := (sumsFrom 0 l).eq_nil_or_concat'
+  · rw [← hd, h] at hsum
+    simp [diffsFrom] at hsum
+  have he : e = 1 := by rw [← hsum, ← hd, h, sum_diffsFrom, sub_zero]
+  subst e
+  have hp := (diffsFrom_pos_iff 0 (sumsFrom 0 l)).mp (by rwa [hd])
   rw [h, List.pairwise_cons, List.pairwise_append] at hp
   obtain ⟨h0, hinit, -, h1⟩ := hp
   refine ⟨init.toFinset, fun z hz => ?_, ?_⟩
   · have hz' : z ∈ init := by simpa using hz
     exact ⟨h0 z (by simp [hz']), h1 z hz' 1 (by simp)⟩
-  · rw [h, (List.toFinset_sort (· ≤ ·) hinit.nodup).2 (hinit.imp le_of_lt)]
-
-/-- If the cut points of `A` are among the cut points determined by the list of
-lengths `l`, then Xiang Yu can add marks so that the pieces are exactly `l`. -/
-lemma exists_reply (n : ℕ) (A : Finset ℝ) (hA : ↑A ⊆ Set.Ioo (0 : ℝ) 1) (l : List ℝ)
-    (hne : l ≠ []) (hpos : ∀ x ∈ l, 0 < x) (hsum : l.sum = 1)
-    (hsub : sumsFrom 0 (pieceLengths A) ⊆ sumsFrom 0 l)
-    (hlen : l.length ≤ A.card + n + 1) :
-    ∃ B : Finset ℝ, AdmissibleMark n B ∧ Disjoint A B ∧ pieceLengths (A ∪ B) = l := by
-  obtain ⟨T, hT, hTl⟩ := exists_cuts hne hpos hsum
-  have hTp : pieceLengths T = l := by rw [pieceLengths_eq, hTl, diffsFrom_sumsFrom]
-  have hAT : A ⊆ T := by
-    intro z hz
-    have h : z ∈ T.sort (· ≤ ·) ++ [1] := by
-      rw [hTl]
-      apply hsub
-      rw [pieceLengths_eq, sumsFrom_diffsFrom]
-      simp [hz]
-    simpa [(hA hz).2.ne] using h
-  refine ⟨T \ A, ⟨fun z hz => hT (Finset.sdiff_subset (Finset.mem_coe.1 hz)), ?_⟩,
-    Finset.disjoint_sdiff, ?_⟩
-  · have := pieceLengths_length T
-    rw [hTp] at this
-    rw [Finset.card_sdiff_of_subset hAT]
-    lia
-  · rw [Finset.union_sdiff_of_subset hAT, hTp]
+  · rw [pieceLengths_eq, (List.toFinset_sort (· ≤ ·) hinit.nodup).2 (hinit.imp le_of_lt), ← h, hd]
 
 /-! ## The first player's share
 
-Liu Bang's share is determined by the *gap*: the alternating sum of the piece
-lengths, sorted in decreasing order. -/
+The *gap* is the alternating sum of the piece lengths in decreasing order.
+Twice Liu's share equals the total length plus the gap. -/
 
 /-- The alternating sum `x₀ - x₁ + x₂ - ⋯`. -/
 def altSum : List ℝ → ℝ
@@ -226,113 +200,59 @@ def altSum : List ℝ → ℝ
 /-- The amount by which the first player's share exceeds the second player's. -/
 noncomputable def gap (m : Multiset ℝ) : ℝ := altSum (m.sort (· ≥ ·))
 
-lemma evenSum_aux (l : List ℝ) (k : ℕ) :
-    2 * (((l.zipIdx k).filter (fun p => p.2 % 2 = 0)).map (fun p => p.1)).sum - l.sum =
-      (-1) ^ k * altSum l := by
-  induction l generalizing k with
-  | nil => simp [altSum]
-  | cons x l ih =>
-    have h := ih (k + 1)
-    rcases Nat.even_or_odd k with hk | hk
-    · have hk' : k % 2 = 0 := Nat.even_iff.1 hk
-      simp only [pow_succ, hk.neg_one_pow] at h
-      simp only [List.zipIdx_cons, List.filter_cons, hk', decide_true, ite_true, List.map_cons,
-        List.sum_cons, altSum, hk.neg_one_pow]
-      linarith
-    · have hk' : k % 2 = 1 := Nat.odd_iff.1 hk
-      simp only [pow_succ, hk.neg_one_pow] at h
-      simp only [List.zipIdx_cons, List.filter_cons, hk', List.sum_cons, altSum, hk.neg_one_pow]
-      simp only [Nat.one_ne_zero, decide_false, Bool.false_eq_true, ite_false]
-      linarith
+/-- Every consecutive pair contributes its sum plus its difference to
+twice the first player's share. -/
+lemma evenSum_aux (l : List ℝ) (k : ℕ) (hk : k % 2 = 0) :
+    2 * (((l.zipIdx k).filter (fun p => p.2 % 2 = 0)).map (fun p => p.1)).sum =
+      l.sum + altSum l := by
+  match l with
+  | [] => simp [altSum]
+  | [x] => simp [hk, altSum, two_mul]
+  | x :: y :: t =>
+    have odd : (k + 1) % 2 = 1 := by omega
+    simp [hk, odd, altSum, mul_add, evenSum_aux t (k + 1 + 1) (by omega)]
+    ring
 
-lemma two_mul_firstPlayerShare (l : List ℝ) :
-    2 * firstPlayerShare l = l.sum + gap ↑l := by
-  have h := evenSum_aux (l.mergeSort (· ≥ ·)) 0
-  rw [(List.mergeSort_perm _ _).sum_eq, pow_zero, one_mul] at h
-  rw [gap, Multiset.coe_sort]
-  unfold firstPlayerShare
-  linarith
+lemma two_mul_L (A B : Finset ℝ) : 2 * L A B = 1 + gap ↑(pieceLengths (A ∪ B)) := by
+  have h := evenSum_aux ((pieceLengths (A ∪ B)).mergeSort (· ≥ ·)) 0 rfl
+  rw [(List.mergeSort_perm _ _).sum_eq, pieceLengths_sum] at h
+  exact h
 
-lemma altSum_append_cons_cons (u v : List ℝ) (x : ℝ) :
-    altSum (u ++ x :: x :: v) = altSum (u ++ v) := by
-  induction u with
-  | nil => simp [altSum]
-  | cons a u ih => simp [altSum, ih]
-
-/-- A decreasing list has room for two copies of `x`. -/
-lemma sorted_split (x : ℝ) : ∀ s : List ℝ, s.Pairwise (· ≥ ·) →
-    ∃ u v, s = u ++ v ∧ (u ++ x :: x :: v).Pairwise (· ≥ ·)
-  | [], _ => ⟨[], [], rfl, by simp⟩
-  | a :: s, h => by
-    rw [List.pairwise_cons] at h
-    by_cases hax : a ≤ x
-    · refine ⟨[], a :: s, rfl, ?_⟩
-      simp only [List.nil_append, List.pairwise_cons, List.mem_cons, forall_eq_or_imp]
-      exact ⟨⟨le_rfl, hax, fun b hb => (h.1 b hb).trans hax⟩,
-        ⟨hax, fun b hb => (h.1 b hb).trans hax⟩, h⟩
-    · obtain ⟨u, v, rfl, huv⟩ := sorted_split x s h.2
-      refine ⟨a :: u, v, rfl, ?_⟩
-      rw [List.cons_append, List.pairwise_cons]
-      refine ⟨fun b hb => ?_, huv⟩
-      simp only [List.mem_append, List.mem_cons] at hb h
-      rcases hb with hb | rfl | rfl | hb
-      · exact h.1 b (.inl hb)
-      · exact (not_le.1 hax).le
-      · exact (not_le.1 hax).le
-      · exact h.1 b (.inr hb)
-
-/-- A pair of equal pieces does not change the gap. -/
+/-- Insertion sort puts the two copies of `x` together, so they cancel. -/
 lemma gap_cons_cons (x : ℝ) (m : Multiset ℝ) : gap (x ::ₘ x ::ₘ m) = gap m := by
-  obtain ⟨u, v, huv, hsorted⟩ := sorted_split x _ (Multiset.pairwise_sort m (· ≥ ·))
-  have hm : m = ↑(u ++ v) := by rw [← huv, Multiset.sort_eq]
-  have h1 : (x ::ₘ x ::ₘ m).sort (· ≥ ·) = u ++ x :: x :: v := by
-    refine List.Perm.eq_of_pairwise' (Multiset.pairwise_sort _ _) hsorted
-      (Multiset.coe_eq_coe.1 ?_)
-    rw [Multiset.sort_eq, hm]
-    exact (Multiset.coe_eq_coe.2 (List.perm_middle.trans (List.perm_middle.cons x))).symm
-  rw [gap, gap, h1, huv, altSum_append_cons_cons]
+  have cancel (l : List ℝ) :
+      altSum ((l.orderedInsert (· ≥ ·) x).orderedInsert (· ≥ ·) x) = altSum l := by
+    induction l with
+    | nil => simp [altSum]
+    | cons y l ih =>
+      by_cases h : x ≥ y <;> simp [h, altSum, ih]
+  obtain ⟨l, rfl⟩ := Quot.exists_rep m
+  change gap ↑(x :: x :: l) = gap ↑l
+  simp only [gap, Multiset.coe_sort, List.mergeSort_eq_insertionSort, List.insertionSort_cons]
+  exact cancel _
 
-lemma gap_pairs (ys res : Multiset ℝ) : gap (ys + ys + res) = gap res := by
-  induction ys using Multiset.induction with
-  | empty => simp
-  | cons y ys ih =>
-    rw [show (y ::ₘ ys) + (y ::ₘ ys) + res = y ::ₘ y ::ₘ (ys + ys + res) by simp, gap_cons_cons,
-      ih]
+lemma gap_zero : gap 0 = 0 := by simp [gap, altSum]
 
-lemma gap_le_sum (res : Multiset ℝ) (h : res.card ≤ 1) : gap res ≤ res.sum := by
-  induction res using Multiset.induction with
-  | empty => simp [gap, altSum]
-  | cons r res _ =>
-    obtain rfl : res = 0 := Multiset.card_eq_zero.1 (by simpa using h)
-    simp [gap, altSum]
-
-/-- Basic sanity bound: Liu Bang's share lies in `[0, 1]`. -/
-theorem L_mem_Icc (A B : Finset ℝ)
-    (hA : ↑A ⊆ Set.Ioo (0 : ℝ) 1) (hB : ↑B ⊆ Set.Ioo (0 : ℝ) 1) :
-    L A B ∈ Set.Icc (0 : ℝ) 1 := by
+lemma L_nonneg (A B : Finset ℝ)
+    (hA : ↑A ⊆ Set.Ioo (0 : ℝ) 1) (hB : ↑B ⊆ Set.Ioo (0 : ℝ) 1) : 0 ≤ L A B := by
   have hS : ↑(A ∪ B) ⊆ Set.Ioo (0 : ℝ) 1 := by
     rw [Finset.coe_union]; exact Set.union_subset hA hB
-  set M := (pieceLengths (A ∪ B)).mergeSort (· ≥ ·) with hM
-  have hperm : M.Perm (pieceLengths (A ∪ B)) := List.mergeSort_perm _ _
-  have hnn : ∀ x ∈ M, 0 ≤ x := fun x hx => (pieceLengths_pos _ hS x (hperm.mem_iff.1 hx)).le
-  have hsub : List.Sublist ((M.zipIdx.filter (fun p => p.2 % 2 = 0)).map (fun p => p.1)) M := by
-    simpa using (List.filter_sublist (l := M.zipIdx) (p := fun p => p.2 % 2 = 0)).map Prod.fst
-  have h1 : M.sum = 1 := by rw [hperm.sum_eq, pieceLengths_sum]
-  exact ⟨List.sum_nonneg fun x hx => hnn x (hsub.mem hx), h1 ▸ hsub.sum_le_sum hnn⟩
+  apply List.sum_nonneg
+  intro x hx
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
+  exact (pieceLengths_pos _ hS _ (by
+    simpa using List.mem_map_of_mem (f := Prod.fst) (List.mem_filter.mp hp).1)).le
 
 /-! ## Lower bound
 
-Liu Bang cuts the stick into pieces of lengths proportional to `1, 2, 4, …, 2ⁿ`.
-After Xiang Yu's cuts there are at most `2n + 1` pieces.  Sort them in decreasing
-order and pair them up as (1st, 2nd), (3rd, 4th), …: there are at most `n` pairs.
-View each pair as an edge joining the two original pieces that its members come
-from. Since there are fewer edges than original pieces, we can sign the original
-pieces by `0, ±1`, not all zero, such that the two ends of every edge get
-opposite signs.  The signed sum of the original pieces is then at most the gap in
-absolute value, and it is a nonzero signed sum of distinct powers of two. -/
+The target gap is the common spacing of Liu's subset sums. -/
 
 lemma denom_pos (n : ℕ) : (0 : ℝ) < 2 ^ (n + 1) - 1 :=
-  sub_pos.2 (one_lt_pow₀ one_lt_two (by lia))
+  sub_pos.2 (one_lt_pow₀ one_lt_two (Nat.succ_ne_zero _))
+
+lemma two_mul_answer (n : ℕ) : 2 * answer n = 1 + 1 / (2 ^ (n + 1) - 1) := by
+  rw [answer, ← mul_div_assoc, ← pow_succ', add_div_eq_mul_add_div 1 1 (denom_pos n).ne',
+    one_mul, sub_add_cancel]
 
 /-- The list `c, 2c, 4c, …` of length `m`. -/
 def geom (c : ℝ) : ℕ → List ℝ
@@ -361,29 +281,36 @@ lemma geom_pos {c : ℝ} (hc : 0 < c) (m : ℕ) : ∀ x ∈ geom c m, 0 < x := b
     simp only [geom, List.mem_cons, forall_eq_or_imp]
     exact ⟨hc, ih (by positivity)⟩
 
-/-- A signed sum of `c, 2c, 4c, …` either has all signs zero, or has absolute
-value at least `c`. -/
-lemma punch (s : ℕ → ℝ) (hs : ∀ k, s k = 0 ∨ s k = 1 ∨ s k = -1) (m : ℕ) :
-    ∀ (c : ℝ) (k : ℕ), 0 < c →
-      ((∀ j < m, s (k + j) = 0) ∧ wsum s k (geom c m) = 0) ∨ c ≤ |wsum s k (geom c m)| := by
-  induction m with
-  | zero => exact fun c k _ => .inl ⟨by simp, rfl⟩
+/-- Each nonzero sign contributes exactly the size of its piece. -/
+lemma abs_signed_le {a x : ℝ} (ha : a = 0 ∨ a = 1 ∨ a = -1) (hx : 0 ≤ x) :
+    |a * x| ≤ x := by
+  rcases ha with rfl | rfl | rfl <;> simp [abs_of_nonneg hx, hx]
+
+/-- A nontrivial signed sum of the geometric lengths has magnitude at least
+`c`. If the tail already contributes at least `2c`, the first term can cancel
+at most `c` of it. -/
+lemma geom_separation (s : ℕ → ℝ) (hs : ∀ k, s k = 0 ∨ s k = 1 ∨ s k = -1)
+    (m : ℕ) (c : ℝ) (k : ℕ) (hc : 0 < c) :
+    ((∀ j < m, s (k + j) = 0) ∧ wsum s k (geom c m) = 0) ∨ c ≤ |wsum s k (geom c m)| := by
+  induction m generalizing c k with
+  | zero => exact .inl ⟨by simp, rfl⟩
   | succ m ih =>
-    intro c k hc
-    simp only [geom, wsum]
+    rw [geom, wsum]
     rcases ih (2 * c) (k + 1) (by positivity) with ⟨h0, hw⟩ | h
     · rw [hw]
       rcases hs k with hk | hk | hk
       · refine .inl ⟨fun j hj => ?_, by simp [hk]⟩
-        obtain _ | j := j
-        · exact hk
-        · rw [← h0 j (by lia)]; congr 1; lia
+        cases j with
+        | zero => exact hk
+        | succ j => simpa [add_assoc, add_comm 1] using h0 j (Nat.lt_of_succ_lt_succ hj)
       · exact .inr (by simp [hk, abs_of_pos hc])
       · exact .inr (by simp [hk, abs_of_pos hc])
     · right
-      rw [le_abs] at h ⊢
-      rcases hs k with hk | hk | hk <;> rw [hk] <;> rcases h with h | h
-      <;> first | (left; linarith) | (right; linarith)
+      have htri := abs_add_le (-(s k * c)) (s k * c + wsum s (k + 1) (geom (2 * c) m))
+      rw [neg_add_cancel_left, abs_neg] at htri
+      apply le_of_add_le_add_left (a := c)
+      rw [← two_mul]
+      exact (h.trans htri).trans (add_le_add_left (abs_signed_le (hs k) hc.le) _)
 
 /-- Group a list into consecutive pairs. -/
 def pairUp {α : Type} : List α → List (α × α)
@@ -394,7 +321,9 @@ def pairUp {α : Type} : List α → List (α × α)
 lemma two_mul_length_pairUp {α : Type} : ∀ l : List α, 2 * (pairUp l).length ≤ l.length
   | [] => by simp [pairUp]
   | [_] => by simp [pairUp]
-  | _ :: _ :: t => by have := two_mul_length_pairUp t; simp [pairUp]; lia
+  | _ :: _ :: t => by
+    simp only [pairUp, List.length_cons, Nat.mul_succ]
+    exact Nat.add_le_add_right (two_mul_length_pairUp t) 2
 
 /-- If the sub-pieces, each labelled by the original piece it comes from, are
 listed in decreasing order, and paired sub-pieces have labels of opposite signs,
@@ -405,39 +334,45 @@ lemma abs_signed_sum_le (s : ℕ → ℝ) (hs : ∀ k, s k = 0 ∨ s k = 1 ∨ s
       |(l.map fun z => s z.2 * z.1).sum| ≤ altSum (l.map Prod.fst)
   | [], _, _, _ => by simp [altSum]
   | [z], _, h0, _ => by
-    have := h0 z (by simp)
-    rcases hs z.2 with h | h | h <;> simp [altSum, h, abs_of_nonneg this, this]
+    simpa [altSum] using abs_signed_le (hs z.2) (h0 z (by simp))
   | z :: z' :: t, hsort, h0, he => by
     have ih := abs_signed_sum_le s hs t hsort.tail.tail (fun z hz => h0 z (by simp [hz]))
       (fun e h => he e (by simp [pairUp, h]))
     have hzz : z'.1 ≤ z.1 := (List.pairwise_cons.1 hsort).1 z' (by simp)
-    have h2 : s z'.2 = -s z.2 := by linarith [he (z.2, z'.2) (by simp [pairUp])]
+    have h2 : s z'.2 = -s z.2 := eq_neg_of_add_eq_zero_right
+      (he (z.2, z'.2) (by simp [pairUp]))
     simp only [List.map_cons, List.sum_cons, altSum]
-    rw [h2, abs_le] at *
-    rcases hs z.2 with h | h | h <;> rw [h] <;> constructor <;> linarith
+    rw [h2, ← add_assoc, neg_mul, ← sub_eq_add_neg, ← mul_sub, sub_sub_eq_add_sub,
+      add_sub_right_comm]
+    exact (abs_add_le _ _).trans
+      (add_le_add (abs_signed_le (hs _) (sub_nonneg.mpr hzz)) ih)
 
-/-- With fewer edges than vertices, the vertices can be signed by `0, ±1`, not all
-zero, so that the ends of each edge get opposite signs.  (The map sending a
-`ZMod 3`-valued vertex labelling to its sums along the edges has a kernel.) -/
+/-- Color the vertices modulo three and record the sum of the colors on each
+edge. There are more colorings than records, so two different colorings give
+the same record. Their difference, read as `0, 1, -1`, gives opposite signs
+at the ends of every edge. -/
 lemma exists_signing (n : ℕ) (edges : List (ℕ × ℕ)) (h : edges.length ≤ n) :
     ∃ s : ℕ → ℝ, (∀ k, s k = 0 ∨ s k = 1 ∨ s k = -1) ∧ (∃ j < n + 1, s j ≠ 0) ∧
       ∀ e ∈ edges, s e.1 + s e.2 = 0 := by
-  let T : (Fin (n + 1) → ZMod 3) →ₗ[ZMod 3] (Fin edges.length → ZMod 3) :=
-    LinearMap.pi fun e => LinearMap.proj (R := ZMod 3) (φ := fun _ => ZMod 3) (Fin.ofNat (n + 1) edges[e].1) +
-      LinearMap.proj (R := ZMod 3) (φ := fun _ => ZMod 3) (Fin.ofNat (n + 1) edges[e].2)
-  have hker : LinearMap.ker T ≠ ⊥ := LinearMap.ker_ne_bot_of_finrank_lt (by simp; lia)
-  obtain ⟨t, ht, ht0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  refine ⟨fun k => (ZMod.valMinAbs (t (Fin.ofNat (n + 1) k)) : ℝ), fun k => ?_, ?_, fun e he => ?_⟩
-  · have key : ∀ z : ZMod 3, ZMod.valMinAbs z = 0 ∨ ZMod.valMinAbs z = 1 ∨ ZMod.valMinAbs z = -1 := by decide
+  let record (f : Fin (n + 1) → Fin 3) (i : Fin edges.length) :=
+    f (Fin.ofNat (n + 1) edges[i].1) + f (Fin.ofNat (n + 1) edges[i].2)
+  obtain ⟨f, g, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt record (by
+    simp only [Fintype.card_pi_const, Fintype.card_fin]
+    exact pow_lt_pow_right₀ (by decide) (Nat.lt_succ_of_le h))
+  let d (k : ℕ) := f (Fin.ofNat (n + 1) k) - g (Fin.ofNat (n + 1) k)
+  let sign (x : Fin 3) : ℤ := if x = 0 then 0 else if x = 1 then 1 else -1
+  refine ⟨fun k => sign (d k), fun k => ?_, ?_, fun e he => ?_⟩
+  · have key : ∀ x, sign x = 0 ∨ sign x = 1 ∨ sign x = -1 := by decide +revert
     beta_reduce
-    exact mod_cast key (t (Fin.ofNat (n + 1) k))
-  · obtain ⟨v, hv⟩ := Function.ne_iff.1 ht0
-    exact ⟨v, v.isLt, by simpa using hv⟩
+    exact mod_cast key (d k)
+  · obtain ⟨i, hi⟩ := Function.ne_iff.1 hne
+    refine ⟨i, i.isLt, ?_⟩
+    have key : ∀ x y, x ≠ y → sign (x - y) ≠ 0 := by decide +revert
+    simpa [d] using key _ _ hi
   · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 he
-    have key : ∀ x y : ZMod 3, x + y = 0 → ZMod.valMinAbs x + ZMod.valMinAbs y = 0 := by decide
-    have h := key _ _ (congrFun (LinearMap.mem_ker.1 ht) ⟨i, hi⟩)
+    have key : ∀ x y z w, x + y = z + w → sign (x - z) + sign (y - w) = 0 := by decide +revert
     beta_reduce
-    exact mod_cast h
+    exact mod_cast key _ _ _ _ (congrFun heq ⟨i, hi⟩)
 
 /-- The pieces of a stick with left end `a` and cut points `l`, each labelled by
 `k` plus the number of points satisfying `P` to its left.  When `P` is membership
@@ -467,76 +402,67 @@ lemma tagged_sum (P : ℝ → Prop) [DecidablePred P] (s : ℕ → ℝ) (e : ℝ
         decide_false, Bool.false_eq_true, not_false_eq_true, List.filter_cons_of_neg]
       rcases t.filter (fun x => P x) with _ | ⟨z, m⟩ <;> simp [diffsFrom, wsum] <;> ring
 
-theorem lower_bound (n : ℕ) :
-    ∃ A : Finset ℝ, AdmissibleMark n A ∧
-      ∀ B : Finset ℝ, AdmissibleMark n B → Disjoint A B → answer n ≤ L A B := by
-  have hD := denom_pos n
-  set D : ℝ := 2 ^ (n + 1) - 1 with hDdef
-  -- Liu Bang's pieces
-  set w := geom (1 / D) (n + 1) with hw
-  obtain ⟨A, hA, hAw⟩ := exists_cuts (l := w) (by simp [hw, geom])
-    (geom_pos (by positivity) _) (by rw [geom_sum, one_div_mul_cancel hD.ne'])
-  have hAp : pieceLengths A = w := by rw [pieceLengths_eq, hAw, diffsFrom_sumsFrom]
-  have hAcard : A.card = n := by
-    have := pieceLengths_length A
-    rw [hAp, geom_length] at this
-    lia
-  refine ⟨A, ⟨hA, hAcard.le⟩, fun B hB hdisj => ?_⟩
-  set T := A ∪ B with hT
-  -- the pieces after Xiang Yu's cuts, labelled and sorted
-  set l := tagged (· ∈ A) 0 0 (T.sort (· ≤ ·) ++ [1]) with hl
+/-- If Xiang adds at most as many marks as Liu made, some nontrivial signed
+sum of Liu's original lengths has magnitude at most the final gap. -/
+lemma exists_small_signed_sum (A T : Finset ℝ) (hAT : A ⊆ T)
+    (hT : ↑T ⊆ Set.Ioo (0 : ℝ) 1) (hcard : T.card ≤ 2 * A.card) :
+    ∃ s : ℕ → ℝ, (∀ k, s k = 0 ∨ s k = 1 ∨ s k = -1) ∧ (∃ j < A.card + 1, s j ≠ 0) ∧
+      |wsum s 0 (pieceLengths A)| ≤ gap ↑(pieceLengths T) := by
+  let l := tagged (· ∈ A) 0 0 (T.sort (· ≤ ·) ++ [1])
   have hlfst : l.map Prod.fst = pieceLengths T := by rw [tagged_fst, pieceLengths_eq]
   have hfilter : (T.sort (· ≤ ·)).filter (fun x => x ∈ A) = A.sort (· ≤ ·) := by
-    have h1 : ((T.sort (· ≤ ·)).filter (fun x => x ∈ A)).toFinset = A := by
-      ext z
-      simp [hT]
-    have h2 := (Finset.pairwise_sort T (· ≤ ·)).sublist
-      (List.filter_sublist (p := fun x => decide (x ∈ A)))
-    have h3 := (Finset.sort_nodup T (· ≤ ·)).sublist
-      (List.filter_sublist (p := fun x => decide (x ∈ A)))
-    rw [← (List.toFinset_sort (· ≤ ·) h3).2 h2, h1]
-  have hsum : ∀ s : ℕ → ℝ, (l.map fun z => s z.2 * z.1).sum = wsum s 0 w := fun s => by
-    rw [tagged_sum, hfilter, ← pieceLengths_eq, hAp]
-  set ls := l.mergeSort (fun a b => a.1 ≥ b.1) with hls
+    apply List.Pairwise.eq_of_mem_iff _ (Finset.sortedLT_sort A).pairwise
+    · simp only [List.mem_filter, Finset.mem_sort, decide_eq_true_eq]
+      exact fun x => and_iff_right_of_imp (fun hx => hAT hx)
+    · exact (Finset.sortedLT_sort T).pairwise.filter _
+  let ls := l.mergeSort (fun a b => a.1 ≥ b.1)
   have hperm : ls.Perm l := List.mergeSort_perm _ _
   have hlsfst : ls.map Prod.fst = (pieceLengths T).mergeSort (· ≥ ·) := by
     rw [← hlfst]
     exact List.map_mergeSort fun _ _ _ _ => rfl
-  have hTpos := pieceLengths_pos T (by
-    rw [hT, Finset.coe_union]; exact Set.union_subset hA hB.1)
   have hnn : ∀ z ∈ ls, 0 ≤ z.1 := fun z hz =>
-    (hTpos z.1 (hlfst ▸ List.mem_map_of_mem (hperm.mem_iff.1 hz))).le
-  -- the signing
-  have hlen : (pairUp (ls.map Prod.snd)).length ≤ n := by
-    have h1 := two_mul_length_pairUp (ls.map Prod.snd)
-    have h2 : l.length = T.card + 1 := by
-      rw [← pieceLengths_length, ← hlfst, List.length_map]
-    have h3 := Finset.card_union_of_disjoint hdisj
-    have h4 := hB.2
-    rw [List.length_map, hperm.length_eq] at h1
-    lia
-  obtain ⟨s, hs, ⟨j, hj, hsj⟩, hedge⟩ := exists_signing n _ hlen
-  have h1 := abs_signed_sum_le s hs ls (List.pairwise_mergeSort' _ _) hnn hedge
-  rw [(hperm.map _).sum_eq, hsum s, hlsfst] at h1
-  have h2 : 1 / D ≤ |wsum s 0 w| :=
-    (punch s hs (n + 1) (1 / D) 0 (by positivity)).resolve_left
-      fun h => hsj (by simpa using h.1 j hj)
-  -- conclusion
-  have h3 : 2 * L A B = 1 + gap ↑(pieceLengths T) := by
-    rw [L, two_mul_firstPlayerShare, pieceLengths_sum]
-  have h4 : 1 ≤ gap ↑(pieceLengths T) * D := by
-    rw [gap, Multiset.coe_sort, ← div_le_iff₀ hD]
-    exact h2.trans h1
-  rw [answer, ← hDdef, div_le_iff₀ hD]
-  have h5 : D = 2 * 2 ^ n - 1 := by rw [hDdef]; ring
-  have h6 : 2 * L A B * D = D + gap ↑(pieceLengths T) * D := by rw [h3]; ring
-  linarith
+    (pieceLengths_pos T hT z.1 (hlfst ▸ List.mem_map_of_mem (hperm.mem_iff.1 hz))).le
+  have hlen : (pairUp (ls.map Prod.snd)).length ≤ A.card := by
+    have hp := two_mul_length_pairUp (ls.map Prod.snd)
+    have hl : ls.length = T.card + 1 := by
+      rw [← pieceLengths_length, ← hlfst, List.length_map, hperm.length_eq]
+    rw [List.length_map, hl] at hp
+    omega
+  obtain ⟨s, hs, hne, hedge⟩ := exists_signing A.card _ hlen
+  refine ⟨s, hs, hne, ?_⟩
+  have h := abs_signed_sum_le s hs ls (List.pairwise_mergeSort' _ _) hnn hedge
+  rw [(hperm.map _).sum_eq, tagged_sum, hfilter, ← pieceLengths_eq, hlsfst] at h
+  exact h
 
-/-! ## Upper bound: Xiang Yu's reply
+theorem lower_bound (n : ℕ) :
+    ∃ A : Finset ℝ, AdmissibleMark n A ∧
+      ∀ B : Finset ℝ, AdmissibleMark n B → Disjoint A B → answer n ≤ L A B := by
+  have hD := denom_pos n
+  let c : ℝ := 1 / (2 ^ (n + 1) - 1)
+  have hc : 0 < c := one_div_pos.mpr hD
+  obtain ⟨A, hA, hAp⟩ := exists_cuts (geom_pos hc (n + 1))
+    (by rw [geom_sum, one_div_mul_cancel hD.ne'])
+  have hAcard : A.card = n := by
+    have h := pieceLengths_length A
+    rw [hAp, geom_length] at h
+    exact Nat.succ.inj h.symm
+  refine ⟨A, ⟨hA, hAcard.le⟩, fun B hB hdisj => ?_⟩
+  obtain ⟨s, hs, hne, hgap⟩ := exists_small_signed_sum A (A ∪ B) Finset.subset_union_left
+    (by rw [Finset.coe_union]; exact Set.union_subset hA hB.1)
+    (by rw [Finset.card_union_of_disjoint hdisj, hAcard, two_mul]; exact Nat.add_le_add_left hB.2 _)
+  rw [hAp] at hgap
+  rw [hAcard] at hne
+  obtain ⟨j, hj, hsj⟩ := hne
+  have hsep := (geom_separation s hs (n + 1) c 0 hc).resolve_left
+    fun h => hsj (by simpa using h.1 j hj)
+  apply le_of_mul_le_mul_left _ (zero_lt_two : (0 : ℝ) < 2)
+  rw [two_mul_answer, two_mul_L]
+  exact add_le_add le_rfl (hsep.trans hgap)
 
-We describe Xiang Yu's cuts on the level of multisets of piece lengths:
-`Refines s t` says that the pieces `t` arise from the pieces `s` by repeatedly
-cutting a piece in two. -/
+/-! ## Upper bound
+
+Xiang can choose which piece to cut by length alone. We construct his reply on
+multisets and use `Refines.exists_reply` to turn it into marks on the stick. -/
 
 /-- `Refines s t`: the multiset of pieces `t` is obtained from the multiset of
 pieces `s` by repeatedly cutting one piece into two. -/
@@ -545,60 +471,29 @@ inductive Refines : Multiset ℝ → Multiset ℝ → Prop
   | cut {s t : Multiset ℝ} {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
       Refines (a ::ₘ b ::ₘ s) t → Refines ((a + b) ::ₘ s) t
 
-lemma Refines.trans {s t u : Multiset ℝ} (h : Refines s t) (h' : Refines t u) :
-    Refines s u := by
+lemma Refines.cons {s t : Multiset ℝ} (h : Refines s t) (x : ℝ) :
+    Refines (x ::ₘ s) (x ::ₘ t) := by
   induction h with
-  | refl => exact h'
-  | cut ha hb _ ih => exact .cut ha hb (ih h')
+  | refl => exact .refl _
+  | @cut s t a b ha hb _ ih =>
+    rw [Multiset.cons_swap]
+    apply Refines.cut ha hb
+    rwa [Multiset.cons_swap b, Multiset.cons_swap a]
 
-lemma Refines.add_right {s t : Multiset ℝ} (h : Refines s t) (u : Multiset ℝ) :
-    Refines (s + u) (t + u) := by
-  induction h with
-  | refl s => exact .refl _
-  | cut ha hb _ ih =>
-    rw [Multiset.cons_add]
-    exact .cut ha hb (by simpa only [Multiset.cons_add] using ih)
-
-lemma Refines.add {s t s' t' : Multiset ℝ} (h : Refines s t) (h' : Refines s' t') :
-    Refines (s + s') (t + t') :=
-  (h.add_right s').trans (by simpa only [add_comm] using h'.add_right t)
-
-lemma Refines.sum_eq {s t : Multiset ℝ} (h : Refines s t) : t.sum = s.sum := by
-  induction h with
-  | refl => rfl
-  | cut _ _ _ ih => rw [ih]; simp [add_assoc]
-
-lemma Refines.pos {s t : Multiset ℝ} (h : Refines s t) (hs : ∀ x ∈ s, 0 < x) :
-    ∀ x ∈ t, 0 < x := by
-  induction h with
-  | refl => exact hs
-  | cut ha hb _ ih =>
-    refine ih fun x hx ↦ ?_
-    simp only [Multiset.mem_cons] at hx hs
-    rcases hx with rfl | rfl | hx
-    · exact ha
-    · exact hb
-    · exact hs x (.inr hx)
-
-/-- Cutting the piece `a` into `b` and `a - b`. -/
-lemma Refines.cut_sub {a b : ℝ} (hb : 0 < b) (hab : b < a) (s : Multiset ℝ) :
-    Refines (a ::ₘ s) (b ::ₘ (a - b) ::ₘ s) := by
-  have := Refines.cut hb (sub_pos.mpr hab) (.refl (b ::ₘ (a - b) ::ₘ s))
-  rwa [add_sub_cancel] at this
-
-/-- Every piece can be cut in half. -/
-lemma Refines.bisect (o : Multiset ℝ) (ho : ∀ x ∈ o, 0 < x) :
-    Refines o (o.map (· / 2) + o.map (· / 2)) := by
+/-- Halving each extra piece uses one cut apiece and leaves the gap unchanged. -/
+lemma Refines.bisect {s t : Multiset ℝ} (h : Refines s t) (o : Multiset ℝ)
+    (ho : ∀ x ∈ o, 0 < x) :
+    ∃ u, Refines (s + o) u ∧ u.card = t.card + 2 * o.card ∧ gap u = gap t := by
   induction o using Multiset.induction with
-  | empty => exact .refl _
+  | empty => exact ⟨t, by simpa, by simp, rfl⟩
   | cons a o ih =>
-    have ha : 0 < a := ho a (Multiset.mem_cons_self a o)
-    have h1 := (Refines.cut_sub (half_pos ha) (half_lt_self ha) 0).add
-      (ih fun x hx ↦ ho x (Multiset.mem_cons_of_mem hx))
-    rw [sub_half] at h1
-    convert h1 using 1
-    · simp
-    · rw [Multiset.map_cons]; simp only [← Multiset.singleton_add, add_zero]; abel
+    simp only [Multiset.mem_cons, forall_eq_or_imp] at ho
+    obtain ⟨u, hu, hc, hg⟩ := ih ho.2
+    have ha := half_pos ho.1
+    refine ⟨a / 2 ::ₘ a / 2 ::ₘ u, ?_, ?_, by rwa [gap_cons_cons]⟩
+    · have cut := Refines.cut ha ha ((hu.cons _).cons _)
+      rwa [add_halves, ← Multiset.add_cons] at cut
+    · simp only [Multiset.card_cons, hc]; omega
 
 /-- Cutting a piece of the stick in two only adds a cut point. -/
 lemma sumsFrom_subset_cut (u v : List ℝ) (a b c : ℝ) :
@@ -611,109 +506,102 @@ lemma sumsFrom_subset_cut (u v : List ℝ) (a b c : ℝ) :
     simp only [List.cons_append, sumsFrom]
     exact List.cons_subset_cons _ (ih _)
 
-/-- A refinement of multisets of pieces can be carried out on the stick. -/
+/-- Carry out the cuts in the original order of the pieces on the stick.
+Splitting a piece preserves the total length and all previous cut points. -/
 lemma Refines.exists_list {s t : Multiset ℝ} (h : Refines s t) :
-    ∀ p : List ℝ, (p : Multiset ℝ) = s →
-      ∃ l : List ℝ, (l : Multiset ℝ) = t ∧ sumsFrom 0 p ⊆ sumsFrom 0 l := by
+    ∀ p : List ℝ, (p : Multiset ℝ) = s → (∀ x ∈ p, 0 < x) → p.sum = 1 →
+      ∃ l : List ℝ, (l : Multiset ℝ) = t ∧ (∀ x ∈ l, 0 < x) ∧ l.sum = 1 ∧
+        sumsFrom 0 p ⊆ sumsFrom 0 l := by
   induction h with
-  | refl s => exact fun p hp ↦ ⟨p, hp, List.Subset.refl _⟩
+  | refl s => exact fun p hp hpos hsum => ⟨p, hp, hpos, hsum, List.Subset.refl _⟩
   | @cut s t a b ha hb _ ih =>
-    intro p hp
-    have hmem : a + b ∈ p := by
-      have : a + b ∈ (p : Multiset ℝ) := hp ▸ Multiset.mem_cons_self _ _
-      simpa using this
+    intro p hp hpos hsum
+    have hmem : a + b ∈ p := by rw [← Multiset.mem_coe, hp]; simp
     obtain ⟨u, v, rfl⟩ := List.append_of_mem hmem
-    have hs : s = ↑(u ++ v) := by
-      have h1 : (a + b) ::ₘ (↑(u ++ v) : Multiset ℝ) = (a + b) ::ₘ s := by
-        rw [← hp]
-        exact (Multiset.coe_eq_coe.mpr List.perm_middle).symm
-      exact ((Multiset.cons_inj_right _).mp h1).symm
-    obtain ⟨l, hl, hsub⟩ := ih (u ++ a :: b :: v) (by
-      rw [hs]
-      exact Multiset.coe_eq_coe.mpr (List.perm_middle.trans (List.perm_middle.cons a)))
-    exact ⟨l, hl, (sumsFrom_subset_cut u v a b 0).trans hsub⟩
+    rw [← Multiset.coe_add, ← Multiset.cons_coe, Multiset.add_cons, Multiset.cons_inj_right] at hp
+    obtain ⟨l, hl, hlpos, hlsum, hsub⟩ := ih (u ++ a :: b :: v)
+      (by rw [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.cons_coe,
+        Multiset.add_cons, Multiset.add_cons, hp])
+      (by
+        simp only [List.forall_mem_append, List.mem_cons, forall_eq_or_imp] at hpos ⊢
+        exact ⟨hpos.1, ha, hb, hpos.2.2⟩)
+      (by simpa [add_assoc] using hsum)
+    exact ⟨l, hl, hlpos, hlsum, (sumsFrom_subset_cut u v a b 0).trans hsub⟩
 
-/-- **Matching.** Given two groups of pieces `s` and `t`, where `t` has total
-length at most that of `s`, Xiang Yu can cut the pieces of `s + t` so that all
-resulting pieces come in pairs of equal length, except for at most one piece, of
-length at most the difference of the totals.  The number of cuts needed is less
-than the number of pieces in `s + t`.
+/-- A refinement with at most `n` extra pieces can be played with `n` marks. -/
+lemma Refines.exists_reply {n : ℕ} {A : Finset ℝ} {u : Multiset ℝ}
+    (h : Refines ↑(pieceLengths A) u) (hA : ↑A ⊆ Set.Ioo (0 : ℝ) 1)
+    (hcard : u.card ≤ A.card + n + 1) :
+    ∃ B : Finset ℝ, AdmissibleMark n B ∧ Disjoint A B ∧ ↑(pieceLengths (A ∪ B)) = u := by
+  obtain ⟨l, hl, hpos, hsum, hsub⟩ :=
+    h.exists_list _ rfl (pieceLengths_pos A hA) (pieceLengths_sum A)
+  obtain ⟨T, hT, hTp⟩ := exists_cuts hpos hsum
+  rw [← hTp, pieceLengths_eq, pieceLengths_eq, sumsFrom_diffsFrom, sumsFrom_diffsFrom] at hsub
+  have hAT : A ⊆ T := by
+    intro z hz
+    have hz' := hsub (show z ∈ A.sort (· ≤ ·) ++ [1] by simp [hz])
+    simpa [(hA hz).2.ne] using hz'
+  refine ⟨T \ A, ⟨fun z hz => hT (Finset.sdiff_subset (Finset.mem_coe.1 hz)), ?_⟩,
+    Finset.disjoint_sdiff, ?_⟩
+  · rw [← hl, Multiset.coe_card, ← hTp, pieceLengths_length] at hcard
+    rw [Finset.card_sdiff_of_subset hAT]
+    omega
+  · rw [Finset.union_sdiff_of_subset hAT, hTp, hl]
 
-To do so, compare a piece `a` of `s` to a piece `b` of `t`, cut the longer of
-the two so as to split off a copy of the shorter, and repeat.  Once `t` is used
-up, halve all but one of the remaining pieces of `s`. -/
-lemma exists_refines_pairs (s t : Multiset ℝ) (hs : ∀ x ∈ s, 0 < x)
-    (ht : ∀ x ∈ t, 0 < x) (hst : t.sum ≤ s.sum) :
-    ∃ xs res : Multiset ℝ, Refines (s + t) (xs + xs + res) ∧ res.card ≤ 1 ∧
-      res.sum ≤ s.sum - t.sum ∧
-      2 * xs.card + res.card ≤ 2 * (s.card + t.card) - 1 := by
+/-- Match two groups using fewer cuts than pieces. Split off a copy of the
+shorter piece from the longer one. This preserves the difference of the totals
+and removes one piece from consideration. An exact match saves a cut, so we
+can halve everything else. If one group runs out, halve all but one piece. -/
+lemma match_pieces (s t : Multiset ℝ) (hs : ∀ x ∈ s, 0 < x) (ht : ∀ x ∈ t, 0 < x)
+    (hne : 0 < s.card + t.card) :
+    ∃ u, Refines (s + t) u ∧ u.card < 2 * (s.card + t.card) ∧ gap u ≤ |s.sum - t.sum| := by
   induction hN : s.card + t.card using Nat.strong_induction_on generalizing s t with
   | _ N ih =>
-  subst hN
-  -- the pair `a, a` together with a solution of a smaller problem
-  have step : ∀ (a : ℝ) (u s' t' : Multiset ℝ), Refines u (a ::ₘ a ::ₘ (s' + t')) →
-      (∀ x ∈ s', 0 < x) → (∀ x ∈ t', 0 < x) → t'.sum ≤ s'.sum →
-      s'.card + t'.card < s.card + t.card → s'.sum - t'.sum ≤ s.sum - t.sum →
-      (2 * (s'.card + t'.card) - 1) + 2 ≤ 2 * (s.card + t.card) - 1 →
-      ∃ xs res : Multiset ℝ, Refines u (xs + xs + res) ∧ res.card ≤ 1 ∧
-        res.sum ≤ s.sum - t.sum ∧ 2 * xs.card + res.card ≤ 2 * (s.card + t.card) - 1 := by
-    intro a u s' t' hu hs' ht' hst' hlt hsum hcard
-    obtain ⟨xs, res, h1, h2, h3, h4⟩ := ih _ hlt s' t' hs' ht' hst' rfl
-    refine ⟨a ::ₘ xs, res, hu.trans ?_, h2, h3.trans hsum, ?_⟩
-    · convert (Refines.refl {a, a}).add h1 using 1
-      · simp
-      · simp only [← Multiset.singleton_add, Multiset.insert_eq_cons]; abel
-    · rw [Multiset.card_cons]; lia
-  obtain rfl | ⟨b, hb⟩ := t.empty_or_exists_mem
-  · obtain rfl | ⟨a, ha⟩ := s.empty_or_exists_mem
-    · exact ⟨0, 0, by simpa using Refines.refl 0, by simp, by simp, by simp⟩
-    obtain ⟨s', rfl⟩ := Multiset.exists_cons_of_mem ha
-    obtain rfl | hs0 := eq_or_ne s' 0
-    · -- a single piece: leave it alone
-      exact ⟨0, {a}, by simpa using Refines.refl {a}, by simp, by simp, by simp⟩
-    · -- halve `a` and continue
-      have ha0 := hs a ha
-      have hs' : ∀ x ∈ s', 0 < x := fun x hx ↦ hs x (Multiset.mem_cons_of_mem hx)
-      have hc : 0 < s'.card := Multiset.card_pos.mpr hs0
-      refine step (a / 2) _ s' 0 ?_ hs' (by simp)
-        (by simpa using Multiset.sum_nonneg fun x hx ↦ (hs' x hx).le)
-        (by simp) (by simp; linarith) (by simp only [Multiset.card_cons]; lia)
-      have := Refines.cut_sub (half_pos ha0) (half_lt_self ha0) s'
-      rw [sub_half] at this
-      simpa using this
-  · obtain ⟨t', rfl⟩ := Multiset.exists_cons_of_mem hb
-    have hb0 := ht b hb
-    have ht' : ∀ x ∈ t', 0 < x := fun x hx ↦ ht x (Multiset.mem_cons_of_mem hx)
-    have ht0 : 0 ≤ t'.sum := Multiset.sum_nonneg fun x hx ↦ (ht' x hx).le
-    obtain ⟨a, ha⟩ : ∃ a, a ∈ s := by
-      obtain rfl | h := s.empty_or_exists_mem
-      · simp at hst; linarith
-      · exact h
-    obtain ⟨s', rfl⟩ := Multiset.exists_cons_of_mem ha
-    have ha0 := hs a ha
-    have hs' : ∀ x ∈ s', 0 < x := fun x hx ↦ hs x (Multiset.mem_cons_of_mem hx)
-    simp only [Multiset.sum_cons, Multiset.card_cons] at hst step ⊢
-    obtain hab | rfl | hab := lt_trichotomy a b
-    · -- cut `b` into `a` and `b - a`
-      refine step a _ s' ((b - a) ::ₘ t') ?_ hs'
-        (by simpa using ⟨hab, ht'⟩) (by simp; linarith)
-        (by simp only [Multiset.card_cons]; lia) (by simp; linarith)
-        (by simp only [Multiset.card_cons]; lia)
-      convert (Refines.cut_sub ha0 hab (a ::ₘ (s' + t'))) using 1
-      · simp only [← Multiset.singleton_add]; abel
-      · simp only [← Multiset.singleton_add]; abel
-    · -- equal pieces: no cut needed
-      refine step a _ s' t' ?_ hs' ht' (by linarith) (by lia) (by linarith) (by lia)
-      convert Refines.refl (a ::ₘ a ::ₘ (s' + t')) using 1
-      simp only [← Multiset.singleton_add]; abel
-    · -- cut `a` into `b` and `a - b`
-      refine step b _ ((a - b) ::ₘ s') t' ?_
-        (by simpa using ⟨hab, hs'⟩) ht' (by simp; linarith)
-        (by simp only [Multiset.card_cons]; lia) (by simp; linarith)
-        (by simp only [Multiset.card_cons]; lia)
-      convert (Refines.cut_sub hb0 hab (b ::ₘ (s' + t'))) using 1
-      · simp only [← Multiset.singleton_add]; abel
-      · simp only [← Multiset.singleton_add]; abel
+  wlog h : s ≠ 0 generalizing s t
+  · rw [add_comm s, abs_sub_comm]
+    exact this t s ht hs (by omega) (by omega)
+      (by intro ht0; simp [not_not.mp h, ht0] at hne)
+  obtain ⟨a, ha⟩ := Multiset.exists_mem_of_ne_zero h
+  obtain ⟨s, rfl⟩ := Multiset.exists_cons_of_mem ha
+  clear h ha
+  simp only [Multiset.mem_cons, forall_eq_or_imp] at hs
+  obtain rfl | ht' := eq_or_ne t 0
+  · obtain ⟨u, hu, hc, hg⟩ := (Refines.refl {a}).bisect s hs.2
+    refine ⟨u, by simpa using hu, ?_, ?_⟩
+    · simp only [Multiset.card_cons, Multiset.card_zero, Multiset.card_singleton] at hc hN
+      omega
+    · rw [hg, Multiset.sum_zero, sub_zero, Multiset.sum_cons]
+      simpa [gap, altSum] using (le_add_of_nonneg_right
+        (Multiset.sum_nonneg fun x hx => (hs.2 x hx).le) : a ≤ a + s.sum).trans (le_abs_self _)
+  obtain ⟨b, hb⟩ := Multiset.exists_mem_of_ne_zero ht'
+  obtain ⟨t, rfl⟩ := Multiset.exists_cons_of_mem hb
+  clear ht' hb
+  simp only [Multiset.mem_cons, forall_eq_or_imp] at ht
+  wlog hab : b ≤ a generalizing a b s t
+  · rw [add_comm (_ ::ₘ _), abs_sub_comm]
+    exact this b t ht a s (by omega) (by omega) hs (le_of_not_ge hab)
+  rw [Multiset.cons_add, Multiset.add_cons]
+  simp only [Multiset.card_cons] at hN
+  obtain hab | rfl := hab.lt_or_eq
+  · obtain ⟨u, hu, hc, hg⟩ := ih _ (by rw [Multiset.card_cons]; omega) ((a - b) ::ₘ s) t
+      (by simpa using ⟨hab, hs.2⟩) ht.2 (by simp) rfl
+    refine ⟨b ::ₘ b ::ₘ u, ?_, ?_, ?_⟩
+    · rw [Multiset.cons_add] at hu
+      have hpair := hu.cons b
+      rw [Multiset.cons_swap] at hpair
+      have step := Refines.cut ht.1 (sub_pos.mpr hab) (hpair.cons b)
+      rwa [add_sub_cancel] at step
+    · simp only [Multiset.card_cons] at hc ⊢; omega
+    · rw [gap_cons_cons]
+      simp only [Multiset.sum_cons] at hg ⊢
+      rwa [← sub_sub, ← sub_add_eq_add_sub]
+  · obtain ⟨u, hu, hc, hg⟩ := (Refines.refl 0).bisect (s + t)
+      (fun x hx => (Multiset.mem_add.mp hx).elim (hs.2 x) (ht.2 x))
+    rw [zero_add] at hu
+    refine ⟨b ::ₘ b ::ₘ u, (hu.cons _).cons _, ?_, ?_⟩
+    · simp only [Multiset.card_cons, Multiset.card_add, Multiset.card_zero] at hc ⊢; omega
+    · rw [gap_cons_cons, hg, gap_zero]
+      exact abs_nonneg _
 
 /-- Pigeonhole: among `N ≥ 2` numbers in `[0, 1]`, two are within `1 / (N - 1)`
 of each other. -/
@@ -721,167 +609,120 @@ theorem exists_close_pair {α : Type} [Fintype α] (f : α → ℝ) (hcard : 2 �
     (h0 : ∀ a, 0 ≤ f a) (h1 : ∀ a, f a ≤ 1) :
     ∃ a b, a ≠ b ∧ |f a - f b| ≤ 1 / ((Fintype.card α : ℝ) - 1) := by
   obtain ⟨K, hK⟩ : ∃ K, Fintype.card α = K + 2 := ⟨_, (Nat.sub_add_cancel hcard).symm⟩
-  -- sort the numbers into the `K + 1` boxes `[i / (K + 1), (i + 1) / (K + 1)]`
-  let g : α → ℕ := fun a => min ⌊f a * (K + 1)⌋₊ K
-  have key : ∀ a, (g a : ℝ) ≤ f a * (K + 1) ∧ f a * (K + 1) ≤ g a + 1 := by
-    intro a
+  -- Put the right endpoint in the last of the K + 1 intervals.
+  let g (a : α) : Fin (K + 1) :=
+    ⟨min ⌊f a * (K + 1)⌋₊ K, Nat.lt_succ_of_le (min_le_right _ _)⟩
+  have key (a : α) : ((g a).val : ℝ) ≤ f a * (K + 1) ∧ f a * (K + 1) ≤ (g a).val + 1 := by
     have hu : 0 ≤ f a * (K + 1) := mul_nonneg (h0 a) (by positivity)
     refine ⟨(Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le hu), ?_⟩
-    rcases le_total ⌊f a * (K + 1)⌋₊ K with h | h
-    · simp only [g, min_eq_left h]
-      exact (Nat.lt_floor_add_one _).le
-    · simp only [g, min_eq_right h]
-      nlinarith [h1 a, h0 a, (Nat.cast_nonneg K : (0 : ℝ) ≤ K)]
-  obtain ⟨a, -, b, -, hab, hg⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
-    (s := Finset.univ) (t := Finset.range (K + 1)) (f := g)
-    (by simp [hK]) (fun a _ => by simp [g])
-  have hg' : (g a : ℝ) = g b := mod_cast hg
+    simp only [g, Nat.cast_min, ← min_add_add_right, le_min_iff]
+    exact ⟨(Nat.lt_floor_add_one _).le, mul_le_of_le_one_left (by positivity) (h1 a)⟩
+  obtain ⟨a, b, hab, hg⟩ := Fintype.exists_ne_map_eq_of_card_lt g (by simp [hK])
+  have ha := key a
+  rw [hg] at ha
   refine ⟨a, b, hab, ?_⟩
-  rw [hK, le_div_iff₀ (by push_cast; linarith [(Nat.cast_nonneg K : (0 : ℝ) ≤ K)])]
-  push_cast
-  rw [show (K : ℝ) + 2 - 1 = K + 1 by ring, ← abs_of_nonneg (by positivity : (0 : ℝ) ≤ K + 1),
-    ← abs_mul, abs_le]
-  constructor <;> linarith [key a, key b]
+  rw [hK, Nat.cast_add, Nat.cast_ofNat, show (K : ℝ) + 2 - 1 = K + 1 by ring,
+    le_div_iff₀ (by positivity), ← abs_of_nonneg (by positivity : (0 : ℝ) ≤ K + 1),
+    ← abs_mul, sub_mul]
+  simpa using abs_sub_le_of_le_of_le ha.1 ha.2 (key b).1 (key b).2
 
 /-- Among the subsets of `m` pieces of total length `1`, two have total lengths
-differing by at most `1 / (2 ^ m - 1)`; they may be taken disjoint. -/
+differing by at most `1 / (2 ^ m - 1)`. Removing their intersection preserves
+the difference. -/
 theorem exists_disjoint_subset_sums_close (m : ℕ) (hm : 0 < m)
     (a : Fin m → ℝ) (ha : ∀ i, 0 ≤ a i) (hasum : ∑ i, a i = 1) :
     ∃ I J : Finset (Fin m), Disjoint I J ∧ (I ∪ J).Nonempty ∧
-      0 ≤ (∑ i ∈ I, a i) - ∑ j ∈ J, a j ∧
-      (∑ i ∈ I, a i) - ∑ j ∈ J, a j ≤ 1 / ((2 : ℝ) ^ m - 1) := by
+      |(∑ i ∈ I, a i) - ∑ j ∈ J, a j| ≤ 1 / ((2 : ℝ) ^ m - 1) := by
   obtain ⟨A, B, hne, hclose⟩ :=
     exists_close_pair (fun I : Finset (Fin m) => ∑ i ∈ I, a i)
       (by simpa using Nat.le_pow hm) (fun I => Finset.sum_nonneg fun i _ => ha i)
       (fun I => hasum ▸ Finset.sum_le_univ_sum_of_nonneg ha)
   simp only [Fintype.card_finset, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat] at hclose
-  wlog horient : (∑ j ∈ B, a j) ≤ ∑ i ∈ A, a i generalizing A B
-  · exact this B A hne.symm (by rwa [abs_sub_comm]) (le_of_not_ge horient)
-  refine ⟨A \ B, B \ A, disjoint_sdiff_sdiff, ?_, ?_, ?_⟩
+  refine ⟨A \ B, B \ A, disjoint_sdiff_sdiff, ?_, ?_⟩
   · by_contra h
     rw [Finset.not_nonempty_iff_eq_empty, Finset.union_eq_empty,
       Finset.sdiff_eq_empty_iff_subset, Finset.sdiff_eq_empty_iff_subset] at h
     exact hne (h.1.antisymm h.2)
-  · rw [Finset.sum_sdiff_sub_sum_sdiff]
-    linarith
-  · rw [Finset.sum_sdiff_sub_sum_sdiff]
-    exact le_of_abs_le hclose
+  · rwa [Finset.sum_sdiff_sub_sum_sdiff]
 
 /-- Xiang Yu's reply to `m` pieces.  Among the subsets of Liu Bang's pieces, two
 have total lengths differing by at most `1 / (2 ^ m - 1)`.  Xiang Yu matches the
 pieces of the two (disjoint) subsets against each other and halves all other
 pieces. -/
 theorem exists_close_refinement (p : List ℝ)
-    (hpne : p ≠ []) (hppos : ∀ x ∈ p, 0 < x) (hpsum : p.sum = 1) :
-    ∃ ys res : Multiset ℝ, Refines ↑p (ys + ys + res) ∧ res.card ≤ 1 ∧
-      res.sum ≤ 1 / ((2 : ℝ) ^ p.length - 1) ∧
-      2 * ys.card + res.card ≤ 2 * p.length - 1 := by
-  have hm : 0 < p.length := List.length_pos_iff.mpr hpne
+    (hppos : ∀ x ∈ p, 0 < x) (hpsum : p.sum = 1) :
+    ∃ u, Refines ↑p u ∧ u.card < 2 * p.length ∧ gap u ≤ 1 / ((2 : ℝ) ^ p.length - 1) := by
+  have hm : 0 < p.length := List.length_pos_iff.mpr (by rintro rfl; simp at hpsum)
   have hpos : ∀ i : Fin p.length, 0 < p.get i := fun i ↦ hppos _ (List.get_mem p i)
   have hunivval : (Finset.univ : Finset (Fin p.length)).val.map p.get = ↑p := by
     rw [Fin.univ_val_map, List.ofFn_get]
   have hsumFin : ∑ i : Fin p.length, p.get i = 1 := by
     rw [Finset.sum_eq_multiset_sum, hunivval, Multiset.sum_coe, hpsum]
-  obtain ⟨I, J, hIJ, hnonempty, hdiff0, hdiff⟩ :=
+  obtain ⟨I, J, hIJ, hnonempty, hdiff⟩ :=
     exists_disjoint_subset_sums_close p.length hm p.get (fun i ↦ (hpos i).le) hsumFin
   -- the pieces in `I`, the pieces in `J`, and all other pieces
   set s := I.val.map p.get with hs_def
   set t := J.val.map p.get with ht_def
-  set o := (I ∪ J)ᶜ.val.map p.get with ho_def
+  let o := (I ∪ J)ᶜ.val.map p.get
   have hmempos : ∀ K : Finset (Fin p.length), ∀ x ∈ K.val.map p.get, 0 < x := by
     intro K x hx
     obtain ⟨i, -, rfl⟩ := Multiset.mem_map.mp hx
     exact hpos i
   have hp : (p : Multiset ℝ) = s + t + o := by
-    have e1 : (I ∪ J).val = I.val + J.val := by
-      rw [← Finset.disjUnion_eq_union _ _ hIJ]; rfl
-    have e2 : (Finset.univ : Finset (Fin p.length)).val = (I ∪ J).val + (I ∪ J)ᶜ.val := by
-      rw [← Finset.union_compl (I ∪ J), ← Finset.disjUnion_eq_union _ _ disjoint_compl_right]
-      rfl
-    rw [← hunivval, e2, e1, Multiset.map_add, Multiset.map_add]
+    have part := Finset.sum_add_sum_compl (I ∪ J) (fun i => ({i} : Multiset (Fin p.length)))
+    rw [Finset.sum_union hIJ] at part
+    simp only [Finset.sum_multiset_singleton] at part
+    rw [← hunivval, ← part, Multiset.map_add, Multiset.map_add]
   have hcard : p.length = s.card + t.card + o.card := by
     simpa using congrArg Multiset.card hp
   have hcard1 : 0 < s.card + t.card := by
     simpa [hs_def, ht_def, ← Finset.card_union_of_disjoint hIJ] using hnonempty.card_pos
-  obtain ⟨xs, res, href, hres1, hres, hlen⟩ :=
-    exists_refines_pairs s t (hmempos I) (hmempos J) (sub_nonneg.mp hdiff0)
-  refine ⟨xs + o.map (· / 2), res, ?_, hres1, hres.trans hdiff, ?_⟩
-  · rw [hp]
-    convert href.add (Refines.bisect o (hmempos _)) using 1
-    abel
-  · rw [Multiset.card_add, Multiset.card_map]
-    lia
+  obtain ⟨u, hu, hc, hg⟩ := match_pieces s t (hmempos I) (hmempos J) hcard1
+  obtain ⟨v, hv, hvcard, hvgap⟩ := hu.bisect o (hmempos _)
+  refine ⟨v, hp.symm ▸ hv, by omega, ?_⟩
+  rw [hvgap]
+  exact hg.trans hdiff
 
 theorem upper_bound (n : ℕ) (A : Finset ℝ) (hA : AdmissibleMark n A) :
     ∃ B : Finset ℝ, AdmissibleMark n B ∧ Disjoint A B ∧ L A B ≤ answer n := by
   have hD := denom_pos n
-  set D : ℝ := 2 ^ (n + 1) - 1 with hDdef
-  set p := pieceLengths A with hp
+  let D : ℝ := 2 ^ (n + 1) - 1
+  let p := pieceLengths A
   have hplen : p.length = A.card + 1 := pieceLengths_length A
-  have hpne : p ≠ [] := List.ne_nil_of_length_pos (by lia)
   have hppos : ∀ x ∈ p, 0 < x := pieceLengths_pos A hA.1
   have hpsum : p.sum = 1 := pieceLengths_sum A
-  -- Xiang Yu cuts the pieces into pairs of equal pieces, plus at most one small piece
-  obtain ⟨ys, res, href, hres1, hres, hcard⟩ : ∃ ys res : Multiset ℝ,
-      Refines ↑p (ys + ys + res) ∧ res.card ≤ 1 ∧ res.sum ≤ 1 / D ∧
-      2 * ys.card + res.card ≤ A.card + n + 1 := by
+  obtain ⟨u, href, hcard, hgap⟩ : ∃ u, Refines ↑p u ∧ u.card ≤ A.card + n + 1 ∧ gap u ≤ 1 / D := by
     obtain hlt | heq := hA.2.lt_or_eq
-    · -- he has enough marks to halve every piece
-      exact ⟨Multiset.map (· / 2) ↑p, 0, by simpa using Refines.bisect ↑p (by simpa using hppos),
-        by simp, by simpa using hD.le, by simp; lia⟩
-    · obtain ⟨ys, res, h1, h2, h3, h4⟩ := exists_close_refinement p hpne hppos hpsum
-      rw [hplen, heq] at h3 h4
-      exact ⟨ys, res, h1, h2, h3, by lia⟩
-  obtain ⟨l, hl, hcuts⟩ := href.exists_list p rfl
-  have hlsum : l.sum = 1 := by
-    rw [← Multiset.sum_coe, hl, href.sum_eq, Multiset.sum_coe, hpsum]
-  have hlpos : ∀ z ∈ l, 0 < z := fun z hz =>
-    href.pos (fun x hx ↦ hppos x (by simpa using hx)) z (hl ▸ (by simpa using hz))
-  have hllen : l.length ≤ A.card + n + 1 := by
-    have := congrArg Multiset.card hl
-    simp only [Multiset.coe_card, Multiset.card_add] at this
-    lia
-  obtain ⟨B, hB, hdisj, hBl⟩ := exists_reply n A hA.1 l (by rintro rfl; simp at hlsum)
-    hlpos hlsum hcuts hllen
+    · -- With a spare mark, Xiang Yu can halve every piece.
+      obtain ⟨u, hu, hc, hg⟩ := (Refines.refl 0).bisect ↑p (by simpa using hppos)
+      simp only [zero_add, Multiset.card_zero, Multiset.coe_card] at hu hc
+      exact ⟨u, hu, by omega, by rw [hg, gap_zero]; exact div_nonneg zero_le_one hD.le⟩
+    · obtain ⟨u, hu, hc, hg⟩ := exists_close_refinement p hppos hpsum
+      rw [hplen, heq] at hg
+      exact ⟨u, hu, by omega, hg⟩
+  obtain ⟨B, hB, hdisj, hBl⟩ := href.exists_reply hA.1 hcard
   refine ⟨B, hB, hdisj, ?_⟩
-  have h1 : 2 * L A B = 1 + gap res := by
-    rw [L, hBl, two_mul_firstPlayerShare, hlsum, hl, gap_pairs]
-  have h2 : gap res * D ≤ 1 := by
-    rw [← le_div_iff₀ hD]
-    exact (gap_le_sum res hres1).trans hres
-  rw [answer, ← hDdef, le_div_iff₀ hD]
-  have h5 : D = 2 * 2 ^ n - 1 := by rw [hDdef]; ring
-  have h6 : 2 * L A B * D = D + gap res * D := by rw [h1]; ring
-  linarith
+  apply le_of_mul_le_mul_left _ (zero_lt_two : (0 : ℝ) < 2)
+  rw [two_mul_answer, two_mul_L, hBl]
+  exact add_le_add le_rfl hgap
 
 snip end
 
 problem imo2026_p3 (n : ℕ) (_hn : 0 < n) : V n = answer n := by
   obtain ⟨A₀, hA₀adm, hA₀⟩ := lower_bound n
-  have hemptyA : AdmissibleMark n ∅ := by constructor <;> simp
-  have : Nonempty {A : Finset ℝ // AdmissibleMark n A} := ⟨⟨∅, hemptyA⟩⟩
-  have hbddBelow : ∀ A : {A : Finset ℝ // AdmissibleMark n A},
-      BddBelow (Set.range fun B : {B : Finset ℝ // AdmissibleMark n B ∧ Disjoint A.1 B} =>
-        L A.1 B.1) := by
-    rintro A
-    refine ⟨0, ?_⟩
-    rintro _ ⟨B, rfl⟩
-    exact (L_mem_Icc A.1 B.1 A.2.1 B.2.1.1).1
-  apply le_antisymm
-  · -- For every admissible `A`, Xiang Yu's reply makes the infimum `≤ answer`.
-    apply ciSup_le
-    intro A
+  apply IsLUB.iSup_eq
+  constructor
+  · -- Xiang Yu can hold every infimum to at most the claimed value.
+    rintro _ ⟨A, rfl⟩
     obtain ⟨B, hBadm, hdisj, hB⟩ := upper_bound n A.1 A.2
-    exact ciInf_le_of_le (hbddBelow A) ⟨B, hBadm, hdisj⟩ hB
-  · -- For Liu Bang's special `A₀`, the infimum is `≥ answer`, hence so is the supremum.
-    have hbddAbove : BddAbove (Set.range fun A : {A : Finset ℝ // AdmissibleMark n A} =>
-        ⨅ B : {B : Finset ℝ // AdmissibleMark n B ∧ Disjoint A.1 B}, L A.1 B.1) := by
-      refine ⟨1, ?_⟩
-      rintro _ ⟨A, rfl⟩
-      exact (ciInf_le (hbddBelow A) ⟨∅, hemptyA, Finset.disjoint_empty_right _⟩).trans
-        (L_mem_Icc A.1 ∅ A.2.1 (by simp)).2
+    refine ciInf_le_of_le ⟨0, ?_⟩ ⟨B, hBadm, hdisj⟩ hB
+    rintro _ ⟨C, rfl⟩
+    exact L_nonneg _ _ A.2.1 C.2.1.1
+  · -- Any upper bound must cover the guarantee of Liu Bang's geometric cuts.
+    intro c hc
     have : Nonempty {B : Finset ℝ // AdmissibleMark n B ∧ Disjoint A₀ B} :=
-      ⟨⟨∅, hemptyA, Finset.disjoint_empty_right _⟩⟩
-    exact le_ciSup_of_le hbddAbove ⟨A₀, hA₀adm⟩ (le_ciInf fun B => hA₀ B.1 B.2.1 B.2.2)
+      ⟨⟨∅, by constructor <;> simp [AdmissibleMark]⟩⟩
+    refine le_trans ?_ (hc ⟨⟨A₀, hA₀adm⟩, rfl⟩)
+    exact le_ciInf fun B => hA₀ B.1 B.2.1 B.2.2
 
 end Imo2026P3
