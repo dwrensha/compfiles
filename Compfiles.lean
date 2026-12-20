@@ -16,12 +16,15 @@ public import Compfiles.Imo1959P2
 public import Compfiles.Imo1959P3
 public import Compfiles.Imo1960P1
 public import Compfiles.Imo1960P2
+public import Compfiles.Imo1960P3
+public import Compfiles.Imo1960P5
 public import Compfiles.Imo1961P1
 public import Compfiles.Imo1961P2
 public import Compfiles.Imo1961P3
 public import Compfiles.Imo1961P4
 public import Compfiles.Imo1962P1
 public import Compfiles.Imo1962P2
+public import Compfiles.Imo1962P3
 public import Compfiles.Imo1962P4
 public import Compfiles.Imo1963P1
 public import Compfiles.Imo1963P2
@@ -142,6 +145,7 @@ public import Compfiles.Imo1987P3
 public import Compfiles.Imo1987P4
 public import Compfiles.Imo1987P5
 public import Compfiles.Imo1987P6
+public import Compfiles.Imo1988P1
 public import Compfiles.Imo1988P2
 public import Compfiles.Imo1988P3
 public import Compfiles.Imo1988P4
@@ -170,6 +174,7 @@ public import Compfiles.Imo1993P4
 public import Compfiles.Imo1993P5
 public import Compfiles.Imo1993P6
 public import Compfiles.Imo1994P1
+public import Compfiles.Imo1994P2
 public import Compfiles.Imo1994P3
 public import Compfiles.Imo1994P4
 public import Compfiles.Imo1994P5
