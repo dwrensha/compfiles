@@ -205,9 +205,7 @@ problem usa2015_p6 {lam : ℝ} (hlam : 0 < lam ∧ lam < 1) (A : ℕ → ℕ)
       = lam * (∑ k ∈ Finset.Icc 1 n, (k : ℝ)) - ∑ k ∈ Finset.Icc 1 n, x k := by
     intro n
     rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro k _
-    exact hCk k
+    exact Finset.sum_congr rfl fun k _ => hCk k
   have hx0 : x 0 = 0 := by
     simp only [hx]
     simp

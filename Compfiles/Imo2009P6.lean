@@ -144,9 +144,7 @@ private lemma exists_good_list : ∀ n : ℕ, ∀ A M : Finset ℤ,
       set B' := B.erase r
       set t := x - r
       have hB'n : B'.card = n - 2 := by rw [Finset.card_erase_of_mem hrB, hBn]; omega
-      have hB'sum : ∑ b ∈ B', b = t := by
-        have h1 : (∑ b ∈ B', b) + r = x := Finset.sum_erase_add B (fun b => b) hrB
-        omega
+      have hB'sum : ∑ b ∈ B', b = t := Finset.sum_erase_eq_sub hrB
       let M' := M.filter (· ≤ t)
       have hM'card : M'.card < n - 2 := by
         have hsub : insert y (insert x M') ⊆ M := by

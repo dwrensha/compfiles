@@ -933,8 +933,7 @@ lemma card_range0 (P : ℕ → Prop) [DecidablePred P] :
 lemma card_range1 (P : ℕ → Prop) [DecidablePred P] :
     ((Finset.range 1).filter P).card = (if P 0 then 1 else 0) := by
   rw [Finset.card_filter]
-  repeat rw [Finset.sum_range_succ]
-  simp
+  exact Finset.sum_range_one _
 
 lemma card_range2 (P : ℕ → Prop) [DecidablePred P] :
     ((Finset.range 2).filter P).card = (if P 0 then 1 else 0) + (if P 1 then 1 else 0) := by

@@ -128,14 +128,11 @@ lemma circumcenter_isosceles {A B C e₁ e₂ : Pt} {b h d : ℝ}
       rw [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, hDA, smul_smul,
         div_mul_cancel₀ _ hh_pos.ne', add_comm]
     rw [hline]
-    exact affineSpan_le.mpr (Set.pair_subset hA_mem hD_mem)
-      (AffineMap.lineMap_mem_affineSpan_pair (R / h) A (midpoint ℝ B C))
+    exact AffineMap.lineMap_mem (R / h) hA_mem hD_mem
   have hO_eq : T.circumcenter = O₀ :=
     (T.eq_circumcenter_of_dist_eq hO₀_mem hO₀_dist).symm
   refine ⟨hO_eq, ?_⟩
-  have := T.dist_circumcenter_eq_circumradius 0
-  rw [hO_eq, hO₀_dist 0] at this
-  exact this.symm
+  exact (T.eq_circumradius_of_dist_eq hO₀_mem hO₀_dist).symm
 
 /-- Incenter of an isosceles triangle in its symmetry basis `(e₁, e₂)`. -/
 lemma incenter_isosceles {A B C e₁ e₂ : Pt} {b h d : ℝ}

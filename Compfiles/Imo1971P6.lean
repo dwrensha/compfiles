@@ -83,7 +83,7 @@ lemma aux {n : ℕ} (A : Matrix (Fin n) (Fin n) ℕ) (n_pos : 0 < n)
     have h_bound : (∑ j ∈ Y, colSum A j) + (∑ j ∈ Yᶜ, colSum A j) ≥ y * x + (n - y) * (n - x) := by
       apply add_le_add
       · have h_yx : y * x = ∑ j ∈ Y, x := by simp [y, Finset.sum_const]
-        rw [h_yx]; apply Finset.sum_le_sum; intro j _; exact h_min_col j
+        rw [h_yx]; exact Finset.sum_le_sum fun j _ => h_min_col j
       · have h_col_Yc (j : Fin n) (hj : j ∈ Yᶜ) : colSum A j ≥ n - x := by
           have h_zero : A i₀ j = 0 := by simp [Y] at hj; exact hj
           have h_app := h_cond i₀ j h_zero; rw [h_xi0] at h_app; lia

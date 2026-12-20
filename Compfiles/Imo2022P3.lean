@@ -145,21 +145,13 @@ private lemma good_of_good_of_good {k M q r : ℕ} (hM : Nat.Prime M) (hq : q < 
 private def GoodCycle (k : ℕ) {n : ℕ} [NeZero n] {S : Finset ℕ} (p : Fin n ≃ S) : Prop :=
   ∀ i : Fin n, good k (p i : ℕ) (p (i + 1) : ℕ)
 
-private lemma fin_val_one (n : ℕ) : (1 : Fin (n + 2)).val = 1 := by
-  rw [Fin.val_one']
-  exact Nat.mod_eq_of_lt (by omega)
-
-private lemma fin_val_neg_one (n : ℕ) : (-1 : Fin (n + 2)).val = n + 1 := by
-  rw [Fin.val_neg', fin_val_one]
-  exact Nat.mod_eq_of_lt (by omega)
-
 private lemma fin_rev_add_add_one {n : ℕ} [NeZero n] (j : Fin n) :
     Fin.rev j + j + 1 = 0 := by
   ext
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   rcases m with _ | m
   · fin_cases j; rfl
-  · simp only [Fin.val_add, Fin.val_rev, fin_val_one, Fin.val_zero]
+  · simp only [Fin.val_add, Fin.val_rev, Fin.val_one, Fin.val_zero]
     have h1 : m + 1 + 1 - (j.val + 1) + j.val = m + 1 := by omega
     have h2 : (m + 1) % (m + 2) = m + 1 := Nat.mod_eq_of_lt (by omega)
     rw [h1, h2]
@@ -221,31 +213,31 @@ private lemma goodCycle_delZero {k n : ℕ} {S : Finset ℕ} (p : Fin (n + 3) �
   by_cases hi : i.val + 1 < n + 2
   · have hsucc : (i + 1).succ = i.succ + 1 := by
       ext
-      simp only [Fin.val_succ, Fin.val_add, fin_val_one]
+      simp only [Fin.val_succ, Fin.val_add, Fin.val_one]
       rw [Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt (by omega)]
     rw [hsucc]
     exact hp i.succ
   · have hi_last : i.succ = -1 := by
       ext
-      rw [Fin.val_succ, fin_val_neg_one]
+      rw [Fin.val_succ, Fin.coe_neg_one]
       omega
     have hi1 : (i + 1).succ = 1 := by
       ext
-      simp only [Fin.val_succ, Fin.val_add, fin_val_one]
+      simp only [Fin.val_succ, Fin.val_add, Fin.val_one]
       have : i.val + 1 = n + 2 := by omega
       rw [this, Nat.mod_self]
     rw [hi_last, hi1]
     have hq : (p (-1) : ℕ) < M := lt_of_le_of_ne (hMmax _ (p (-1)).2) fun h ↦ by
       have := congrArg Fin.val (p.injective (Subtype.ext (h.trans hM.symm)))
-      rw [fin_val_neg_one, Fin.val_zero] at this
+      rw [Fin.coe_neg_one, Fin.val_zero] at this
       omega
     have hr : (p 1 : ℕ) < M := lt_of_le_of_ne (hMmax _ (p 1).2) fun h ↦ by
       have := congrArg Fin.val (p.injective (Subtype.ext (h.trans hM.symm)))
-      rw [fin_val_one, Fin.val_zero] at this
+      rw [Fin.val_one, Fin.val_zero] at this
       omega
     have hqr : (p (-1) : ℕ) ≠ (p 1 : ℕ) := fun h ↦ by
       have := congrArg Fin.val (p.injective (Subtype.ext h))
-      rw [fin_val_neg_one, fin_val_one] at this
+      rw [Fin.coe_neg_one, Fin.val_one] at this
       omega
     have hgq : good k M (p (-1) : ℕ) := by
       have := good_comm (hp (-1))
@@ -298,11 +290,11 @@ private lemma cycle_unique {k : ℕ} :
           (hj : j ≠ 0) : (q j : ℕ) < M :=
         lt_of_le_of_ne (hMmax _ (q j).2) fun h ↦ hj (q.injective (Subtype.ext (h.trans hq0.symm)))
       have h1_ne_0 : (1 : Fin (n + 3)) ≠ 0 := fun h ↦ by
-        have := congrArg Fin.val h; rw [fin_val_one, Fin.val_zero] at this; omega
+        have := congrArg Fin.val h; rw [Fin.val_one, Fin.val_zero] at this; omega
       have hneg1_ne_0 : (-1 : Fin (n + 3)) ≠ 0 := fun h ↦ by
-        have := congrArg Fin.val h; rw [fin_val_neg_one, Fin.val_zero] at this; omega
+        have := congrArg Fin.val h; rw [Fin.coe_neg_one, Fin.val_zero] at this; omega
       have h1_ne_neg1 : (1 : Fin (n + 3)) ≠ -1 := fun h ↦ by
-        have := congrArg Fin.val h; rw [fin_val_one, fin_val_neg_one] at this; omega
+        have := congrArg Fin.val h; rw [Fin.val_one, Fin.coe_neg_one] at this; omega
       have hq1_ne : (q₁ 1 : ℕ) ≠ (q₁ (-1) : ℕ) :=
         fun h ↦ h1_ne_neg1 (q₁.injective (Subtype.ext h))
       have hgood_q₁1 : good k M (q₁ 1 : ℕ) := by simpa [hq₁0] using hq₁ 0
@@ -327,7 +319,7 @@ private lemma cycle_unique {k : ℕ} :
         have hdn : d₂ (-1) = d₁ (-1) := by
           apply Subtype.ext
           have hsucc : ((-1 : Fin (n + 2))).succ = (-1 : Fin (n + 3)) := by
-            ext; rw [Fin.val_succ, fin_val_neg_one, fin_val_neg_one]
+            ext; rw [Fin.val_succ, Fin.coe_neg_one, Fin.coe_neg_one]
           change (r₂ ((-1 : Fin (n + 2))).succ : ℕ) = (r₁ ((-1 : Fin (n + 2))).succ : ℕ)
           rw [hsucc, hrn]
         have hd_eq : d₂ = d₁ := by
@@ -350,7 +342,7 @@ private lemma cycle_unique {k : ℕ} :
               simpa using hn
             have hn0 : n = 0 := by
               have := congrArg Fin.val h1n
-              rw [fin_val_one, fin_val_neg_one] at this
+              rw [Fin.val_one, Fin.coe_neg_one] at this
               omega
             subst hn0
             ext i

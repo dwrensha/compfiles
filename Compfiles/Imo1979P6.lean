@@ -51,10 +51,7 @@ instance instFintypeAnd {α : Type} [DecidableEq α] (p q : α → Prop) [inst :
 
 instance Set.instFintypeElemOfSubtype {α : Type} (p: α → Prop) [inst : Fintype {x // p x}] : Fintype ({x | p x}) := {
   elems := inst.elems
-  complete := by
-    simp only [Set.coe_ofPred, Subtype.forall]
-    intro a h
-    apply Fintype.complete
+  complete := Fintype.complete
 }
 
 

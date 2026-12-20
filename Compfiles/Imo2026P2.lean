@@ -108,10 +108,10 @@ lemma angle_eq_comb {u v : V} (hΔ : inner ℝ u v ^ 2 < ‖u‖ ^ 2 * ‖v‖ ^
     refine mul_left_cancel₀ hΔ'.ne' ?_
     have h1 : Δ * ((a₁ * b₂ - a₂ * b₁) / N₁) ^ 2 =
         1 - (ip ‖u‖ ‖v‖ (inner ℝ u v) a₁ a₂ b₁ b₂ / N₁) ^ 2 := by
-      field_simp; linear_combination -(hlag a₁ a₂ b₁ b₂)
+      field_simp; exact (sub_eq_of_eq_add' (hlag a₁ a₂ b₁ b₂)).symm
     have h2 : Δ * ((c₁ * e₂ - c₂ * e₁) / N₂) ^ 2 =
         1 - (ip ‖u‖ ‖v‖ (inner ℝ u v) c₁ c₂ e₁ e₂ / N₂) ^ 2 := by
-      field_simp; linear_combination -(hlag c₁ c₂ e₁ e₂)
+      field_simp; exact (sub_eq_of_eq_add' (hlag c₁ c₂ e₁ e₂)).symm
     rw [h1, h2, hcos]
   have hsin : (a₁ * b₂ - a₂ * b₁) / N₁ = (c₁ * e₂ - c₂ * e₁) / N₂ :=
     (sq_eq_sq₀ (div_nonneg hc₁.le hN₁.le) (div_nonneg hc₂.le hN₂.le)).1 hsin_sq

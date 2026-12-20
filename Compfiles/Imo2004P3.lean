@@ -145,16 +145,6 @@ lemma isHook_swap {s : Finset (ℤ × ℤ)} (h : IsHook s) : IsHook (s.image Pro
   rw [Finset.image_image, Finset.image_image]
   exact Finset.image_congr fun _ _ => rfl
 
-lemma disjoint_image_iff {α β : Type*} [DecidableEq β] {f : α → β}
-    (hf : Function.Injective f) {s t : Finset α} :
-    Disjoint (s.image f) (t.image f) ↔ Disjoint s t := by
-  simp only [Finset.disjoint_left, Finset.mem_image]
-  constructor
-  · intro h x hxs hxt
-    exact h ⟨x, hxs, rfl⟩ ⟨x, hxt, rfl⟩
-  · rintro h _ ⟨x, hxs, rfl⟩ ⟨y, hyt, hxy⟩
-    exact h hxs (hf hxy ▸ hyt)
-
 lemma tileable_image {R : Finset (ℤ × ℤ)} {f : ℤ × ℤ → ℤ × ℤ}
     (hf : Function.Injective f) (hH : ∀ H, IsHook H → IsHook (H.image f))
     (hR : Tileable R) : Tileable (R.image f) := by
@@ -164,7 +154,7 @@ lemma tileable_image {R : Finset (ℤ × ℤ)} {f : ℤ × ℤ → ℤ × ℤ}
     rintro _ H hmem rfl; exact hH H (hh H hmem)
   · simp only [Finset.mem_image, forall_exists_index, and_imp]
     rintro _ H₁ h1 rfl _ H₂ h2 rfl hne
-    exact (disjoint_image_iff hf).mpr (hd H₁ h1 H₂ h2 fun h => hne (by rw [h]))
+    exact (Finset.disjoint_image hf).mpr (hd H₁ h1 H₂ h2 fun h => hne (by rw [h]))
   · ext x
     simp only [Finset.mem_image, Finset.mem_biUnion, id]
     constructor
@@ -403,7 +393,7 @@ lemma pair_general {H₁ H₂ : Finset (ℤ × ℤ)} (h1 : IsHook H₁) (h2 : Is
     ext <;> simp [t] at e1 e2 ⊢ <;> omega
   have hdisj : Disjoint σ₁ (σ₂.image (· + t)) := by
     rw [hshift2] at hd
-    exact (disjoint_image_iff (fun _ _ h => add_right_cancel h)).mp hd
+    exact Disjoint.of_image_finset hd
   rcases pair_check σ₁ hσ₁ σ₂ hσ₂ t ht_mem hdisj with ⟨hin, τ, hτ, hτeq⟩ | ⟨hnot, hnbrs⟩
   · refine ⟨?_, τ, hτ, lo (σ₁ ∪ σ₂.image (· + t)) + t₁, ?_⟩
     · rw [hole_image hσ₂, Finset.mem_image]

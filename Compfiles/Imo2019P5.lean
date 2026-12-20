@@ -573,9 +573,7 @@ theorem sum_four_L {n : ℕ} (hn : 0 < n) :
       conv_lhs => rw [h]
       rw [pow_add]
       ring
-    have hcast : ((n - 1 : ℕ) : ℤ) = (n : ℤ) - 1 := by
-      rw [Nat.cast_sub (by lia : 1 ≤ n)]
-      simp
+    have hcast : ((n - 1 : ℕ) : ℤ) = (n : ℤ) - 1 := Int.natCast_pred_of_pos hn
     rw [hsumL, hq1, hq2, hcast]
     linear_combination 8 * (2 : ℤ) ^ (n - 2) * h2T
 

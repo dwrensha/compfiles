@@ -328,8 +328,7 @@ lemma filt_lower {e : ℕ} {c y y' : ℤ} {ss : List ℕ}
         · have h2 := hdel.2
           rw [hseq, Nat.cast_pow, Nat.cast_ofNat] at h2
           exact h2
-        · have h3 : (0 : ℤ) ≤ ((filt e c y' ss).sum : ℤ) := Nat.cast_nonneg _
-          linarith
+        · exact Int.le.intro (filt e c y' ss).sum rfl
     · rw [filt_cons_keep hdel] at hlen ⊢
       rw [List.length_cons, List.length_cons] at hlen
       obtain ⟨p', hp1, hpnu, hpc, hpT⟩ := ih hs2
@@ -543,8 +542,7 @@ lemma key_lemma (i : ℕ) (e : ℕ) (ss : List ℕ)
       have h2 : (2 : ℤ) ^ i < (1 : ℤ) + ((filt e ((2 : ℤ) ^ i) 1 ss).sum : ℤ) := by
         linarith [hT, hr1']
       have h3 : (filt e ((2 : ℤ) ^ i) 1 ss).length = ss.length := by lia
-      calc ss'.length < (filt e ((2 : ℤ) ^ i) 1 ss).length := hstrict' h2
-        _ = ss.length := h3
+      exact Nat.lt_of_lt_of_eq (hstrict' h2) h3
     · have h4 : (filt e ((2 : ℤ) ^ i) 1 ss).length < ss.length := by lia
       exact lt_of_le_of_lt hlen' h4
 

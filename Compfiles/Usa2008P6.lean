@@ -263,10 +263,7 @@ def solutionEquiv (x0 : Fin n → ZMod 2) (hx0 : lap G x0 = degVec G) :
     ↥(LinearMap.ker (lap G)) ≃ {x // lap G x = degVec G} where
   toFun z := ⟨x0 + z.1, by rw [map_add, hx0, LinearMap.mem_ker.mp z.2, add_zero]⟩
   invFun x := ⟨x.1 - x0, by rw [LinearMap.mem_ker, map_sub, x.2, hx0, sub_self]⟩
-  left_inv z := by
-    apply Subtype.ext
-    show x0 + z.1 - x0 = z.1
-    exact add_sub_cancel_left ..
+  left_inv z := Subtype.ext (add_sub_cancel_left ..)
   right_inv x := Subtype.ext (add_sub_cancel ..)
 
 lemma card_solutions (x0 : Fin n → ZMod 2) (hx0 : lap G x0 = degVec G) :

@@ -252,12 +252,7 @@ lemma double_count {A : Finset (ℝ × ℝ)} {m : ℕ} (hm : 2 ≤ m) (_hmn : m 
     exact (Finset.card_le_card hsub).trans (card_supersets hUA hUcard)
   have hsum : ∑ T ∈ Fsucc, (Fm.filter (fun U => U ⊆ T)).card =
       ∑ U ∈ Fm, (Fsucc.filter (fun T => U ⊆ T)).card := by
-    have e : ∀ (s : Finset (Finset (ℝ × ℝ))) (p : Finset (ℝ × ℝ) → Prop) [DecidablePred p],
-        (s.filter p).card = ∑ x ∈ s, (if p x then 1 else 0) := by
-      intro s p _
-      simp [Finset.sum_boole]
-    conv_lhs => arg 2; ext T; rw [e Fm (fun U => U ⊆ T)]
-    conv_rhs => arg 2; ext U; rw [e Fsucc (fun T => U ⊆ T)]
+    simp_rw [Finset.card_filter]
     exact Finset.sum_comm
   calc m * Fsucc.card = ∑ T ∈ Fsucc, m := by simp [Finset.sum_const, Nat.mul_comm]
     _ ≤ ∑ T ∈ Fsucc, (Fm.filter (fun U => U ⊆ T)).card := Finset.sum_le_sum key

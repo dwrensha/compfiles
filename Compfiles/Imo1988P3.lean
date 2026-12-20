@@ -73,8 +73,7 @@ lemma binaryReverse_fixed_iff_binaryPalindrome (n : ℕ) :
     apply Nat.ofDigits_inj_of_len_eq (b := 2) (by decide : 1 < 2)
     · simp
     · exact fun l hl => Nat.digits_lt_base' (List.mem_reverse.mp hl)
-    · intro l hl
-      exact Nat.digits_lt_base (by decide : 1 < 2) hl
+    · exact fun _ hl => Nat.digits_lt_base' hl
     · unfold binaryReverse at h
       rw [h, Nat.ofDigits_digits]
   · intro h

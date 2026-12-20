@@ -240,9 +240,8 @@ problem usa1984_p4 {Pupil : Type} [Fintype Pupil] (attempt : Pupil → Finset (F
         exact fun hh ↦ h ⟨hh.1.2, hh.2.1.2, hh.2.2⟩
     rw [Finset.sum_congr rfl (fun q1 _ ↦ Finset.sum_congr rfl (fun q2 _ ↦ inner q1 q2))]
     have h2 : ∀ q1 q2 : Fin 28, (if q1 ∈ paper1 ∧ q2 ∈ paper1 ∧ q1 ≠ q2 then (2 : ℕ) else 0)
-        = 2 * (if q1 ∈ paper1 ∧ q2 ∈ paper1 ∧ q1 ≠ q2 then (1 : ℕ) else 0) := by
-      intro q1 q2
-      split_ifs <;> simp
+        = 2 * (if q1 ∈ paper1 ∧ q2 ∈ paper1 ∧ q1 ≠ q2 then (1 : ℕ) else 0) :=
+      fun q1 q2 => (mul_boole _ 2).symm
     rw [Finset.sum_congr rfl (fun q1 _ ↦ Finset.sum_congr rfl (fun q2 _ ↦ h2 q1 q2))]
     simp only [← Finset.mul_sum]
     rw [card_ordered_pairs paper1]

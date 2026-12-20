@@ -39,9 +39,6 @@ example (a b c d e : ℕ)
   (h3 : a = 1 + 25 - a - b - c - d)
   (h4 : a = b + c) : b = 6 := by lia
 
-lemma lemma2 (A B : Finset U) : A = (A ∩ B) ∪ (A \ B) := by
-  ext x; simp
-
 lemma lemma5 (A B C : Finset U) :
   (A \ B) ∩ C = (A \ B) ∩ (C \ B) := by
   ext x; simp; tauto
@@ -76,13 +73,13 @@ problem imo1966_p1 (A B C : Finset U)
 
   have h_eq2: b + d = 2 * (c + d) := by {
     simp [b, c, d]
-    rw [lemma2 B C] at h2
+    rw [← GeneralizedBooleanAlgebra.sup_inf_sdiff B C] at h2
     rw [Finset.union_sdiff_distrib] at h2
     rw [Finset.card_union_of_disjoint] at h2
     · rw [sdiff_sdiff_comm, add_comm, h2]
       rw [← Finset.card_union_of_disjoint]
       · rw [Finset.inter_comm, inf_sdiff]
-        rw [← lemma5, Finset.union_comm, ← lemma2]
+        rw [← lemma5, Finset.union_comm, GeneralizedBooleanAlgebra.sup_inf_sdiff]
       · unfold Disjoint
         simp
         grind

@@ -837,8 +837,7 @@ lemma initArr_valid {n : ℕ} (σ : Strategy n) (hσ : σ.Valid n) : (initArr σ
             exact ((initEquiv₁ σ hσ).apply_symm_apply ℓ).symm)
         exact congrArg Subtype.val h1
       · rintro (rfl | rfl)
-        · rw [show (⟨_, hi⟩ : ↥(σ [])) = (initEquiv₁ σ hσ).symm ℓ from Subtype.ext rfl]
-          exact (initEquiv₁ σ hσ).apply_symm_apply ℓ
+        · exact (Equiv.eq_symm_apply _).mp rfl
         · exfalso
           exact (mem_compl.1 ((initEquiv₂ σ hσ).symm ℓ).2) hi
     · rw [initArr_apply_of_notMem hi]

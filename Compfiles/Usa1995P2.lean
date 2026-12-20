@@ -74,9 +74,7 @@ lemma run_chainInv (x : ℝ) (hx : 0 < x) : run chainInv x = 1 / x := by
   show Real.tan (Real.arccos (Real.sin (Real.arctan x))) = 1 / x
   rw [Real.tan_eq_sin_div_cos, Real.sin_arctan, Real.sin_arccos, Real.cos_arccos hs0 hs1,
     h1, Real.sqrt_sq (by positivity : (0 : ℝ) ≤ 1 / √(1 + x ^ 2))]
-  have hne : √(1 + x ^ 2) ≠ 0 := hc.ne'
-  have hx' : x ≠ 0 := ne_of_gt hx
-  field_simp
+  exact div_div_div_cancel_right₀ hc.ne' 1 x
 
 /-- The chain `arctan, cos, arctan, sin, arccos, tan` sends `x` to `√(1 + x²)`:
 it is the previous chain applied to `cos (arctan x) = 1 / √(1 + x²)`. -/

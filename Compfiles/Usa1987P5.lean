@@ -295,10 +295,7 @@ snip begin
 /-- Divisibility: `n * (n - 1) * (n - 3) = 8 * (n * C((n-1)/2, 2))` for `n = 2k + 1`. -/
 lemma key_div (k : ℕ) :
     (2 * k + 1) * ((2 * k + 1) - 1) * ((2 * k + 1) - 3) = 8 * ((2 * k + 1) * k.choose 2) := by
-  have hk2 : 2 * k.choose 2 = k * (k - 1) := by
-    rw [Nat.choose_two_right]
-    have hev := Nat.div_two_mul_two_of_even (Nat.even_mul_pred_self k)
-    lia
+  have hk2 : 2 * k.choose 2 = k * (k - 1) := Nat.two_mul_choose_two k
   have e1 : (2 * k + 1 - 1 : ℕ) = 2 * k := by lia
   have e2 : (2 * k + 1 - 3 : ℕ) = 2 * (k - 1) := by lia
   rw [e1, e2]
@@ -334,10 +331,7 @@ lemma lower_bound (k : ℕ) (a : Fin (2 * k + 1) → Bool) :
     have hp1 := usa1987_p5_part1 a
     have h : (2 : ℕ) * numGoodTriples a = ∑ i : Fin (2 * k + 1), (f a i) * ((f a i) - 1) := by
       rw [hp1, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Nat.choose_two_right]
-      have hev := Nat.div_two_mul_two_of_even (Nat.even_mul_pred_self (f a i))
-      lia
+      refine Finset.sum_congr rfl fun i _ ↦ Nat.two_mul_choose_two (f a i)
     have hcast : ((2 * numGoodTriples a : ℕ) : ℤ) = 2 * (numGoodTriples a : ℤ) := by
       push_cast; ring
     rw [← hcast, h, Nat.cast_sum, ← Finset.sum_sub_distrib]

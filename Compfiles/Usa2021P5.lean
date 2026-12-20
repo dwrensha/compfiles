@@ -119,11 +119,7 @@ problem usa2021_p5 (n : ℕ) (hn : 4 ≤ n) (a b : ZMod n → ℝ)
     intro h
     obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp h
     constructor
-    · intro k
-      show (2 : ℝ) = 1 + 1
-      norm_num
-    · intro k
-      show (1 : ℝ) = 1 / 2 + 1 / 2
-      norm_num
+    · exact fun _ => one_add_one_eq_two.symm
+    · exact fun _ => (add_halves 1).symm
 
 end Usa2021P5

@@ -470,9 +470,7 @@ problem imo2024_p3 {a : ℕ → ℕ} {N : ℕ} (h : Condition a N) :
   choose reach hreach using hsmall_reach
   let N₂ := max N₁ ((Finset.Icc 1 k).sup fun x => if hx : x ∈ Finset.Icc 1 k then reach x hx else 0)
   have hcnt_N₂ : ∀ x ∈ Finset.Icc 1 k, K ≤ cnt a N₂ x := fun x hx => by
-    have hle : reach x hx ≤ N₂ := le_trans (by
-      have := Finset.le_sup (f := fun x => if hx : x ∈ Finset.Icc 1 k then reach x hx else 0) hx
-      rwa [dite_eq_left hx] at this) (le_max_right _ _)
+    have hle : reach x hx ≤ N₂ := le_trans (Finset.le_sup_dite_pos _ hx hx) (le_max_right _ _)
     exact (hreach x hx).trans (cnt_mono a hle x)
   -- Ensure `a N' ≤ k` by taking `N' = N₂` or `N₂ + 1`.
   have hN'_ex : ∃ N', N₁ ≤ N' ∧ (∀ x ∈ Finset.Icc 1 k, K ≤ cnt a N' x) ∧ a N' ≤ k := by

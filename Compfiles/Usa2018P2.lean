@@ -217,9 +217,8 @@ theorem f_lt_one {t : ℝ} (ht : 0 < t) : f t < 1 := by
   linarith
 
 /-- For `s ∈ (0, 1)` the argument `1 / s - 1` of `f` in `g` is positive. -/
-theorem arg_pos {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) : 0 < 1 / s - 1 := by
-  have h : (1:ℝ) < 1 / s := by rwa [one_lt_div hs0]
-  linarith
+theorem arg_pos {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) : 0 < 1 / s - 1 :=
+  sub_pos.mpr (one_lt_one_div hs0 hs1)
 
 include fpos in
 theorem g_pos {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) : 0 < g f s := by

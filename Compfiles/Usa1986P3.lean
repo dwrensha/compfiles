@@ -41,18 +41,10 @@ lemma six_mul_sum_sq (n : ℕ) :
     rw [Finset.sum_range_succ, Nat.mul_add, ih]
     ring
 
-/-- The `GCDMonoid` gcd of coprime naturals is a unit. -/
-lemma isUnit_gcd_of_coprime {a b : ℕ} (h : Nat.Coprime a b) : IsUnit (gcd a b) := by
-  have h1 : gcd a b = 1 := by
-    rw [gcd_eq_nat_gcd]
-    exact h
-  rw [h1]
-  exact isUnit_one
-
 /-- If coprime naturals have a square product, the left factor is a square. -/
 lemma eq_sq_of_coprime_mul_eq_sq {a b k : ℕ} (hcop : Nat.Coprime a b)
     (h : a * b = k^2) : ∃ u, a = u^2 :=
-  exists_eq_pow_of_mul_eq_pow (isUnit_gcd_of_coprime hcop) h
+  exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr (by rwa [gcd_eq_nat_gcd])) h
 
 /-- Finite check: the Pell-type equation `4u² = 3w² + 1` has no solution
 with `2 ≤ u ≤ 12` and `w ≤ 13`. -/

@@ -30,20 +30,6 @@ open scoped RealInnerProductSpace
 
 abbrev Pt := EuclideanSpace ℝ (Fin 3)
 
-snip begin
-
-/-- If `‖x‖ * ‖y‖ = ⟪x, y⟫`, then `‖y‖ • x = ‖x‖ • y`. -/
-lemma norm_smul_eq_of_inner_eq_norm_mul {x y : Pt} (h : ⟪x, y⟫ = ‖x‖ * ‖y‖) :
-    ‖y‖ • x = ‖x‖ • y := by
-  rw [← sub_eq_zero, ← norm_eq_zero]
-  have hsq : ‖‖y‖ • x - ‖x‖ • y‖ ^ 2 = 0 := by
-    rw [norm_sub_sq_real, norm_smul, norm_smul, Real.norm_of_nonneg (norm_nonneg _),
-      Real.norm_of_nonneg (norm_nonneg _), real_inner_smul_left, real_inner_smul_right, h]
-    ring
-  exact sq_eq_zero_iff.mp hsq
-
-snip end
-
 problem imo1966_p3
     (T : Affine.Simplex ℝ Pt 3) (s : ℝ)
     (hreg : ∀ i j, i ≠ j → dist (T.points i) (T.points j) = s)
@@ -65,10 +51,7 @@ problem imo1966_p3
   have hv_dist : ∀ i j, i ≠ j → ‖v i - v j‖ = s := fun i j hij => by
     have : v i - v j = A i - A j := by simp [v]
     rw [this, ← dist_eq_norm, hreg i j hij]
-  have hR_pos : 0 < R := by
-    have htri := norm_sub_le (v 0) (v 1)
-    rw [hv_dist 0 1 (by decide), hv_norm 0, hv_norm 1] at htri
-    linarith
+  have hR_pos : 0 < R := T.circumradius_pos
   -- Pairwise inner products are all equal to `c = R^2 - s^2 / 2`.
   let c : ℝ := R ^ 2 - s ^ 2 / 2
   have hv_inner : ∀ i j, i ≠ j → ⟪v i, v j⟫ = c := fun i j hij => by
@@ -139,12 +122,11 @@ problem imo1966_p3
       intro i
       linarith [h0 i (Finset.mem_univ i)]
     have hpar : ∀ i : Fin 4, R • u = (‖v i + u‖ - R) • v i := fun i => by
-      have h1 := norm_smul_eq_of_inner_eq_norm_mul (x := v i) (y := v i + u)
+      have h1 := (inner_eq_norm_mul_iff_real (x := v i) (y := v i + u)).mp
         (by rw [hv_norm i]; exact hcs_eq i)
       rw [hv_norm i, smul_add] at h1
       rw [sub_smul]
-      calc R • u = R • v i + R • u - R • v i := by abel
-        _ = ‖v i + u‖ • v i - R • v i := by rw [← h1]
+      exact (sub_eq_of_eq_add' h1).symm
     set k₀ : ℝ := ‖v 0 + u‖ - R
     set k₁ : ℝ := ‖v 1 + u‖ - R
     have hk_eq : k₀ • v 0 = k₁ • v 1 := (hpar 0).symm.trans (hpar 1)

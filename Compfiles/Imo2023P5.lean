@@ -440,8 +440,7 @@ lemma card_reds_le (P : NinjaPath n) (j : JapaneseTriangle n) :
     show redPos j x.val = pathPos P x.val
     rw [redPos_val j x.2, pathPos_val P x.2]
     exact congrArg Fin.val hx.2
-  · intro x _ y _ hxy
-    exact Subtype.ext hxy
+  · exact Set.injOn_subtypeVal
 
 /-- The main lower bound: every Japanese triangle admits a ninja path with at
 least `⌊log₂ n⌋ + 1` red dots. -/

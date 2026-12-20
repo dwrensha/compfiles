@@ -90,11 +90,8 @@ lemma Sym2.exists_mk {α : Type u} (z : Sym2 α) : ∃ x y : α, z = s(x, y) := 
 lemma SimpleGraph.sum_card_connectedComponent_eq_card
   {V : Type u} [Fintype V] {G : SimpleGraph V}
   : ∑ (c : G.ConnectedComponent), Nat.card c = Fintype.card V := by
-    have h₁ : ∑ (c : G.ConnectedComponent), Nat.card c = ∑ (c : G.ConnectedComponent), c.supp.ncard := by
-      apply Finset.sum_congr rfl
-      intro c _
-      rw [← SetLike.coe_sort_coe, Nat.card_coe_set_eq]
-      congr
+    have h₁ : ∑ (c : G.ConnectedComponent), Nat.card c = ∑ (c : G.ConnectedComponent), c.supp.ncard :=
+      Finset.sum_congr rfl fun c _ => c.ncard_supp.symm
     rw [h₁]
     have h_finite : ∀ (c : G.ConnectedComponent), (c.supp).Finite := fun c => Set.toFinite c.supp
     have h_disjoint : Pairwise (Function.onFun Disjoint (@SimpleGraph.ConnectedComponent.supp _ G)) :=
