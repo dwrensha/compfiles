@@ -40,7 +40,10 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: .lake
-          key: build-${{ hashFiles('lakefile.toml', 'lake-manifest.json', 'lean-toolchain') }}
+          # Every problem imports ProblemExtraction. Keep this key in sync with pull-request.yaml.
+          key: >-
+            build-${{ hashFiles('lakefile.toml', 'lake-manifest.json', 'lean-toolchain',
+            'ProblemExtraction.lean', 'ProblemExtraction/**/*.lean') }}
 
       - name: get mathlib cache
         if: steps.restore-build-cache.outputs.cache-hit != 'true'
@@ -56,6 +59,7 @@ jobs:
           echo "Complete at $(date +'%T'); return value $result_run1"
 
       - name: save build cache
+        if: steps.restore-build-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: .lake
