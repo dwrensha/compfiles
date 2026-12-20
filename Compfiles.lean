@@ -61,6 +61,7 @@ public import Compfiles.Imo1971P3
 public import Compfiles.Imo1971P5
 public import Compfiles.Imo1971P6
 public import Compfiles.Imo1972P1
+public import Compfiles.Imo1972P2
 public import Compfiles.Imo1972P3
 public import Compfiles.Imo1972P4
 public import Compfiles.Imo1972P5
