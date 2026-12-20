@@ -32,8 +32,6 @@ finitely many steps?
 
 namespace Usa2019P5
 
-snip begin
-
 /-- The rational numbers that Evan can write on the board,
 starting from `m / n` and `n / m`. -/
 inductive Writable (m n : ℕ) : ℚ → Prop
@@ -41,6 +39,8 @@ inductive Writable (m n : ℕ) : ℚ → Prop
   | base₂ : Writable m n ((n : ℚ) / m)
   | am {x y : ℚ} : Writable m n x → Writable m n y → Writable m n ((x + y) / 2)
   | hm {x y : ℚ} : Writable m n x → Writable m n y → Writable m n (2 * x * y / (x + y))
+
+snip begin
 
 /-- If `p ∣ a + b` and `p ∣ c + d`, then `a * d + b * c ≡ -2 * b * d (mod p)`. -/
 theorem sum_dvd_cong {p a b c d : ℤ} (hpab : p ∣ a + b) (hpcd : p ∣ c + d) :

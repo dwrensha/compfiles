@@ -80,6 +80,8 @@ The construction with 3030 beams places, for each `t = 0, …, 1009`, a
 official solution.)
 -/
 
+snip end
+
 /-- The three possible orientations of a beam. -/
 inductive Dir | X | Y | Z deriving DecidableEq
 
@@ -161,6 +163,8 @@ def Supp (S : Finset (Beam n)) : Prop :=
   (∀ j k, xBeam j k ∈ S → xSupp S j k) ∧
     (∀ i k, yBeam i k ∈ S → ySupp S i k) ∧
     (∀ i j, zBeam i j ∈ S → zSupp S i j)
+
+snip begin
 
 /-- The `z`-layer of a beam (dummy value for `zBeam`s, which span all
 layers). -/

@@ -27,8 +27,6 @@ Show that the second player has a winning strategy.
 
 namespace Usa1999P5
 
-snip begin
-
 /-! ### Basic definitions -/
 
 /-- The two letters that can be written in a square. -/
@@ -52,6 +50,36 @@ def HasSOS (b : Board) : Prop :=
 
 instance (b : Board) : Decidable (HasSOS b) := by
   unfold HasSOS; infer_instance
+
+/-- The empty squares of the board. -/
+def empties (b : Board) : Finset ℕ := (Finset.range 2000).filter fun i => b i = none
+
+/-- The outcome of a game: first player wins, second player wins, or draw. -/
+inductive Outcome | p1 | p2 | draw
+  deriving DecidableEq
+
+/-- A strategy chooses a square and a letter given a board. -/
+abbrev Strategy := Board → ℕ × Piece
+
+/-- Playing out the game with two strategies; `fuel` bounds the number of moves
+    (2001 always suffices). `true` means it is the first player's turn.
+    An illegal move (off the board or onto an occupied square) loses immediately. -/
+def play : ℕ → Strategy → Strategy → Board → Bool → Outcome
+  | 0, _, _, _, _ => .draw
+  | fuel + 1, σ₁, σ₂, b, true =>
+      if HasSOS b then .p2
+      else if empties b = ∅ then .draw
+      else if (σ₁ b).1 < 2000 ∧ b (σ₁ b).1 = none
+      then play fuel σ₁ σ₂ (Function.update b (σ₁ b).1 (some (σ₁ b).2)) false
+      else .p2
+  | fuel + 1, σ₁, σ₂, b, false =>
+      if HasSOS b then .p1
+      else if empties b = ∅ then .draw
+      else if (σ₂ b).1 < 2000 ∧ b (σ₂ b).1 = none
+      then play fuel σ₁ σ₂ (Function.update b (σ₂ b).1 (some (σ₂ b).2)) true
+      else .p1
+
+snip begin
 
 /-- The player to move can win immediately: some legal move produces SOS. -/
 def HasThreat (b : Board) : Prop :=
@@ -86,9 +114,6 @@ def HasTrap (b : Board) : Prop := ∃ a ∈ Finset.range 1997, TrapAt b a
 instance (b : Board) : Decidable (HasTrap b) := by
   unfold HasTrap; infer_instance
 
-/-- The empty squares of the board. -/
-def empties (b : Board) : Finset ℕ := (Finset.range 2000).filter fun i => b i = none
-
 /-- The occupied squares of the board. -/
 def letters (b : Board) : Finset ℕ := (Finset.range 2000).filter fun i => b i ≠ none
 
@@ -97,31 +122,6 @@ def losing (b : Board) : Finset ℕ := (Finset.range 2000).filter fun i => IsLos
 
 /-- The left ends of traps on the board. -/
 def trapEnds (b : Board) : Finset ℕ := (Finset.range 1997).filter fun a => TrapAt b a
-
-/-- The outcome of a game: first player wins, second player wins, or draw. -/
-inductive Outcome | p1 | p2 | draw
-  deriving DecidableEq
-
-/-- A strategy chooses a square and a letter given a board. -/
-abbrev Strategy := Board → ℕ × Piece
-
-/-- Playing out the game with two strategies; `fuel` bounds the number of moves
-    (2001 always suffices). `true` means it is the first player's turn.
-    An illegal move (off the board or onto an occupied square) loses immediately. -/
-def play : ℕ → Strategy → Strategy → Board → Bool → Outcome
-  | 0, _, _, _, _ => .draw
-  | fuel + 1, σ₁, σ₂, b, true =>
-      if HasSOS b then .p2
-      else if empties b = ∅ then .draw
-      else if (σ₁ b).1 < 2000 ∧ b (σ₁ b).1 = none
-      then play fuel σ₁ σ₂ (Function.update b (σ₁ b).1 (some (σ₁ b).2)) false
-      else .p2
-  | fuel + 1, σ₁, σ₂, b, false =>
-      if HasSOS b then .p1
-      else if empties b = ∅ then .draw
-      else if (σ₂ b).1 < 2000 ∧ b (σ₂ b).1 = none
-      then play fuel σ₁ σ₂ (Function.update b (σ₂ b).1 (some (σ₂ b).2)) true
-      else .p1
 
 /-! ### Simple lemmas about `empties`, `letters` and updates -/
 

@@ -36,8 +36,6 @@ namespace Usa2021P3
 
 determine answer : ℕ → Prop := fun n ↦ 3 ∣ n
 
-snip begin
-
 /-!
 ## The game
 
@@ -81,6 +79,8 @@ inductive Reach (n : ℕ) : Board → Board → Prop
 /-- The goal of the game: the board can be emptied after a non-zero number of
 moves. -/
 def Solvable (n : ℕ) : Prop := ∃ b, Step n ∅ b ∧ Reach n b ∅
+
+snip begin
 
 lemma Reach.trans {n : ℕ} {b b' b'' : Board} (h₁ : Reach n b b') (h₂ : Reach n b' b'') :
     Reach n b b'' := by

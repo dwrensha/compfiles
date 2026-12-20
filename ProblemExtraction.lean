@@ -22,8 +22,9 @@ namespace ProblemExtraction
 open Lean Elab
 
 /-- Top-level command to mark that a file should participate in problem extraction.
-This should be at the top of the file (after imports); content above it is ignored
-during problem extraction (except for imports). -/
+Place this after the imports. Extraction skips the preceding source text.
+Problem statements import Mathlib, while solutions retain the original imports
+apart from ProblemExtraction. -/
 syntax (name := problemFile) "problem_file " (term)? : command
 
 def elabProblemFile (tk : Syntax) (md : Option (TSyntax `term)) : Command.CommandElabM Unit := do
@@ -144,11 +145,11 @@ elab_rules : command
   let (.some dStartPos, .some dEndPos) := (dt.getPos?, dt.getTailPos?)
    | throwError "failed to get problem syntax"
 
-  modifyEnv fun env => problemExtractionExtension.addEntry env ⟨mod,
-    EntryVariant.replace ⟨dStartPos, dEndPos, "/- determine -/ abbrev"⟩⟩
-
-  modifyEnv fun env => solutionExtractionExtension.addEntry env ⟨mod,
-    EntryVariant.replace ⟨dStartPos, dEndPos, "/- determine -/ abbrev"⟩⟩
+  -- Keep the keyword in its original column. A leading comment can change how
+  -- Lean parses applications on subsequent lines of the declaration.
+  let entry : Entry := ⟨mod, .replace ⟨dStartPos, dEndPos, "abbrev /- determine -/"⟩⟩
+  modifyEnv fun env => problemExtractionExtension.addEntry env entry
+  modifyEnv fun env => solutionExtractionExtension.addEntry env entry
 
   let (.some vStartPos, .some vEndPos) := (dv.raw.getPos?, dv.raw.getTailPos?)
    | throwError "failed to get declVal syntax"

@@ -37,11 +37,11 @@ groups, such that each group has total value at most 1.
 
 namespace Imo2014P5
 
-snip begin
-
 /-- The total value of a collection of coins, where a coin of denomination `n`
 is worth `(n : ℚ)⁻¹`. -/
 def value (c : Multiset ℕ) : ℚ := (c.map fun n : ℕ ↦ (n : ℚ)⁻¹).sum
+
+snip begin
 
 lemma value_zero : value 0 = 0 := by simp [value]
 

@@ -9,6 +9,7 @@ module
 public import Mathlib.Algebra.Order.Ring.Star
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Data.Nat.Cast.Order.Field
+public import Mathlib.Order.Lattice.Nat
 public import ProblemExtraction
 
 @[expose] public section
@@ -50,6 +51,14 @@ def IsMaximalTearing (n : ℕ) (T : Finset (Finset (ℕ × ℕ))) : Prop :=
     (∀ s ∈ T, ∀ t ∈ T, s ≠ t → Disjoint s t) ∧
       (∀ s, IsBlock n s → ∃ t ∈ T, ¬ Disjoint s t)
 
+/-- `b n`: the smallest number of blocks one can tear out of an n×n sheet of
+stamps (tearing out whole blocks of three adjacent stamps in a single row or
+column) making it impossible to tear out any more blocks. -/
+noncomputable def b (n : ℕ) : ℕ :=
+  sInf {k | ∃ T, IsMaximalTearing n T ∧ T.card = k}
+
+snip begin
+
 /-- A wasteful maximal tearing: fill the sheet with vertical blocks, column by
 column, and fill the leftover bottom rows with horizontal blocks. Used to show
 that a maximal tearing always exists (and for the upper bound at small `n`). -/
@@ -78,8 +87,6 @@ def cov (n i j : ℕ) : Prop :=
   (3 ≤ phase i ∧ j ≤ 2) ∨
     (phase i ≤ j ∧ (j - phase i) % 5 ≤ 2 ∧ j - (j - phase i) % 5 + 2 < n) ∨
       (3 ≤ (n + 2 - phase i) % 5 ∧ n - 3 ≤ j)
-
-snip begin
 
 theorem mem_hblock {i j a b : ℕ} :
     (a, b) ∈ hblock i j ↔ a = i ∧ j ≤ b ∧ b ≤ j + 2 := by
@@ -165,24 +172,12 @@ theorem exists_maximalTearing (n : ℕ) :
     ∃ k, ∃ T, IsMaximalTearing n T ∧ T.card = k :=
   ⟨(trivialTearing n).card, trivialTearing n, trivialTearing_isMaximalTearing n, rfl⟩
 
-snip end
-
-/-- `b n`: the smallest number of blocks one can tear out of an n×n sheet of
-stamps (tearing out whole blocks of three adjacent stamps in a single row or
-column) making it impossible to tear out any more blocks. -/
-noncomputable def b (n : ℕ) : ℕ :=
-  open Classical in Nat.find (exists_maximalTearing n)
-
-snip begin
-
 theorem b_le {n : ℕ} {T : Finset (Finset (ℕ × ℕ))} (h : IsMaximalTearing n T) :
-    b n ≤ T.card := by
-  classical
-  exact Nat.find_le ⟨T, h, rfl⟩
+    b n ≤ T.card :=
+  Nat.sInf_le ⟨T, h, rfl⟩
 
-theorem b_spec (n : ℕ) : ∃ T, IsMaximalTearing n T ∧ T.card = b n := by
-  classical
-  exact Nat.find_spec (exists_maximalTearing n)
+theorem b_spec (n : ℕ) : ∃ T, IsMaximalTearing n T ∧ T.card = b n :=
+  Nat.sInf_mem (s := {k | ∃ T, IsMaximalTearing n T ∧ T.card = k}) (exists_maximalTearing n)
 
 /-- The set of all horizontal `1 × 3` block positions on the `n × n` sheet. -/
 def segsH (n : ℕ) : Finset (Finset (ℕ × ℕ)) :=
@@ -582,8 +577,7 @@ theorem patTearing_isMaximalTearing {n : ℕ} (hn : 6 ≤ n) :
 snip end
 
 /-- **USAMO 2002, Problem 6.** There are real constants `c` and `d` such that
-`(1/7)n² - cn ≤ b(n) ≤ (1/5)n² - dn` for all `n > 0`. Here we take `c = 2/7`
-and `d = -3`. -/
+`(1/7)n² - cn ≤ b(n) ≤ (1/5)n² - dn` for all `n > 0`. -/
 problem usa2002_p6 :
     ∃ c d : ℝ, ∀ n : ℕ, 0 < n →
       (n : ℝ) ^ 2 / 7 - c * n ≤ (b n : ℝ) ∧ (b n : ℝ) ≤ (n : ℝ) ^ 2 / 5 - d * n := by

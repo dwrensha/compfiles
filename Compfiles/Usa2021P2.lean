@@ -40,8 +40,6 @@ Danielle Wang from the official solution.
 
 namespace Usa2021P2
 
-snip begin
-
 /-- A *park*: the combinatorial data of the Planar National Park, namely a finite
 simple graph (the junctions and trails) that is 3-regular (each junction is the
 endpoint of exactly three trails), together with a *rotation system* `rot`
@@ -77,6 +75,32 @@ variable (P : Park)
 (`p = true`) or on the right (`p = false`). -/
 def turn (v u : P.V) (p : Bool) : P.V :=
   cond p (P.rot v u) (P.rot v (P.rot v u))
+
+/-- The states of the visitor that occur in a walk: the junction she came from
+and the junction she has just entered are joined by a trail. The last component
+is the direction of her next turn (`true` = left). -/
+def Valid (σ : P.V × P.V × Bool) : Prop := P.G.Adj σ.2.1 σ.1
+
+instance (σ : P.V × P.V × Bool) : Decidable (P.Valid σ) :=
+  inferInstanceAs (Decidable (P.G.Adj σ.2.1 σ.1))
+
+/-- One step of the walk: turn at the current junction and traverse the chosen
+trail; the next turn has the opposite direction. -/
+def step (σ : P.V × P.V × Bool) : P.V × P.V × Bool :=
+  (σ.2.1, P.turn σ.2.1 σ.1 σ.2.2, !σ.2.2)
+
+/-- The first time (`> 0`) at which the walk re-enters the starting junction. -/
+noncomputable def retTime {σ₀ : P.V × P.V × Bool} (_h₀ : P.Valid σ₀) : ℕ :=
+  sInf {k : ℕ | 0 < k ∧ (P.step^[k] σ₀).2.1 = σ₀.1}
+
+/-- The number of times the visitor enters junction `v` during her walk, from the
+initial state `σ₀` until she gets back to the starting junction (the final
+re-entry into the starting junction counts, the departure from it does not). -/
+noncomputable def entries (σ₀ : P.V × P.V × Bool) (h₀ : P.Valid σ₀) (v : P.V) : ℕ :=
+  ((Finset.range (P.retTime h₀)).filter fun k ↦ (P.step^[k] σ₀).2.1 = v).card +
+    if v = σ₀.1 then 1 else 0
+
+snip begin
 
 lemma turn_adj {u v : P.V} (h : P.G.Adj v u) (p : Bool) :
     P.G.Adj v (P.turn v u p) := by
@@ -129,19 +153,6 @@ lemma turn_not_two_cycle {a c v : P.V} (ha : P.G.Adj v a) (p : Bool)
       rw [hac']
       exact hca'
     exact P.rot_inv_ne ha h2
-
-/-- The states of the visitor that occur in a walk: the junction she came from
-and the junction she has just entered are joined by a trail. The last component
-is the direction of her next turn (`true` = left). -/
-def Valid (σ : P.V × P.V × Bool) : Prop := P.G.Adj σ.2.1 σ.1
-
-instance (σ : P.V × P.V × Bool) : Decidable (P.Valid σ) :=
-  inferInstanceAs (Decidable (P.G.Adj σ.2.1 σ.1))
-
-/-- One step of the walk: turn at the current junction and traverse the chosen
-trail; the next turn has the opposite direction. -/
-def step (σ : P.V × P.V × Bool) : P.V × P.V × Bool :=
-  (σ.2.1, P.turn σ.2.1 σ.1 σ.2.2, !σ.2.2)
 
 /-- The inverse step: the process is deterministic in both directions. -/
 def stepInv (σ : P.V × P.V × Bool) : P.V × P.V × Bool :=
@@ -290,33 +301,26 @@ lemma exists_return {σ₀ : P.V × P.V × Bool} (h₀ : P.Valid σ₀) :
     ∃ k > 0, (P.step^[k] σ₀).2.1 = σ₀.1 :=
   ⟨P.period h₀ - 1, (P.return_at_period_sub_one h₀).1, (P.return_at_period_sub_one h₀).2⟩
 
-/-- The first time (`> 0`) at which the walk re-enters the starting junction. -/
-noncomputable def retTime {σ₀ : P.V × P.V × Bool} (h₀ : P.Valid σ₀) : ℕ :=
-  Nat.find (P.exists_return h₀)
+lemma retTime_spec {σ₀ : P.V × P.V × Bool} (h₀ : P.Valid σ₀) :
+    0 < P.retTime h₀ ∧ (P.step^[P.retTime h₀] σ₀).2.1 = σ₀.1 :=
+  Nat.sInf_mem (s := {k : ℕ | 0 < k ∧ (P.step^[k] σ₀).2.1 = σ₀.1}) (P.exists_return h₀)
 
 lemma retTime_pos {σ₀ : P.V × P.V × Bool} (h₀ : P.Valid σ₀) : 0 < P.retTime h₀ :=
-  (Nat.find_spec (P.exists_return h₀)).1
+  (P.retTime_spec h₀).1
 
 lemma retTime_eq {σ₀ : P.V × P.V × Bool} (h₀ : P.Valid σ₀) :
     (P.step^[P.retTime h₀] σ₀).2.1 = σ₀.1 :=
-  (Nat.find_spec (P.exists_return h₀)).2
+  (P.retTime_spec h₀).2
 
 lemma retTime_min {σ₀ : P.V × P.V × Bool} (h₀ : P.Valid σ₀) {k : ℕ} (hk0 : 0 < k)
     (hk : k < P.retTime h₀) : (P.step^[k] σ₀).2.1 ≠ σ₀.1 := by
   intro h
-  have hle : P.retTime h₀ ≤ k := Nat.find_min' (P.exists_return h₀) ⟨hk0, h⟩
+  have hle : P.retTime h₀ ≤ k := Nat.sInf_le ⟨hk0, h⟩
   lia
 
 lemma retTime_le_period_sub_one {σ₀ : P.V × P.V × Bool} (h₀ : P.Valid σ₀) :
     P.retTime h₀ ≤ P.period h₀ - 1 :=
-  Nat.find_min' _ (P.return_at_period_sub_one h₀)
-
-/-- The number of times the visitor enters junction `v` during her walk, from the
-initial state `σ₀` until she gets back to the starting junction (the final
-re-entry into the starting junction counts, the departure from it does not). -/
-noncomputable def entries (σ₀ : P.V × P.V × Bool) (h₀ : P.Valid σ₀) (v : P.V) : ℕ :=
-  ((Finset.range (P.retTime h₀)).filter fun k ↦ (P.step^[k] σ₀).2.1 = v).card +
-    if v = σ₀.1 then 1 else 0
+  Nat.sInf_le (P.return_at_period_sub_one h₀)
 
 /-- The key lemma: a trajectory never contains a turn and its mirror image,
 i.e. turns `a → b → c` and `c → b → a` through the same junction. Otherwise the
@@ -600,14 +604,17 @@ is `C A H I F G D B A H E F G J B A C`: she gets back to `C` after 16 trails,
 having entered junction `A` three times. -/
 theorem wang_entries :
     wangPark.entries ((2, 0, true) : Fin 10 × Fin 10 × Bool) wang_valid (0 : Fin 10) = 3 := by
-  have hT : wangPark.retTime (σ₀ := ((2, 0, true) : Fin 10 × Fin 10 × Bool)) wang_valid = 15 :=
-    (Nat.find_eq_iff _).mpr ⟨by decide, by decide⟩
+  have hT : wangPark.retTime (σ₀ := ((2, 0, true) : Fin 10 × Fin 10 × Bool)) wang_valid = 15 := by
+    trans Nat.find (wangPark.exists_return wang_valid)
+    · exact le_antisymm (Nat.sInf_le (Nat.find_spec _))
+        (Nat.find_min' _ (wangPark.retTime_spec wang_valid))
+    · exact (Nat.find_eq_iff _).mpr ⟨by decide, by decide⟩
   simp only [Park.entries, hT]
   decide
 
-end Park
-
 snip end
+
+end Park
 
 /-- The set of all possible numbers of times the visitor could have entered a
 junction during her walk, over all parks and all choices of starting junction

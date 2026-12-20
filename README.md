@@ -49,6 +49,17 @@ $ lake exe extractProblems
 ```
 and then look in the `_extracted/problems` directory.
 
+Every extracted statement uses `public import Mathlib` so that the choice of
+imports doesn't give away hints about the solution.
+
+To check that the extracted statements elaborate independently, run
+```
+$ lake env lean --run scripts/checkStatements.lean _extracted/problems/*.lean
+```
+The checker loads Mathlib once and starts each file from that same environment.
+It can catch missing definitions if a `snip` block removes something used in
+the statement. You can also pass individual file paths.
+
 ## extracting solutions
 
 Sometimes it's useful to have a version of a solution
@@ -60,6 +71,8 @@ on https://live.lean-lang.org/.
 To that end, the `extractProblems` tool described above
 additionally extracts dependency-stripped solution files into the
 `_extracted/solutions` directory.
+These files keep the original imports apart from `ProblemExtraction`, so
+contributors can use just the Mathlib modules their proofs need.
 
 ## checking solutions
 

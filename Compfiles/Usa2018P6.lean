@@ -31,8 +31,6 @@ namespace Usa2018P6
 
 open Equiv Finset Function
 
-snip begin
-
 /-! ### Basic definitions -/
 
 /-- The ratio `x_k / k` attached to position `k` of a permutation of `{1, ..., n}`,
@@ -47,6 +45,8 @@ def Valid {n : ℕ} (σ : Equiv.Perm (Fin n)) : Prop :=
 instance {n : ℕ} : DecidablePred (Valid (n := n)) := fun σ => by
   unfold Valid Function.Injective
   infer_instance
+
+snip begin
 
 /-- The numerators of an involution: positions sent to a strictly larger value. -/
 def nums {n : ℕ} (σ : Equiv.Perm (Fin n)) : Finset (Fin n) :=
@@ -2344,8 +2344,6 @@ theorem odd_card_vertex (n : ℕ) :
       Function.Involutive σ ∧ (Finset.univ.filter fun x => σ x = x).card ≤ 1}) :=
   usa2018p6_aux.vcard_odd n
 
-snip end
-
 /-- Summed `Nat.ModEq` over a finset. -/
 lemma sum_modEq_of_forall {ι : Type*} [DecidableEq ι] (s : Finset ι) (f g : ι → ℕ)
     (h : ∀ i ∈ s, f i ≡ g i [MOD 2]) : (∑ i ∈ s, f i) ≡ (∑ i ∈ s, g i) [MOD 2] := by
@@ -2355,6 +2353,8 @@ lemma sum_modEq_of_forall {ι : Type*} [DecidableEq ι] (s : Finset ι) (f g : �
     rw [Finset.sum_insert has, Finset.sum_insert has]
     exact Nat.ModEq.add (h a (Finset.mem_insert_self a s))
       (ih (fun i hi => h i (Finset.mem_insert_of_mem hi)))
+
+snip end
 
 /-- USAMO 2018, Problem 6: the number of permutations of `(1, …, n)` whose ratios
 `xₖ/k` are all distinct is odd for every `n ≥ 1`. -/

@@ -26,8 +26,6 @@ Prove that the sum of all elements in the matrix is at least $n^2 / 2$.
 
 namespace Imo1971P6
 
-snip begin
-
 open BigOperators Matrix
 
 variable {n : ℕ} (A : Matrix (Fin n) (Fin n) ℕ)
@@ -36,6 +34,8 @@ variable {n : ℕ} (A : Matrix (Fin n) (Fin n) ℕ)
 def rowSum (i : Fin n) : ℕ := ∑ j, A i j
 def colSum (j : Fin n) : ℕ := ∑ i, Aᵀ j i
 def totalSum : ℕ := ∑ i, ∑ j, A i j
+
+snip begin
 
 -- Basic lemmas connecting total sum to row/col sums
 lemma totalSum_eq_rowSum_sum : totalSum A = ∑ i, rowSum A i := rfl

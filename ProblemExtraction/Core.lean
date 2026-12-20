@@ -158,7 +158,9 @@ def getDeclsInPackage (package : Name) : CoreM (Array Name) := do
   return decls
 
 def extractFromExt {m : Type → Type} [Monad m] [MonadEnv m] [MonadError m]
-    (ext : ExtractionExtension) : m (NameMap String) := do
+    (ext : ExtractionExtension)
+    (getImports : Environment → Name → m (Array Import) := findModuleImports) :
+    m (NameMap String) := do
   let env ← getEnv
   let st := ext.getState env
 
@@ -188,10 +190,11 @@ def extractFromExt {m : Type → Type} [Monad m] [MonadEnv m] [MonadError m]
   let mut result := mkNameMap _
   for ⟨module, ⟨src, endPos, acc⟩⟩ in inProgress do
     let mut header := "module\n\n"
-    for im in ← findModuleImports env module do
+    for im in ← getImports env module do
       if im.module.toString ≠ "Init" && im.module ≠ `ProblemExtraction
       then header := header ++ s!"{im}\n"
-    header := header ++ "\npublic section\n\n"
+    -- Later declarations can depend on unfolding definitions in the same public section.
+    header := header ++ "\n@[expose] public section\n\n"
 
     result := result.insert module
       (header ++ acc ++ (Substring.Raw.mk src endPos src.rawEndPos).toString)
@@ -201,10 +204,11 @@ def extractFromExt {m : Type → Type} [Monad m] [MonadEnv m] [MonadError m]
 /--
 Using the data in the problem extraction environment extension,
 constructs a map from module name to problem source code.
+Use the same imports for every statement so the solution's dependencies give no hints.
 -/
 def extractProblems {m : Type → Type} [Monad m] [MonadEnv m] [MonadError m] :
     m (NameMap String) :=
-  extractFromExt problemExtractionExtension
+  extractFromExt problemExtractionExtension fun _ _ => pure #[{ module := `Mathlib }]
 
 /--
 Using the data in the solution extraction environment extension,

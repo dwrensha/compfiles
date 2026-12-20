@@ -42,8 +42,8 @@ snip begin
 snip end
 
 problem usa1972_p1 (a b c : ℕ) :
-  (gcd a (gcd b c)) ^ 2 * lcm a b * lcm b c * lcm c a =
-  (lcm a (lcm b c)) ^ 2 * gcd a b * gcd b c * gcd c a := by
+  (Nat.gcd a (Nat.gcd b c)) ^ 2 * Nat.lcm a b * Nat.lcm b c * Nat.lcm c a =
+  (Nat.lcm a (Nat.lcm b c)) ^ 2 * Nat.gcd a b * Nat.gcd b c * Nat.gcd c a := by
   -- if any of a, b, c are 0 the problem becomes trivial
   by_cases a_pos : a = 0
   · simp [a_pos]

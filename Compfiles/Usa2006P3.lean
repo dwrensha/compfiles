@@ -35,8 +35,6 @@ namespace Usa2006P3
 
 open Polynomial
 
-snip begin
-
 /-- The greatest prime divisor of an integer `m`, with the convention
 `gpd (±1) = 1`. (The value at `0` is irrelevant for the problem, which
 requires `f(n²) ≠ 0` anyway.) -/
@@ -48,11 +46,11 @@ def BddCond (f : ℤ[X]) : Prop :=
   ∃ B : ℤ, ∀ n : ℕ, f.eval ((n : ℤ) ^ 2) ≠ 0 ∧
     ((gpd (f.eval ((n : ℤ) ^ 2)) : ℤ) - 2 * n ≤ B)
 
-/-- The classification: `f` is a nonzero constant times a (possibly empty)
-product of factors `4X − a²` with `a` an odd integer. -/
-def Classification (f : ℤ[X]) : Prop :=
+determine Classification (f : ℤ[X]) : Prop :=
   ∃ (c : ℤ) (L : List ℤ), c ≠ 0 ∧ (∀ a ∈ L, Odd a) ∧
     f = C c * (L.map fun a ↦ C 4 * X - C (a ^ 2)).prod
+
+snip begin
 
 /-- An auxiliary formulation of boundedness: every prime divisor of
 `f(n²)` is at most `2n + B`. -/

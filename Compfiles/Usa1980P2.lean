@@ -38,8 +38,6 @@ increasing on `Set.Iio n`.  Three indices `i < j < k` form an arithmetic progres
 iff `a i + a k = 2 * a j`, and we count the progressions by their middle index `j`.
 -/
 
-snip begin
-
 /-- For a sequence `a : ℕ → ℝ` and an index `j`, the finset of pairs `(i, k)` with
 `i < j < k < n` such that `a i, a j, a k` forms a three-term arithmetic progression.
 Every three-term arithmetic progression with indices below `n` corresponds to exactly
@@ -51,6 +49,8 @@ noncomputable def apPairs (n : ℕ) (a : ℕ → ℝ) (j : ℕ) : Finset (ℕ ×
 counted by their middle index. -/
 noncomputable def apCount (n : ℕ) (a : ℕ → ℝ) : ℕ :=
   ∑ j ∈ range n, (apPairs n a j).card
+
+snip begin
 
 theorem mem_apPairs {n : ℕ} {a : ℕ → ℝ} {j : ℕ} {p : ℕ × ℕ} :
     p ∈ apPairs n a j ↔ p.1 < j ∧ j < p.2 ∧ p.2 < n ∧ a p.1 + a p.2 = 2 * a j := by

@@ -31,8 +31,6 @@ eventually become friends with every other user?
 
 namespace Usa2022P6
 
-snip begin
-
 open SimpleGraph
 
 variable {V : Type*} [DecidableEq V] [Fintype V]
@@ -56,6 +54,8 @@ inductive Reachable : SimpleGraph V → SimpleGraph V → Prop
 /-- The graph `G` can be completed so that every user becomes friends with every
 other user. -/
 def Completable (G : SimpleGraph V) : Prop := Reachable G ⊤
+
+snip begin
 
 omit [DecidableEq V] [Fintype V] in
 lemma reachable_trans {G H J : SimpleGraph V} (h₁ : Reachable G H) (h₂ : Reachable H J) :

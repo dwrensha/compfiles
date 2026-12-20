@@ -183,7 +183,7 @@ snip end
 
 namespace Imo2015P6
 
-problem imo2015_p6 (ha : Condition a) :
+problem imo2015_p6 {a : ℕ → ℤ} (ha : Condition a) :
     ∃ b > 0, ∃ N, ∀ m ≥ N, ∀ n > m, |∑ j ∈ Finset.Ico m n, (a j - b)| ≤ 1007 ^ 2 := by
   obtain ⟨b, N, hbN⟩ := exists_max_card_pool ha
   have bp := b_pos ha hbN

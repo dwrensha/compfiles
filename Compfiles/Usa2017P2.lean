@@ -38,8 +38,6 @@ namespace Usa2017P2
 
 open Finset Polynomial Equiv
 
-snip begin
-
 /-!
 ## Basic definitions
 
@@ -60,6 +58,8 @@ instance (c x y : ℤ) : Decidable (invPair c x y) := by
 /-- The number of `A`-inversions of the permutation `σ`. -/
 def ainvCount {n : ℕ} (m : Fin n → ℤ) (A : Fin n → ℤ) (σ : Perm (Fin n)) : ℕ :=
   ∑ i : Fin n, ∑ j : Fin n, if i < j ∧ invPair (A i) (m (σ i)) (m (σ j)) then 1 else 0
+
+snip begin
 
 /-- The generating function `∑ σ, X ^ (ainvCount m A σ)` of the `A`-inversion statistic. -/
 noncomputable def genFun {n : ℕ} (m : Fin n → ℤ) (A : Fin n → ℤ) : ℤ[X] :=

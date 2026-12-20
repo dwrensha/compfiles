@@ -36,8 +36,6 @@ namespace Usa2015P4
 
 determine solution : ℕ → ℕ → ℕ := fun m n ↦ (Nat.choose (m + n - 1) (n - 1)) ^ 2
 
-snip begin
-
 /-- A way of piling stones on the `n × n` grid is a multiset of `(row, column)`
 pairs, one pair per stone. -/
 abbrev Piling (n : ℕ) := Multiset (Fin n × Fin n)
@@ -58,6 +56,17 @@ inductive EquivPilings {n : ℕ} : Piling n → Piling n → Prop where
   | move {S T : Piling n} : StoneMove S T → EquivPilings S T
   | symm {S T : Piling n} : EquivPilings S T → EquivPilings T S
   | trans {S T U : Piling n} : EquivPilings S T → EquivPilings T U → EquivPilings S U
+
+/-- The equivalence relation on pilings of `m` stones, as a `Setoid`. -/
+instance pilingSetoid (m n : ℕ) : Setoid {S : Piling n // S.card = m} where
+  r S T := EquivPilings S.1 T.1
+  iseqv := {
+    refl := fun S ↦ EquivPilings.refl S.1
+    symm := fun h ↦ EquivPilings.symm h
+    trans := fun h₁ h₂ ↦ EquivPilings.trans h₁ h₂
+  }
+
+snip begin
 
 /-- The multiset of rows is invariant under a single stone move. -/
 theorem StoneMove.fst {n : ℕ} {S T : Piling n} (h : StoneMove S T) :
@@ -294,15 +303,6 @@ theorem pilingOf_card {n : ℕ} {X Y : Multiset (Fin n)} (h : X.card = Y.card) :
     (pilingOf X Y).card = X.card := by
   rw [pilingOf, Multiset.coe_card, List.length_zip, Multiset.length_sort,
     Multiset.length_sort, h, min_self]
-
-/-- The equivalence relation on pilings of `m` stones, as a `Setoid`. -/
-instance pilingSetoid (m n : ℕ) : Setoid {S : Piling n // S.card = m} where
-  r S T := EquivPilings S.1 T.1
-  iseqv := {
-    refl := fun S ↦ EquivPilings.refl S.1
-    symm := fun h ↦ EquivPilings.symm h
-    trans := fun h₁ h₂ ↦ EquivPilings.trans h₁ h₂
-  }
 
 /-- The non-equivalent pilings of `m` stones are in bijection with the pairs
 `(X, Y)` of multisets of rows and columns of size `m`. -/
