@@ -50,6 +50,7 @@ public import Compfiles.Imo1968P6
 public import Compfiles.Imo1969P1
 public import Compfiles.Imo1969P2
 public import Compfiles.Imo1969P3
+public import Compfiles.Imo1969P5
 public import Compfiles.Imo1969P6
 public import Compfiles.Imo1970P2
 public import Compfiles.Imo1970P3
