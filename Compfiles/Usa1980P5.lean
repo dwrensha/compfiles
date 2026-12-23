@@ -26,26 +26,17 @@ namespace Usa1980P5
 
 snip begin
 
-/-- The inequality when `c` is the largest variable: replace every denominator by the
-smallest one, `a + b + 1`, and use `(1 - a) * (1 - b) * (a + b + 1) ≤ 1`. -/
-lemma bound_of_le {a b c : ℝ} (ha : 0 ≤ a) (hac : a ≤ c) (hb : 0 ≤ b) (hbc : b ≤ c)
-    (hc : c ≤ 1) :
-    a / (b + c + 1) + b / (c + a + 1) + c / (a + b + 1) ≤
-      1 - (1 - a) * (1 - b) * (1 - c) := by
-  have h0 : 0 < a + b + 1 := by linarith
-  have h1 : a / (b + c + 1) ≤ a / (a + b + 1) :=
-    div_le_div_of_nonneg_left ha h0 (by linarith)
-  have h2 : b / (c + a + 1) ≤ b / (a + b + 1) :=
-    div_le_div_of_nonneg_left hb h0 (by linarith)
-  have h3 : (1 - a) * (1 - b) * (a + b + 1) ≤ 1 := by
-    nlinarith [mul_nonneg ha hb, mul_nonneg ha ha, mul_nonneg hb hb,
-      mul_nonneg (mul_nonneg ha hb) (sub_nonneg.2 (hac.trans hc)),
-      mul_nonneg (mul_nonneg ha hb) (sub_nonneg.2 (hbc.trans hc))]
-  have h4 : a / (a + b + 1) + b / (a + b + 1) + c / (a + b + 1) ≤
-      1 - (1 - a) * (1 - b) * (1 - c) := by
-    rw [← add_div, ← add_div, div_le_iff₀ h0]
-    nlinarith [mul_le_mul_of_nonneg_left h3 (sub_nonneg.2 hc)]
-  linarith
+/-- Interpolate the reciprocal at the four corners of the unit square.
+After clearing the denominator, six times the error is the sum of
+y(1 − y)(3 − 2z) and z(1 − z)(3 − 2y). -/
+lemma term_le {x y z : ℝ} (hx : 0 ≤ x) (hy : y ∈ Set.Icc 0 1) (hz : z ∈ Set.Icc 0 1) :
+    x / (y + z + 1) ≤ x * (1 - (y + z) / 2 + y * z / 3) := by
+  have gap {a b : ℝ} (ha : a ∈ Set.Icc 0 1) (hb : b ∈ Set.Icc 0 1) :
+      0 ≤ a * (1 - a) * (3 - 2 * b) :=
+    mul_nonneg (mul_nonneg ha.1 (sub_nonneg.mpr ha.2)) (by linarith [hb.2])
+  rw [div_le_iff₀ (by linarith [hy.1, hz.1]), mul_assoc]
+  refine le_mul_of_one_le_right hx ?_
+  linear_combination (gap hy hz + gap hz hy) / 6
 
 snip end
 
@@ -55,15 +46,10 @@ problem usa1980_p5 (x y z : ℝ)
     (hz : z ∈ Set.Icc 0 1) :
     x / (y + z + 1) + y / (z + x + 1) + z / (x + y + 1) ≤
     1 - (1 - x) * (1 - y) * (1 - z) := by
-  obtain ⟨hx₀, hx₁⟩ := hx
-  obtain ⟨hy₀, hy₁⟩ := hy
-  obtain ⟨hz₀, hz₁⟩ := hz
-  rcases le_total x y with hxy | hxy
-  · rcases le_total y z with hyz | hyz
-    · linarith [bound_of_le hx₀ (hxy.trans hyz) hy₀ hyz hz₁]
-    · linarith [bound_of_le hz₀ hyz hx₀ hxy hy₁]
-  · rcases le_total x z with hxz | hxz
-    · linarith [bound_of_le hx₀ hxz hy₀ (hxy.trans hxz) hz₁]
-    · linarith [bound_of_le hy₀ hxy hz₀ hxz hx₁]
+  calc
+    _ ≤ x * (1 - (y + z) / 2 + y * z / 3) + y * (1 - (z + x) / 2 + z * x / 3) +
+        z * (1 - (x + y) / 2 + x * y / 3) :=
+      add_le_add (add_le_add (term_le hx.1 hy hz) (term_le hy.1 hz hx)) (term_le hz.1 hx hy)
+    _ = _ := by ring
 
 end Usa1980P5
