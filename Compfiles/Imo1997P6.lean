@@ -26,27 +26,107 @@ or 1 + 1 + 1 + 1. Prove that for any integer n ≥ 3,
 
 namespace Imo1997P6
 
-/-- `f n` is the number of ways of representing `n` as a sum of powers of two
-with non-negative integer exponents, where representations that differ only in
-the order of their summands are considered the same. Rather than defining `f`
-as a cardinality, we define it directly through its classical recurrence:
-a representation of an odd number `2m + 1` must use a `1`, hence
-`f (2m + 1) = f (2m)`; a representation of `2m + 2` either uses a `1` (and
-deleting it gives a representation of `2m + 1`) or does not (and halving every
-summand gives a representation of `m + 1`), hence
-`f (2m + 2) = f (2m + 1) + f (m + 1)`. -/
-def f : ℕ → ℕ
-  | 0 => 1
-  | n + 1 => f n + if (n + 1) % 2 = 0 then f ((n + 1) / 2) else 0
-termination_by n => n
-decreasing_by all_goals lia
+/-- The representations of `n` as a sum of powers of two, up to reordering. -/
+def representations (n : ℕ) : Set (Multiset ℕ) :=
+  {s | (∀ a ∈ s, ∃ k : ℕ, a = 2 ^ k) ∧ s.sum = n}
+
+noncomputable def f (n : ℕ) : ℕ := (representations n).ncard
 
 snip begin
 
-/-- Unfolding equation for the recursive definition. -/
+lemma representations_zero : representations 0 = {0} := by
+  ext s
+  simp only [representations, Set.mem_ofPred_eq, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨hs, hsum⟩
+    refine Multiset.eq_zero_of_forall_notMem fun a ha => ?_
+    obtain ⟨k, rfl⟩ := hs a ha
+    have h1 := Multiset.le_sum_of_mem ha
+    have h2 : 0 < 2 ^ k := by positivity
+    lia
+  · rintro rfl
+    simp
+
+/-- A representation of `n + 1` either uses a `1`, and deleting it gives a representation
+of `n`, or does not, and then `n + 1` is even and halving every summand gives a
+representation of `(n + 1) / 2`. -/
+lemma representations_succ (n : ℕ) :
+    representations (n + 1) = Multiset.cons 1 '' representations n ∪
+      if (n + 1) % 2 = 0 then Multiset.map (2 * ·) '' representations ((n + 1) / 2) else ∅ := by
+  ext s
+  constructor
+  · rintro ⟨hs, hsum⟩
+    by_cases h1 : 1 ∈ s
+    · left
+      obtain ⟨t, rfl⟩ := Multiset.exists_cons_of_mem h1
+      rw [Multiset.sum_cons] at hsum
+      exact ⟨t, ⟨fun a ha => hs a (Multiset.mem_cons_of_mem ha), by lia⟩, rfl⟩
+    · right
+      have hs' : ∀ a ∈ s, ∃ k : ℕ, a = 2 * 2 ^ k := by
+        intro a ha
+        obtain ⟨k, rfl⟩ := hs a ha
+        rcases k with _ | k
+        · exact absurd ha h1
+        · exact ⟨k, pow_succ' 2 k⟩
+      have hmap : (s.map (· / 2)).map (2 * ·) = s := by
+        rw [Multiset.map_map]
+        conv_rhs => rw [← Multiset.map_id s]
+        refine Multiset.map_congr rfl fun a ha => ?_
+        obtain ⟨k, rfl⟩ := hs' a ha
+        simp
+      have hdouble : 2 * (s.map (· / 2)).sum = n + 1 := by
+        have h := congrArg Multiset.sum hmap
+        rwa [Multiset.sum_map_mul_left, Multiset.map_id', hsum] at h
+      rw [ite_eq_left (by lia)]
+      refine ⟨s.map (· / 2), ⟨fun a ha => ?_, by lia⟩, hmap⟩
+      obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp ha
+      obtain ⟨k, rfl⟩ := hs' b hb
+      exact ⟨k, by simp⟩
+  · rintro (⟨t, ⟨ht, hsum⟩, rfl⟩ | h)
+    · refine ⟨fun a ha => ?_, by rw [Multiset.sum_cons, hsum, add_comm]⟩
+      rcases Multiset.mem_cons.mp ha with rfl | ha
+      · exact ⟨0, rfl⟩
+      · exact ht a ha
+    · split_ifs at h with heven
+      · obtain ⟨t, ⟨ht, hsum⟩, rfl⟩ := h
+        refine ⟨fun a ha => ?_, ?_⟩
+        · obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp ha
+          obtain ⟨k, rfl⟩ := ht b hb
+          exact ⟨k + 1, (pow_succ' 2 k).symm⟩
+        · rw [Multiset.sum_map_mul_left, Multiset.map_id', hsum]
+          lia
+      · exact absurd h (Set.notMem_empty _)
+
+lemma representations_finite (n : ℕ) : (representations n).Finite := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases n with _ | n
+    · rw [representations_zero]
+      exact Set.finite_singleton 0
+    · rw [representations_succ]
+      refine ((ih n (by lia)).image _).union ?_
+      split_ifs with h
+      · exact (ih _ (by lia)).image _
+      · exact Set.finite_empty
+
+/-- The classical recurrence for `f`. -/
 lemma f_succ (n : ℕ) :
     f (n + 1) = f n + if (n + 1) % 2 = 0 then f ((n + 1) / 2) else 0 := by
-  simp only [f]
+  have hcons : (Multiset.cons 1 '' representations n).ncard = f n :=
+    Set.ncard_image_of_injective _ fun _ _ => (Multiset.cons_inj_right 1).mp
+  rw [f, representations_succ]
+  split_ifs with h
+  · rw [Set.ncard_union_eq ?_ ((representations_finite _).image _)
+      ((representations_finite _).image _), hcons,
+      Set.ncard_image_of_injective _
+        (Multiset.map_injective (mul_right_injective₀ (two_ne_zero' ℕ)))]
+    · rfl
+    · rw [Set.disjoint_left]
+      rintro _ ⟨t, _, rfl⟩ ⟨u, _, hu⟩
+      have h1 : 1 ∈ Multiset.map (2 * ·) u := hu ▸ Multiset.mem_cons_self 1 t
+      obtain ⟨b, _, hb⟩ := Multiset.mem_map.mp h1
+      lia
+  · rw [Set.union_empty, hcons, add_zero]
 
 /-- A representation of an odd number must contain a `1`. -/
 lemma f_odd (m : ℕ) : f (2 * m + 1) = f (2 * m) := by
@@ -62,7 +142,8 @@ lemma f_even (m : ℕ) : f (2 * m + 2) = f (2 * m + 1) + f (m + 1) := by
 lemma f_even' (m : ℕ) (hm : 1 ≤ m) : f (2 * m) = f (2 * m - 1) + f m := by
   convert f_even (m - 1) <;> lia
 
-lemma f_zero : f 0 = 1 := by simp only [f]
+lemma f_zero : f 0 = 1 := by
+  rw [f, representations_zero, Set.ncard_singleton]
 
 lemma f_one : f 1 = 1 := by
   rw [f_odd 0]
