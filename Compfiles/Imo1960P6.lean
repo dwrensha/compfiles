@@ -21,64 +21,46 @@ A cylinder circumscribes the sphere with one base in the cone's base plane.
 Show that their volumes V₁ and V₂ cannot be equal, find the smallest k
 with V₁ = k V₂, and construct the cone's vertex angle in the minimizing case.
 
-To construct the angle, draw two rays from a common origin through the
-points specified by the recipes. Any unit segment works. The angle is
-unchanged by scaling, so `Recipe Empty` needs no input from a particular cone.
+The construction starts from a unit segment independent of the cone.
+It returns three points, with the vertex of the angle listed second.
 -/
 
 namespace Imo1960P6
 
-open InnerProductGeometry
+open Affine InnerProductGeometry
 open scoped Real
 
-/-- A finite straightedge-and-compass construction of a signed length.
-The labels in `ι` name the given lengths. A fixed recipe must work across
-all admissible inputs.
-
-With a unit segment, we can add and subtract by copying lengths along a line.
-Similar triangles give products and quotients. For x > 0, split a diameter
-into lengths 1 and x. The perpendicular from the split to the semicircle
-has length √x.
-`ifLe` allows a case split by comparing two constructed positions on a line.
-
-Conversely, intersecting lines and circles in the plane requires only
-linear and quadratic equations. We use this classical correspondence
-without formalizing it here. See Chapter 11, Theorems 32–33 of
-[Koch’s notes](https://pages.uoregon.edu/koch/Galois.pdf#page=89). -/
-inductive Recipe (ι : Type) where
-  | input (i : ι)
-  | nat (n : ℕ)
-  | add (a b : Recipe ι)
-  | sub (a b : Recipe ι)
-  | mul (a b : Recipe ι)
-  | div (a b : Recipe ι)
-  | sqrt (a : Recipe ι)
-  | ifLe (a b yes no : Recipe ι)
-
-instance {ι : Type} (n : ℕ) : OfNat (Recipe ι) n := ⟨.nat n⟩
-instance {ι : Type} : Add (Recipe ι) := ⟨.add⟩
-instance {ι : Type} : Sub (Recipe ι) := ⟨.sub⟩
-instance {ι : Type} : Mul (Recipe ι) := ⟨.mul⟩
-instance {ι : Type} : Div (Recipe ι) := ⟨.div⟩
-
-/-- Failed steps invalidate the recipe. Only the selected branch is run. -/
-noncomputable def Recipe.run {ι : Type} (x : ι → ℝ) : Recipe ι → Option ℝ
-  | .input i => some (x i)
-  | .nat n => some n
-  | .add a b => return (← a.run x) + (← b.run x)
-  | .sub a b => return (← a.run x) - (← b.run x)
-  | .mul a b => return (← a.run x) * (← b.run x)
-  | .div a b => do
-    let u ← a.run x
-    let v ← b.run x
-    if v = 0 then none else some (u / v)
-  | .sqrt a => do
-    let u ← a.run x
-    if 0 ≤ u then some (√u) else none
-  | .ifLe a b yes no => do
-    if (← a.run x) ≤ (← b.run x) then yes.run x else no.run x
-
 abbrev Point := EuclideanSpace ℝ (Fin 2)
+
+/-- Only previously marked points may be used. A circle is specified
+by its center and a point on its circumference. -/
+inductive Curve (n : ℕ) where
+  | line (a b : Fin n)
+  | circle (center through : Fin n)
+
+def Curve.locus {n : ℕ} (p : Fin n → Point) : Curve n → Set Point
+  | .line a b => {X | p a ≠ p b ∧ X ∈ line[ℝ, p a, p b]}
+  | .circle a b => {X | p a ≠ p b ∧ dist X (p a) = dist (p b) (p a)}
+
+/-- Starting with n marked points, return three or append a new point at index n.
+The move `meet` accepts any intersection. `other` excludes one known point. -/
+inductive Recipe : ℕ → Type where
+  | done {n} (i j k : Fin n) : Recipe n
+  | meet {n} (a b : Curve n) (next : Recipe (n + 1)) : Recipe n
+  | other {n} (a b : Curve n) (skip : Fin n) (next : Recipe (n + 1)) : Recipe n
+
+/-- Every allowed choice must let us finish, and there must be at least one. -/
+def step (a b skip : Set Point) (k : Point → Prop) : Prop :=
+  let S := (a ∩ b) \ skip
+  a ≠ b ∧ S.Nonempty ∧ ∀ X ∈ S, k X
+
+/-- The returned points must satisfy the goal for every possible execution. -/
+def Recipe.Wins {n : ℕ} (goal : Point → Point → Point → Prop) :
+    Recipe n → (Fin n → Point) → Prop
+  | .done i j k, p => goal (p i) (p j) (p k)
+  | .meet a b next, p => step (a.locus p) (b.locus p) ∅ fun X => next.Wins goal (Fin.snoc p X)
+  | .other a b i next, p =>
+    step (a.locus p) (b.locus p) {p i} fun X => next.Wins goal (Fin.snoc p X)
 
 /-- In an axial section, place the base center at (0,0), the apex at (0,h)
 and the sphere center at (0,r). Its distance to the slant line hx + Ry = Rh
@@ -101,9 +83,15 @@ noncomputable def Cone.apexAngle (c : Cone) :=
 
 noncomputable determine minimumRatio : ℝ := 4 / 3
 
-/-- Two rays specified by nonzero direction vectors. -/
-determine rays : Fin 2 → Fin 2 → Recipe Empty :=
-  ![![0 - Recipe.sqrt 2, 0 - 4], ![Recipe.sqrt 2, 0 - 4]]
+open Curve Recipe in
+determine rays : Recipe 2 :=
+  -- Extend the unit segment (-1,0), (0,0) along its line.
+  other (line 0 1) (circle 1 0) 0 <|  -- 2 at x = 1
+  other (line 0 1) (circle 2 1) 1 <|  -- 3 at x = 2
+  other (line 0 1) (circle 0 1) 1 <|  -- 4 at x = -2
+  -- Either intersection makes a triangle of side lengths 3, 3, 2.
+  meet (circle 0 3) (circle 2 4) <|
+  done 0 5 2
 
 snip begin
 
@@ -145,14 +133,132 @@ lemma optimal (c : Cone) (hc : c.V₁ = minimumRatio * c.V₂) :
   apply mul_left_cancel₀ hr.ne'
   linear_combination h / 2
 
+def L (A B : Point) : Set Point := {X | A ≠ B ∧ X ∈ line[ℝ, A, B]}
+def K (A B : Point) : Set Point := {X | A ≠ B ∧ dist X A = dist B A}
+
+lemma kmem {A B X : Point} (h : A ≠ B) :
+    X ∈ K A B ↔ (X 0 - A 0)^2 + (X 1 - A 1)^2 =
+      (B 0 - A 0)^2 + (B 1 - A 1)^2 := by
+  change A ≠ B ∧ _ ↔ _
+  rw [and_iff_right h, ← sq_eq_sq₀ dist_nonneg dist_nonneg]
+  simp only [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs]
+
+noncomputable def axis (x : ℝ) : Point := !₂[x, 0]
+
+lemma on_axis {a b : ℝ} (h : a ≠ b) :
+    L (axis a) (axis b) = {X | X 1 = 0} := by
+  have hn : axis a ≠ axis b := fun e => h (congrArg (fun x : Point => x 0) e)
+  ext X
+  simp only [L, Set.mem_ofPred_eq, and_iff_right hn, mem_affineSpan_pair_iff_exists_lineMap_eq]
+  constructor
+  · rintro ⟨t, rfl⟩
+    simp [AffineMap.lineMap_apply_module, axis]
+  · intro hx
+    refine ⟨(X 0 - a) / (b - a), ?_⟩
+    ext i
+    fin_cases i <;> simp [AffineMap.lineMap_apply_module, axis, hx]
+    field_simp
+    ring
+
+/-- The other point on the axis is the reflection of b across a. -/
+lemma extend {a b : ℝ} (h : a ≠ b) (f : Point → Prop) (hf : f (axis (2 * a - b))) :
+    step {X | X 1 = 0} (K (axis a) (axis b)) {axis b} f := by
+  have hn : axis a ≠ axis b := fun e => h (congrArg (fun x : Point => x 0) e)
+  refine ⟨?_, ⟨axis (2 * a - b), ⟨rfl, ?_⟩, ?_⟩, ?_⟩
+  · intro e
+    have ha : axis a ∈ K (axis a) (axis b) := e ▸ (show axis a ∈ {X : Point | X 1 = 0} from rfl)
+    exact hn.symm (dist_eq_zero.mp (ha.2.symm.trans (dist_self _)))
+  · rw [kmem hn]
+    simp [axis]
+    ring
+  · intro e
+    have he : 2 * a - b = b := congrArg (fun x : Point => x 0) (show axis _ = axis b from e)
+    exact h (by linarith)
+  rintro X ⟨⟨hx, he⟩, hne⟩
+  change X 1 = 0 at hx
+  rw [kmem hn] at he
+  simp [axis, hx, sq_eq_sq_iff_eq_or_eq_neg] at he
+  have eq (x : ℝ) (h₀ : X 0 = x) : X = axis x := by
+    ext i
+    fin_cases i
+    · exact h₀
+    · exact hx
+  rcases he with he | he
+  · exact (hne (eq _ (by linarith))).elim
+  · exact (eq _ (show X 0 = 2 * a - b by linarith)).symm ▸ hf
+
+def Correct (A T B : Point) : Prop :=
+  A ≠ T ∧ B ≠ T ∧ ∀ c : Cone, c.V₁ = minimumRatio * c.V₂ →
+    angle (A - T) (B - T) = c.apexAngle
+
+/-- Both intersections have abscissa 0 and squared height 8. -/
+lemma finish :
+    step (K (axis (-1)) (axis 2)) (K (axis 1) (axis (-2))) ∅
+      (fun T => Correct (axis (-1)) T (axis 1)) := by
+  have ne (x y : ℝ) (h : x ≠ y) : axis x ≠ axis y :=
+    fun e => h (congrArg (fun p : Point => p 0) e)
+  have ha := ne (-1) 2 (by norm_num)
+  have hb := ne 1 (-2) (by norm_num)
+  refine ⟨?_, ⟨!₂[0, √8], ⟨(kmem ha).mpr ?_, (kmem hb).mpr ?_⟩, by simp⟩, ?_⟩
+  · intro e
+    have h : axis 2 ∈ K (axis 1) (axis (-2)) :=
+      e ▸ (show axis 2 ∈ K (axis (-1)) (axis 2) from ⟨ha, rfl⟩)
+    rw [kmem hb] at h
+    norm_num [axis] at h
+  · norm_num [axis]
+  · norm_num [axis]
+  rintro T ⟨⟨h₁, h₂⟩, -⟩
+  rw [kmem ha] at h₁
+  rw [kmem hb] at h₂
+  norm_num [axis] at h₁ h₂
+  have hx : T 0 = 0 := by linarith
+  rw [hx] at h₁
+  have hy : T 1 ^ 2 = 8 := by linarith
+  refine ⟨?_, ?_, ?_⟩
+  · intro e
+    rw [← e] at hx
+    norm_num [axis] at hx
+  · intro e
+    rw [← e] at hx
+    norm_num [axis] at hx
+  intro c hc
+  obtain ⟨hh, hR⟩ := optimal c hc
+  have hu : (!₂[-c.R, -c.h] : Point) = c.r • (!₂[-√2, -4] : Point) := by
+    ext i
+    fin_cases i <;> simp [hh, hR] <;> ring
+  have hv : (!₂[c.R, -c.h] : Point) = c.r • (!₂[√2, -4] : Point) := by
+    ext i
+    fin_cases i <;> simp [hh, hR] <;> ring
+  rw [Cone.apexAngle, hu, hv, angle_smul_smul c.radius_pos.ne']
+  have norm (x : Point) : ‖x‖ = √(x 0 ^ 2 + x 1 ^ 2) := by
+    rw [← Real.sqrt_sq (norm_nonneg x), EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp
+  rw [angle, angle, PiLp.inner_apply, PiLp.inner_apply, Fin.sum_univ_two, Fin.sum_univ_two,
+    norm, norm, norm, norm]
+  norm_num [axis, hx, hy]
+
+lemma construct : rays.Wins Correct ![axis (-1), axis 0] := by
+  change step (L (axis (-1)) (axis 0)) (K (axis 0) (axis (-1))) {axis (-1)} fun X =>
+    step (L (axis (-1)) (axis 0)) (K X (axis 0)) {axis 0} fun Y =>
+    step (L (axis (-1)) (axis 0)) (K (axis (-1)) (axis 0)) {axis 0} fun Z =>
+    step (K (axis (-1)) Y) (K X Z) ∅ (fun T => Correct (axis (-1)) T X)
+  rw [on_axis (by norm_num : (-1 : ℝ) ≠ 0)]
+  apply extend (by norm_num)
+  norm_num
+  apply extend (by norm_num)
+  norm_num
+  apply extend (by norm_num)
+  norm_num
+  exact finish
+
 snip end
 
 problem imo1960_p6 :
     (∀ c : Cone, c.V₁ ≠ c.V₂) ∧
     IsLeast {k : ℝ | ∃ c : Cone, c.V₁ = k * c.V₂} minimumRatio ∧
-    ∃ u v : Point, u ≠ 0 ∧ v ≠ 0 ∧
-      (∀ i j, (rays i j).run Empty.elim = some (![u, v] i j)) ∧
-      ∀ c : Cone, c.V₁ = minimumRatio * c.V₂ → angle u v = c.apexAngle := by
+    rays.Wins (fun A T B => A ≠ T ∧ B ≠ T ∧
+      ∀ c : Cone, c.V₁ = minimumRatio * c.V₂ → angle (A - T) (B - T) = c.apexAngle)
+      ![!₂[-1, 0], !₂[0, 0]] := by
   have pos (c : Cone) : 0 < c.V₂ := by
     have := c.radius_pos
     unfold Cone.V₂
@@ -168,26 +274,6 @@ problem imo1960_p6 :
     exact ⟨c, by norm_num [Cone.V₁, Cone.V₂, c, minimumRatio]; ring⟩
   · rintro k ⟨c, hc⟩
     exact (mul_le_mul_iff_left₀ (pos c)).mp (hc ▸ lower c)
-  · let u : Point := !₂[-√2, -4]
-    let v : Point := !₂[√2, -4]
-    refine ⟨u, v, ?_, ?_, ?_, ?_⟩
-    · intro h
-      have := congrArg (fun x : Point => x 1) h
-      norm_num [u] at this
-    · intro h
-      have := congrArg (fun x : Point => x 1) h
-      norm_num [v] at this
-    · intro i j
-      fin_cases i <;> fin_cases j <;> norm_num [rays, Recipe.run, u, v,
-        OfNat.ofNat, HSub.hSub, Sub.sub]
-    · intro c hc
-      obtain ⟨hh, hR⟩ := optimal c hc
-      have hu : (!₂[-c.R, -c.h] : Point) = c.r • u := by
-        ext i
-        fin_cases i <;> simp [u, hh, hR] <;> ring
-      have hv : (!₂[c.R, -c.h] : Point) = c.r • v := by
-        ext i
-        fin_cases i <;> simp [v, hh, hR] <;> ring
-      rw [Cone.apexAngle, hu, hv, angle_smul_smul c.radius_pos.ne']
+  · exact construct
 
 end Imo1960P6

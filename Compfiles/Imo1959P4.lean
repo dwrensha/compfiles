@@ -19,129 +19,231 @@ problem_file { tags := [.Geometry] }
 Given a hypotenuse of length c, construct a right triangle in which the
 median to the hypotenuse is the geometric mean of the legs.
 
-We use straightedge-and-compass arithmetic in a frame along the given segment.
-The segment itself can serve as the unit. The two output coordinates are
-fractions of its length. Thus `Recipe Empty` needs no further inputs.
-To place the vertex, mark its first coordinate along the hypotenuse line
-and its second along the perpendicular through that mark.
+Place the endpoints at (-r, 0) and (r, 0), where r is half the given length.
+The construction can use only the two endpoints.
 -/
 
 namespace Imo1959P4
 
-open EuclideanGeometry
+open Affine EuclideanGeometry
 open scoped Real
 
-/-- A finite straightedge-and-compass construction of a signed length.
-The labels in `ι` name the given lengths. A fixed recipe must work across
-all admissible inputs.
-
-With a unit segment, we can add and subtract by copying lengths along a line.
-Similar triangles give products and quotients. For x > 0, split a diameter
-into lengths 1 and x. The perpendicular from the split to the semicircle
-has length √x.
-`ifLe` allows a case split by comparing two constructed positions on a line.
-
-Conversely, intersecting lines and circles in the plane requires only
-linear and quadratic equations. We use this classical correspondence
-without formalizing it here. See Chapter 11, Theorems 32–33 of
-[Koch’s notes](https://pages.uoregon.edu/koch/Galois.pdf#page=89). -/
-inductive Recipe (ι : Type) where
-  | input (i : ι)
-  | nat (n : ℕ)
-  | add (a b : Recipe ι)
-  | sub (a b : Recipe ι)
-  | mul (a b : Recipe ι)
-  | div (a b : Recipe ι)
-  | sqrt (a : Recipe ι)
-  | ifLe (a b yes no : Recipe ι)
-
-instance {ι : Type} (n : ℕ) : OfNat (Recipe ι) n := ⟨.nat n⟩
-instance {ι : Type} : Add (Recipe ι) := ⟨.add⟩
-instance {ι : Type} : Sub (Recipe ι) := ⟨.sub⟩
-instance {ι : Type} : Mul (Recipe ι) := ⟨.mul⟩
-instance {ι : Type} : Div (Recipe ι) := ⟨.div⟩
-
-/-- Failed steps invalidate the recipe. Only the selected branch is run. -/
-noncomputable def Recipe.run {ι : Type} (x : ι → ℝ) : Recipe ι → Option ℝ
-  | .input i => some (x i)
-  | .nat n => some n
-  | .add a b => return (← a.run x) + (← b.run x)
-  | .sub a b => return (← a.run x) - (← b.run x)
-  | .mul a b => return (← a.run x) * (← b.run x)
-  | .div a b => do
-    let u ← a.run x
-    let v ← b.run x
-    if v = 0 then none else some (u / v)
-  | .sqrt a => do
-    let u ← a.run x
-    if 0 ≤ u then some (√u) else none
-  | .ifLe a b yes no => do
-    if (← a.run x) ≤ (← b.run x) then yes.run x else no.run x
-
 abbrev Point := EuclideanSpace ℝ (Fin 2)
+
+/-- Only previously marked points may be used. A circle is specified
+by its center and a point on its circumference. -/
+inductive Curve (n : ℕ) where
+  | line (a b : Fin n)
+  | circle (center through : Fin n)
+
+def Curve.locus {n : ℕ} (p : Fin n → Point) : Curve n → Set Point
+  | .line a b => {X | p a ≠ p b ∧ X ∈ line[ℝ, p a, p b]}
+  | .circle a b => {X | p a ≠ p b ∧ dist X (p a) = dist (p b) (p a)}
+
+/-- Starting with n marked points, return one or append a new point at index n.
+The move `meet` accepts any intersection. `other` excludes one known point. -/
+inductive Recipe : ℕ → Type where
+  | done {n} (i : Fin n) : Recipe n
+  | meet {n} (a b : Curve n) (next : Recipe (n + 1)) : Recipe n
+  | other {n} (a b : Curve n) (skip : Fin n) (next : Recipe (n + 1)) : Recipe n
+
+/-- Every allowed choice must let us finish, and there must be at least one. -/
+def step (a b skip : Set Point) (k : Point → Prop) : Prop :=
+  let S := (a ∩ b) \ skip
+  a ≠ b ∧ S.Nonempty ∧ ∀ X ∈ S, k X
+
+/-- The final point must satisfy the goal for every possible execution. -/
+def Recipe.Wins {n : ℕ} (goal : Point → Prop) :
+    Recipe n → (Fin n → Point) → Prop
+  | .done i, p => goal (p i)
+  | .meet a b next, p => step (a.locus p) (b.locus p) ∅ fun X => next.Wins goal (Fin.snoc p X)
+  | .other a b i next, p =>
+    step (a.locus p) (b.locus p) {p i} fun X => next.Wins goal (Fin.snoc p X)
 
 def Solves (A B C : Point) : Prop :=
   C ≠ A ∧ C ≠ B ∧ ∠ A C B = π / 2 ∧
     dist C (midpoint ℝ A B) = √(dist A C * dist B C)
 
-determine vertex : Recipe Empty × Recipe Empty :=
-  ((2 + Recipe.sqrt 3) / 4, 1 / 4)
+open Curve Recipe in
+determine vertex : Recipe 2 :=
+  -- The endpoints have indices 0 and 1. Each step adds one new point.
+  meet  (circle 0 1) (circle 1 0) <|     -- 2 = U
+  other (circle 0 1) (circle 1 0) 2 <|   -- 3 = V
+  meet  (line 0 1) (line 2 3) <|         -- 4 = M
+  meet  (line 2 3) (circle 4 0) <|       -- 5 = T
+  meet  (circle 4 0) (circle 5 4) <|     -- 6 = C
+  done 6
 
 snip begin
 
-/- To draw this vertex, take the midpoint M of AB and draw the circle with
-diameter AB. Let T be its top point on the perpendicular bisector of AB.
-Draw the circle with center T through M. Its right-hand intersection C with
-the first circle makes MTC equilateral, giving the coordinates above. -/
-lemma dist_sq (a b x y : ℝ) :
-    dist (!₂[a, b] : Point) !₂[x, y] ^ 2 = (a - x)^2 + (b - y)^2 := by
-  simp only [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs,
-    Matrix.cons_val_zero, Matrix.cons_val_one]
+def L (A B : Point) : Set Point := {X | A ≠ B ∧ X ∈ line[ℝ, A, B]}
+def K (A B : Point) : Set Point := {X | A ≠ B ∧ dist X A = dist B A}
+
+lemma kmem {A B X : Point} (h : A ≠ B) :
+    X ∈ K A B ↔ (X 0 - A 0)^2 + (X 1 - A 1)^2 =
+      (B 0 - A 0)^2 + (B 1 - A 1)^2 := by
+  change A ≠ B ∧ _ ↔ _
+  rw [and_iff_right h, ← sq_eq_sq₀ dist_nonneg dist_nonneg]
+  simp only [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs]
+
+lemma circles_ne {A B : Point} (h : A ≠ B) : K A B ≠ K B A := by
+  intro e
+  have ha : A ∈ K A B := e.symm ▸ (show A ∈ K B A from ⟨h.symm, rfl⟩)
+  exact h.symm (dist_eq_zero.mp (ha.2.symm.trans (dist_self _)))
+
+lemma vertical {U V : Point} (hu : U 0 = 0) (hv : V 0 = 0) (hne : U ≠ V) :
+    L U V = {X | X 0 = 0} := by
+  have hn : V 1 - U 1 ≠ 0 := by
+    intro e
+    apply hne
+    ext i
+    fin_cases i
+    · exact hu.trans hv.symm
+    · exact (sub_eq_zero.mp e).symm
+  ext X
+  simp only [L, Set.mem_ofPred_eq, and_iff_right hne, mem_affineSpan_pair_iff_exists_lineMap_eq]
+  constructor
+  · rintro ⟨t, rfl⟩
+    simp [AffineMap.lineMap_apply_module, hu, hv]
+  · intro hx
+    refine ⟨(X 1 - U 1) / (V 1 - U 1), ?_⟩
+    ext i
+    fin_cases i <;> simp [AffineMap.lineMap_apply_module, hu, hv, hx]
+    field_simp
+    ring
 
 snip end
 
-problem imo1959_p4 (c : ℝ) (hc : 0 < c) :
-    ∃ x y : ℝ, vertex.1.run Empty.elim = some x ∧ vertex.2.run Empty.elim = some y ∧
-      Solves !₂[0, 0] !₂[c, 0] !₂[c * x, c * y] := by
-  refine ⟨(2 + √3) / 4, 1 / 4, ?_, ?_, ?_⟩
-  · change Recipe.run Empty.elim (.div (.add (.nat 2) (.sqrt (.nat 3))) (.nat 4)) = _
-    norm_num [Recipe.run]
-  · change Recipe.run Empty.elim (.div (.nat 1) (.nat 4)) = _
-    norm_num [Recipe.run]
-  let A : Point := !₂[0, 0]
-  let B : Point := !₂[c, 0]
-  let C : Point := !₂[c * ((2 + √3) / 4), c * (1 / 4)]
-  change Solves A B C
+problem imo1959_p4 (r : ℝ) (hr : 0 < r) :
+    vertex.Wins (Solves !₂[-r, 0] !₂[r, 0]) ![!₂[-r, 0], !₂[r, 0]] := by
+  let A : Point := !₂[-r, 0]
+  let B : Point := !₂[r, 0]
+  change step (K A B) (K B A) ∅ fun U =>
+    step (K A B) (K B A) {U} fun V =>
+    step (L A B) (L U V) ∅ fun M =>
+    step (L U V) (K M A) ∅ fun T =>
+    step (K M A) (K T M) ∅ (Solves A B)
+  have hab : A ≠ B := by
+    intro e
+    have h : -r = r := congrArg (fun x : Point => x 0) e
+    linarith
+  have ha : (0 : Point) ≠ A := by
+    intro e
+    have h : (0 : ℝ) = -r := congrArg (fun x : Point => x 0) e
+    linarith
   have hs : (√3)^2 = 3 := Real.sq_sqrt (by norm_num)
-  have ha : dist A C ^ 2 = c^2 * (2 + √3) / 4 := by
-    unfold A C
-    rw [dist_sq]
-    linear_combination c^2 / 16 * hs
-  have hb : dist B C ^ 2 = c^2 * (2 - √3) / 4 := by
-    unfold B C
-    rw [dist_sq]
-    linear_combination c^2 / 16 * hs
-  have hp : dist A C * dist B C = c^2 / 4 := by
+  -- The two equal circles meet on the vertical axis.
+  have pair (X : Point) : X ∈ K A B ∩ K B A ↔ X 0 = 0 ∧ X 1 ^ 2 = 3 * r ^ 2 := by
+    rw [Set.mem_inter_iff, kmem hab, kmem hab.symm]
+    simp only [A, B, Matrix.cons_val_zero, Matrix.cons_val_one]
+    constructor
+    · rintro ⟨e, f⟩
+      have h : X 0 = 0 := by
+        apply mul_left_cancel₀ hr.ne'
+        linear_combination (e - f) / 4
+      rw [h] at e
+      exact ⟨h, by linarith⟩
+    · rintro ⟨h, g⟩
+      rw [h]
+      constructor <;> linarith
+  refine ⟨circles_ne hab, ⟨!₂[0, r * √3], (pair _).mpr ⟨rfl, ?_⟩, by simp⟩, ?_⟩
+  · change (r * √3)^2 = _
+    rw [mul_pow, hs, mul_comm]
+  rintro U ⟨hu, -⟩
+  obtain ⟨hu, eu⟩ := (pair U).mp hu
+  refine ⟨circles_ne hab, ⟨-U, (pair _).mpr ?_, ?_⟩, ?_⟩
+  · simp [hu, eu]
+  · intro e
+    have h : -(U 1) = U 1 := congrArg (fun x : Point => x 1) (show -U = U from e)
+    rw [show U 1 = 0 by linarith] at eu
+    nlinarith
+  rintro V ⟨hv, hvu⟩
+  rw [vertical hu ((pair V).mp hv).1 (Ne.symm (show V ≠ U from hvu))]
+  -- Intersect this perpendicular bisector with the horizontal axis.
+  have ma : A ∈ L A B := ⟨hab, left_mem_affineSpan_pair _ _ _⟩
+  have mm : midpoint ℝ A B = 0 := by
+    ext i
+    fin_cases i <;> simp [midpoint_eq_smul_add, A, B]
+  have hm : (0 : Point) ∈ L A B := ⟨hab, mm ▸ (wbtw_midpoint ℝ A B).mem_affineSpan⟩
+  refine ⟨?_, ⟨0, ⟨hm, rfl⟩, by simp⟩, ?_⟩
+  · intro e
+    rw [e] at ma
+    exact (neg_ne_zero.mpr hr.ne') (show -r = 0 from ma)
+  rintro M ⟨⟨hm', hx⟩, -⟩
+  have hy : M 1 = 0 := by
+    obtain ⟨t, e⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hm'.2
+    rw [← e]
+    simp [AffineMap.lineMap_apply_module, A, B]
+  have : M = 0 := by
+    ext i
+    fin_cases i
+    · exact hx
+    · exact hy
+  subst M
+  -- Either endpoint T of the vertical diameter works.
+  have k (X : Point) : X ∈ K 0 A ↔ X 0 ^ 2 + X 1 ^ 2 = r ^ 2 := by
+    rw [kmem ha]
+    simp [A]
+  refine ⟨?_, ⟨!₂[0, r], ⟨rfl, (k _).mpr (by simp)⟩, by simp⟩, ?_⟩
+  · intro e
+    have h : (0 : Point) ∈ K 0 A := e ▸ (show (0 : Point) ∈ {X : Point | X 0 = 0} from rfl)
+    exact (sq_pos_of_pos hr).ne (by simpa using (k _).mp h)
+  rintro T ⟨⟨ht, ht'⟩, -⟩
+  change T 0 = 0 at ht
+  have et : T 1 ^ 2 = r ^ 2 := by simpa [ht] using (k T).mp ht'
+  have tn : T ≠ 0 := by
+    intro e
+    simp [e] at et
+    nlinarith
+  -- The two circles through each other's centers construct an equilateral MTC.
+  have kt : K 0 A = K 0 T := by
+    ext X
+    simp only [K, Set.mem_ofPred_eq, ht'.2, and_iff_right ha, and_iff_right tn.symm]
+  refine ⟨kt ▸ circles_ne tn.symm, ⟨!₂[r * √3 / 2, T 1 / 2], ⟨(k _).mpr ?_, (kmem tn).mpr ?_⟩,
+    by simp⟩, ?_⟩
+  · simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+    linear_combination r^2 / 4 * hs + et / 4
+  · simp [ht]
+    linear_combination r^2 / 4 * hs - 3 / 4 * et
+  rintro C ⟨⟨hc, hct⟩, -⟩
+  have ec := (k C).mp hc
+  have htC := (kmem tn).mp hct
+  simp only [ht, PiLp.zero_apply] at htC
+  have ey : C 1 = T 1 / 2 := by
+    have h : T 1 ≠ 0 := by
+      intro h
+      rw [h] at et
+      nlinarith
+    apply mul_left_cancel₀ h
+    linear_combination (ec - htC - et) / 2
+  have ex : C 0 ^ 2 = 3 * r ^ 2 / 4 := by
+    rw [ey] at ec
+    linear_combination ec - et / 4
+  -- Both possibilities for C have the required metric properties.
+  have d (X Y : Point) : dist X Y ^ 2 = (X 0 - Y 0)^2 + (X 1 - Y 1)^2 := by
+    simp only [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs]
+  have hp : dist A C * dist B C = r^2 := by
     apply (sq_eq_sq₀ (by positivity) (by positivity)).mp
-    rw [mul_pow, ha, hb]
-    linear_combination -c^4 / 16 * hs
+    rw [mul_pow, d, d]
+    simp only [A, B, Matrix.cons_val_zero, Matrix.cons_val_one]
+    calc
+      _ = (2 * r ^ 2 + 2 * r * C 0) * (2 * r ^ 2 - 2 * r * C 0) := by
+        congr 1 <;> linarith
+      _ = _ := by linear_combination -4 * r ^ 2 * ex
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro h
-    rw [h, dist_self, zero_mul] at hp
-    exact (by positivity : 0 < c^2 / 4).ne hp
-  · intro h
-    rw [h, dist_self, mul_zero] at hp
-    exact (by positivity : 0 < c^2 / 4).ne hp
+  · intro e
+    rw [e, dist_self, zero_mul] at hp
+    exact (sq_pos_of_pos hr).ne hp
+  · intro e
+    rw [e, dist_self, mul_zero] at hp
+    exact (sq_pos_of_pos hr).ne hp
   · apply (dist_sq_eq_dist_sq_add_dist_sq_iff_angle_eq_pi_div_two A C B).mp
-    rw [← sq, ← sq, ← sq, ha, hb, dist_sq]
-    ring
-  · rw [hp]
+    rw [← sq, ← sq, ← sq, d, d, d]
+    simp only [A, B, Matrix.cons_val_zero, Matrix.cons_val_one]
+    linarith
+  · rw [mm, hp]
     apply (sq_eq_sq₀ dist_nonneg (Real.sqrt_nonneg _)).mp
-    have hm : midpoint ℝ A B = !₂[c / 2, 0] := by
-      ext i
-      fin_cases i <;> simp [A, B, midpoint_eq_smul_add, invOf_eq_inv]
-      ring
-    rw [Real.sq_sqrt (by positivity), hm, dist_sq]
-    linear_combination c^2 / 16 * hs
+    rw [d, Real.sq_sqrt (sq_nonneg _)]
+    simpa using ec
 
 end Imo1959P4
