@@ -12,7 +12,7 @@ public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Fintype.Pigeonhole
 public import Mathlib.Data.Fintype.Powerset
-public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
+public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.WLOG
@@ -55,35 +55,26 @@ def pieceLengths (S : Finset ℝ) : List ℝ :=
   let l : List ℝ := (0 : ℝ) :: (S.sort (· ≤ ·)) ++ [1]
   List.zipWith (fun a b => b - a) l l.tail
 
-/-- The sum of the entries of a list `L` at the (0-indexed) even positions, after
-sorting `L` in non-increasing order.  These are the entries in the `1`st, `3`rd,
-`5`th, … positions of the sorted (decreasing) list, i.e. the pieces claimed by
-the first mover under the greedy claiming rule. -/
-def firstPlayerShare (L : List ℝ) : ℝ :=
-  let sorted := L.mergeSort (· ≥ ·)
-  ((sorted.zipIdx.filter (fun p => p.2 % 2 = 0)).map (fun p => p.1)).sum
-
-/-- `L(A,B)`: Liu Bang's total length, given Liu Bang's marks `A` and Xiang Yu's
-marks `B`. -/
-def L (A B : Finset ℝ) : ℝ :=
-  firstPlayerShare (pieceLengths (A ∪ B))
+/-- Can Liu secure at least c more length in the remaining turns?
+On his turn he chooses any piece. On Xiang's turn he must handle every
+choice. Erasing one occurrence retains other pieces of the same length. -/
+def CanClaim : ℕ → Bool → List ℝ → ℝ → Prop
+  | 0, _, _, c => c ≤ 0
+  | m+1, true, l, c => ∃ x ∈ l, CanClaim m false (l.erase x) (c - x)
+  | m+1, false, l, c => ∀ x ∈ l, CanClaim m true (l.erase x) c
 
 /-- The set of admissible markings for a player: a finite subset of `(0,1)` of
 size at most `n`.  We encode it as a `Finset ℝ` subject to the side conditions. -/
 def AdmissibleMark (n : ℕ) (X : Finset ℝ) : Prop :=
   (↑X ⊆ Set.Ioo (0 : ℝ) 1) ∧ X.card ≤ n
 
-/-- The value Liu Bang can guarantee.
+/-- Liu chooses his marks before Xiang. Sort only to list the pieces
+canonically. Every remaining piece is available on each turn. -/
+def Guarantees (n : ℕ) (c : ℝ) : Prop :=
+  ∃ A, AdmissibleMark n A ∧ ∀ B, AdmissibleMark n B → Disjoint A B →
+    let l := (pieceLengths (A ∪ B)).mergeSort (· ≥ ·)
+    CanClaim l.length true l c
 
-`V n` is the supremum over Liu Bang's admissible markings `A` of the infimum,
-over Xiang Yu's admissible markings `B` disjoint from `A`, of `L A B`. -/
-def V (n : ℕ) : ℝ :=
-  ⨆ A : {A : Finset ℝ // AdmissibleMark n A},
-    ⨅ B : {B : Finset ℝ // AdmissibleMark n B ∧ Disjoint A.1 B}, L A.1 B.1
-
-snip begin
-/-! The claimed answer value `V(n) = 2^n / (2^(n+1) - 1)`. -/
-snip end
 determine answer (n : ℕ) : ℝ := (2 : ℝ) ^ n / ((2 : ℝ) ^ (n + 1) - 1)
 
 end
@@ -200,23 +191,81 @@ def altSum : List ℝ → ℝ
 /-- The amount by which the first player's share exceeds the second player's. -/
 noncomputable def gap (m : Multiset ℝ) : ℝ := altSum (m.sort (· ≥ ·))
 
-/-- Every consecutive pair contributes its sum plus its difference to
-twice the first player's share. -/
-lemma evenSum_aux (l : List ℝ) (k : ℕ) (hk : k % 2 = 0) :
-    2 * (((l.zipIdx k).filter (fun p => p.2 % 2 = 0)).map (fun p => p.1)).sum =
-      l.sum + altSum l := by
-  match l with
-  | [] => simp [altSum]
-  | [x] => simp [hk, altSum, two_mul]
-  | x :: y :: t =>
-    have odd : (k + 1) % 2 = 1 := by omega
-    simp [hk, odd, altSum, mul_add, evenSum_aux t (k + 1 + 1) (by omega)]
-    ring
+/-- Taking the largest piece realizes the alternating gap. Taking any
+other piece gives no more, even accounting for the opponent's reply.
+The upper estimate is needed when passing over the head in the induction. -/
+lemma erase_bound {l : List ℝ} (hs : l.Pairwise (· ≥ ·)) {x : ℝ} (hx : x ∈ l)
+    (M : ℝ) (hm : ∀ y ∈ l, y ≤ M) :
+    x ≤ altSum l + altSum (l.erase x) ∧ altSum l + altSum (l.erase x) ≤ 2*M - x := by
+  induction l generalizing M with
+  | nil => simp at hx
+  | cons y l ih =>
+    have hy := hm y (by simp)
+    by_cases h : y = x
+    · subst y
+      rw [List.erase_cons_head, altSum]
+      constructor <;> linarith
+    · rw [List.erase_cons_tail (by simpa using h), altSum, altSum]
+      obtain ⟨hy', hs'⟩ := List.pairwise_cons.mp hs
+      have hx' := (List.mem_cons.mp hx).resolve_left (Ne.symm h)
+      obtain ⟨lo, hi⟩ := ih hs' hx' y hy'
+      constructor <;> linarith
+
+/-- Backward induction, including the case where Xiang moves next. -/
+lemma claim_iff (m : ℕ) (l : List ℝ) (hl : l.length = m) (hs : l.Pairwise (· ≥ ·))
+    (turn : Bool) (c : ℝ) :
+    CanClaim m turn l c ↔ 2*c ≤ l.sum + (if turn then altSum l else -altSum l) := by
+  induction m generalizing l turn c with
+  | zero =>
+    have := List.length_eq_zero_iff.mp hl
+    subst l
+    cases turn <;> simp [CanClaim, altSum] <;> constructor <;> intro h <;> linarith
+  | succ m ih =>
+    cases l with
+    | nil => simp at hl
+    | cons y t =>
+      have ht := List.pairwise_cons.mp hs
+      have hlen : t.length = m := by simpa using hl
+      have bound (x : ℝ) (hx : x ∈ y :: t) :=
+        (erase_bound hs hx y (by simpa using ht.1)).1
+      have len (x : ℝ) (hx : x ∈ y :: t) : ((y :: t).erase x).length = m := by
+        rw [List.length_erase_of_mem hx, hl, Nat.succ_sub_one]
+      cases turn <;> simp only [CanClaim, Bool.false_eq_true, ↓reduceIte]
+      · constructor
+        · intro h
+          have hh := h y (by simp)
+          rw [List.erase_cons_head, ih t hlen ht.2] at hh
+          simp only [List.sum_cons, altSum, ↓reduceIte] at *
+          linarith
+        · intro h x hx
+          rw [ih _ (len x hx) (hs.erase x)]
+          simp only [↓reduceIte]
+          linarith only [h, bound x hx, List.sum_erase hx]
+      · constructor
+        · rintro ⟨x,hx,h⟩
+          rw [ih _ (len x hx) (hs.erase x)] at h
+          simp only [Bool.false_eq_true, ↓reduceIte] at h
+          linarith only [h, bound x hx, List.sum_erase hx]
+        · intro h
+          refine ⟨y, by simp, ?_⟩
+          rw [List.erase_cons_head, ih t hlen ht.2]
+          simp only [List.sum_cons, altSum, Bool.false_eq_true, ↓reduceIte] at h ⊢
+          linarith
+
+noncomputable def L (A B : Finset ℝ) : ℝ := (1 + gap ↑(pieceLengths (A ∪ B))) / 2
 
 lemma two_mul_L (A B : Finset ℝ) : 2 * L A B = 1 + gap ↑(pieceLengths (A ∪ B)) := by
-  have h := evenSum_aux ((pieceLengths (A ∪ B)).mergeSort (· ≥ ·)) 0 rfl
-  rw [(List.mergeSort_perm _ _).sum_eq, pieceLengths_sum] at h
-  exact h
+  unfold L
+  ring
+
+lemma claim_value (A B : Finset ℝ) (c : ℝ) :
+    let l := (pieceLengths (A ∪ B)).mergeSort (· ≥ ·)
+    CanClaim l.length true l c ↔ c ≤ L A B := by
+  dsimp only
+  rw [claim_iff _ _ rfl (List.pairwise_mergeSort' _ _), (List.mergeSort_perm _ _).sum_eq,
+    pieceLengths_sum]
+  conv_rhs => rw [← mul_le_mul_iff_right₀ (zero_lt_two : (0:ℝ) < 2), two_mul_L]
+  rfl
 
 /-- Insertion sort puts the two copies of `x` together, so they cancel. -/
 lemma gap_cons_cons (x : ℝ) (m : Multiset ℝ) : gap (x ::ₘ x ::ₘ m) = gap m := by
@@ -232,16 +281,6 @@ lemma gap_cons_cons (x : ℝ) (m : Multiset ℝ) : gap (x ::ₘ x ::ₘ m) = gap
   exact cancel _
 
 lemma gap_zero : gap 0 = 0 := by simp [gap, altSum]
-
-lemma L_nonneg (A B : Finset ℝ)
-    (hA : ↑A ⊆ Set.Ioo (0 : ℝ) 1) (hB : ↑B ⊆ Set.Ioo (0 : ℝ) 1) : 0 ≤ L A B := by
-  have hS : ↑(A ∪ B) ⊆ Set.Ioo (0 : ℝ) 1 := by
-    rw [Finset.coe_union]; exact Set.union_subset hA hB
-  apply List.sum_nonneg
-  intro x hx
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
-  exact (pieceLengths_pos _ hS _ (by
-    simpa using List.mem_map_of_mem (f := Prod.fst) (List.mem_filter.mp hp).1)).le
 
 /-! ## Lower bound
 
@@ -708,21 +747,13 @@ theorem upper_bound (n : ℕ) (A : Finset ℝ) (hA : AdmissibleMark n A) :
 
 snip end
 
-problem imo2026_p3 (n : ℕ) (_hn : 0 < n) : V n = answer n := by
-  obtain ⟨A₀, hA₀adm, hA₀⟩ := lower_bound n
-  apply IsLUB.iSup_eq
+problem imo2026_p3 (n : ℕ) (_hn : 0 < n) :
+    IsGreatest {c | Guarantees n c} (answer n) := by
   constructor
-  · -- Xiang Yu can hold every infimum to at most the claimed value.
-    rintro _ ⟨A, rfl⟩
-    obtain ⟨B, hBadm, hdisj, hB⟩ := upper_bound n A.1 A.2
-    refine ciInf_le_of_le ⟨0, ?_⟩ ⟨B, hBadm, hdisj⟩ hB
-    rintro _ ⟨C, rfl⟩
-    exact L_nonneg _ _ A.2.1 C.2.1.1
-  · -- Any upper bound must cover the guarantee of Liu Bang's geometric cuts.
-    intro c hc
-    have : Nonempty {B : Finset ℝ // AdmissibleMark n B ∧ Disjoint A₀ B} :=
-      ⟨⟨∅, by constructor <;> simp [AdmissibleMark]⟩⟩
-    refine le_trans ?_ (hc ⟨⟨A₀, hA₀adm⟩, rfl⟩)
-    exact le_ciInf fun B => hA₀ B.1 B.2.1 B.2.2
+  · obtain ⟨A, hA, h⟩ := lower_bound n
+    exact ⟨A, hA, fun B hB hd ↦ (claim_value A B _).mpr (h B hB hd)⟩
+  · rintro c ⟨A, hA, h⟩
+    obtain ⟨B, hB, hd, hu⟩ := upper_bound n A hA
+    exact ((claim_value A B _).mp (h B hB hd)).trans hu
 
 end Imo2026P3

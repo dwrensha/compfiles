@@ -38,7 +38,7 @@ one of the players.
 
 namespace Usa2004P4
 
-/-! ### The board, the pairing of cells, and the endgame -/
+/-! ### The board and the winning condition -/
 
 /-- A cell of the 6×6 grid: `(row, column)`, both in `Fin 6`.
 Row `0` is the top row of the grid and row `5` the bottom row. -/
@@ -227,6 +227,17 @@ noncomputable def finalBoard (p : Play) : Cell → ℚ :=
 moves) is the move prescribed by `σ` on the current board. -/
 def FollowsStrategy (σ : (Cell → Option ℚ) → Cell × ℚ) (p : Play) : Prop :=
   ∀ k : Fin 36, Odd (k : ℕ) → p.moves k = σ (prefBoard p k)
+
+/-- A reply must use both an empty cell and a fresh number. -/
+def LegalReply (b : Cell → Option ℚ) (r : Cell × ℚ) : Prop :=
+  b r.1 = none ∧ ∀ c, b c ≠ some r.2
+
+/-- Check the strategy at every legal prefix where Bob has followed it so far.
+The moves of the play from turn k onwards are unrestricted by the strategy. -/
+def LegalStrategy (σ : (Cell → Option ℚ) → Cell × ℚ) : Prop :=
+  ∀ (p : Play) (k : Fin 36), Odd (k : ℕ) →
+    (∀ j : Fin 36, j < k → Odd (j : ℕ) → p.moves j = σ (prefBoard p j)) →
+    LegalReply (prefBoard p k) (σ (prefBoard p k))
 
 snip begin
 
@@ -951,14 +962,169 @@ lemma inv_update_mate {b₀ b₁ b₂ : Cell → Option ℚ} (hinv : Inv b₀)
       rw [hAv, hAvd, hBv, hBvd] at hstep
       exact hstep.symm
 
-/-- Bob's invariant holds after each of his moves in every play that follows his
-strategy. -/
-lemma inv_prefBoard (p : Play) (hp : FollowsStrategy bobMove p) :
-    ∀ m : ℕ, m ≤ 18 → Inv (prefBoard p (2 * m)) := by
-  intro m
+set_option maxHeartbeats 600000 in
+/-- Before assuming anything about the next Bob move, prove that the
+prescribed reply is legal and restores the invariant. -/
+lemma bob_step (p : Play) (m : ℕ) (hm : m < 18) (hih : Inv (prefBoard p (2 * m))) :
+    let b := prefBoard p (2 * m + 1)
+    LegalReply b (bobMove b) ∧ Inv (Function.update b (bobMove b).1 (some (bobMove b).2)) := by
+  dsimp only
+  have h0 : 2 * m < 36 := by lia
+  have h1 : 2 * m + 1 < 36 := by lia
+  set b₀ := prefBoard p (2 * m) with hb₀
+  set b₁ := prefBoard p (2 * m + 1) with hb₁
+  set x := (p.moves ⟨2 * m, h0⟩).1 with hx
+  set vx := (p.moves ⟨2 * m, h0⟩).2 with hvx
+  have hb₀x : b₀ x = none := prefBoard_apply_self p h0
+  have hb₁eq : b₁ = Function.update b₀ x (some vx) := prefBoard_succ p h0
+  have hb₁x : b₁ x = some vx := by
+    rw [hb₁eq]
+    exact Function.update_self _ _ _
+  have hb₁inj : ∀ c d : Cell, ∀ v : ℚ, b₁ c = some v → b₁ d = some v → c = d :=
+    fun c d v h1 h2 => prefBoard_inj h1 h2
+  by_cases hx01 : x.1.1 ≤ 1
+  · -- Alice played in the first two rows: Bob answers in the mate of her cell.
+    have hxm : b₁ (mate x) = none := by
+      rw [hb₁eq, Function.update_of_ne (mate_ne x hx01)]
+      exact (hih.1 x hx01).mp hb₀x
+    have huniq : ∀ y : Cell, y.1.1 ≤ 1 → b₁ y ≠ none → b₁ (mate y) = none → y = x := by
+      intro y hy01 hys hym
+      by_contra hyx
+      have hb₀y : b₀ y ≠ none := by
+        rw [hb₁eq, Function.update_of_ne hyx] at hys
+        exact hys
+      have hmyx : mate y ≠ x := by
+        intro hcon
+        apply hb₀y
+        have h2 := congrArg mate hcon
+        rw [mate_mate] at h2
+        rw [h2]
+        exact (hih.1 x hx01).mp hb₀x
+      rw [hb₁eq, Function.update_of_ne hmyx] at hym
+      exact hb₀y ((hih.1 y hy01).mpr hym)
+    have hbm := bobMove_eq_mate hx01 (by rw [hb₁x]; exact Option.some_ne_none _) hxm huniq
+    rw [hbm]
+    have hex : ∃ w, GoodMateValue b₁ x vx w := exists_GoodMateValue hih hx01 hb₀x hb₁eq
+    have hgood : GoodMateValue b₁ x vx (bobMateValue b₁ x) :=
+      goodMateValue_bobMateValue hb₁x hex
+    refine ⟨⟨hxm, hgood.1⟩, ?_⟩
+    exact inv_update_mate hih hx01 hb₀x hb₁eq rfl hb₁inj hgood
+  · -- Alice played in rows 3 to 6: Bob answers in rows 3 to 6.
+    have hx2 : 2 ≤ x.1.1 := by lia
+    have hnowit : ¬ ∃ y : Cell, y.1.1 ≤ 1 ∧ b₁ y ≠ none ∧ b₁ (mate y) = none := by
+      rintro ⟨y, hy01, hys, hym⟩
+      have hyx : y ≠ x := by
+        intro h
+        rw [h] at hy01
+        lia
+      rw [hb₁eq, Function.update_of_ne hyx] at hys
+      have hmyx : mate y ≠ x := by
+        intro h
+        have h2 := mate_val_le y hy01
+        rw [h] at h2
+        lia
+      rw [hb₁eq, Function.update_of_ne hmyx] at hym
+      exact hys ((hih.1 y hy01).mpr hym)
+    have hbm := bobMove_eq_rows2 hnowit
+    rw [hbm]
+    have hex2 : ∃ c : Cell, 2 ≤ c.1.1 ∧ b₁ c = none := by
+      have hn36 : 2 * m + 1 ≤ 36 := by lia
+      set F := filled p (2 * m + 1) hn36 with hF
+      have hcardF : F.card = 2 * m + 1 := card_filled p _ hn36
+      have hmemF : ∀ c : Cell, c ∈ F ↔ b₁ c ≠ none := fun c => mem_filled
+      -- the invariant still holds after Alice's move (rows 0-1 were untouched)
+      have hinvb₁ : Inv b₁ := by
+        constructor
+        · intro c hc
+          have hcx : c ≠ x := by
+            intro h
+            rw [h] at hc
+            lia
+          have hmcx : mate c ≠ x := by
+            intro h
+            have h2 := mate_val_le c hc
+            rw [h] at h2
+            lia
+          rw [hb₁eq, Function.update_of_ne hcx, Function.update_of_ne hmcx]
+          exact hih.1 c hc
+        · intro c d vc vd vmc vmd hcd hc01 hvC hvD hvMC hvMD
+          have hcx : c ≠ x := by
+            intro h
+            rw [h] at hc01
+            lia
+          have hd01 : d.1.1 ≤ 1 := by rw [← hcd]; exact hc01
+          have hdx : d ≠ x := by
+            intro h
+            rw [h] at hd01
+            lia
+          have hmcx : mate c ≠ x := by
+            intro h
+            have h2 := mate_val_le c hc01
+            rw [h] at h2
+            lia
+          have hmdx : mate d ≠ x := by
+            intro h
+            have h2 := mate_val_le d hd01
+            rw [h] at h2
+            lia
+          rw [hb₁eq, Function.update_of_ne hcx] at hvC
+          rw [hb₁eq, Function.update_of_ne hdx] at hvD
+          rw [hb₁eq, Function.update_of_ne hmcx] at hvMC
+          rw [hb₁eq, Function.update_of_ne hmdx] at hvMD
+          exact hih.2 c d vc vd vmc vmd hcd hc01 hvC hvD hvMC hvMD
+      -- the part of the filled cells lying in rows 0-1 is mate-closed, hence even
+      set S := F.filter (fun c => c.1.1 ≤ 1) with hS
+      have hEvenS : Even S.card := by
+        apply even_card_of_mate_closed
+        · intro c hc
+          exact (Finset.mem_filter.mp hc).2
+        · intro c hc
+          obtain ⟨hcF, hc01⟩ := Finset.mem_filter.mp hc
+          apply Finset.mem_filter.mpr
+          refine ⟨?_, mate_val_le c hc01⟩
+          rw [hmemF] at hcF ⊢
+          have hcl := hinvb₁.1 c hc01
+          intro hcon
+          exact hcF (hcl.mpr hcon)
+      set T := F.filter (fun c => ¬ c.1.1 ≤ 1) with hT
+      have hcardST : S.card + T.card = F.card := by
+        rw [hS, hT]
+        exact Finset.card_filter_add_card_filter_not _
+      have hOddT : Odd T.card := by
+        obtain ⟨k, hk⟩ := hEvenS
+        rw [hcardF] at hcardST
+        exact ⟨m - k, by lia⟩
+      have hcardR : (Finset.univ.filter fun c : Cell => ¬ c.1.1 ≤ 1).card = 24 := by
+        decide
+      have hTR : T ⊆ Finset.univ.filter (fun c : Cell => ¬ c.1.1 ≤ 1) := by
+        intro c hc
+        obtain ⟨-, hc2⟩ := Finset.mem_filter.mp hc
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ c, hc2⟩
+      have hTneR : T ≠ Finset.univ.filter (fun c : Cell => ¬ c.1.1 ≤ 1) := by
+        intro hcon
+        have h24 : T.card = 24 := by
+          rw [hcon]
+          exact hcardR
+        obtain ⟨k, hk⟩ := hOddT
+        lia
+      have hss : T ⊂ Finset.univ.filter (fun c : Cell => ¬ c.1.1 ≤ 1) :=
+        Finset.ssubset_iff_subset_ne.mpr ⟨hTR, hTneR⟩
+      obtain ⟨c, hcR, hcT⟩ := Finset.exists_of_ssubset hss
+      obtain ⟨-, hc2⟩ := Finset.mem_filter.mp hcR
+      refine ⟨c, by lia, ?_⟩
+      by_contra hcon
+      apply hcT
+      exact Finset.mem_filter.mpr ⟨(hmemF c).mpr hcon, hc2⟩
+    obtain ⟨hc₂2, hc₂none⟩ := bobCell2_spec hex2
+    simp only [LegalReply]
+    refine ⟨⟨hc₂none, bobFreshValue_fresh b₁⟩, ?_⟩
+    exact inv_update_rows2 hih hx2 hc₂2 hb₁eq rfl
+
+lemma inv_prefBoard (p : Play) (m : ℕ) (hm : m ≤ 18)
+    (hp : ∀ j : Fin 36, j.val < 2 * m → Odd (j : ℕ) →
+      p.moves j = bobMove (prefBoard p j)) : Inv (prefBoard p (2 * m)) := by
   induction m with
   | zero =>
-    intro _
     constructor
     · intro c hc
       rw [prefBoard_zero, prefBoard_zero]
@@ -966,180 +1132,26 @@ lemma inv_prefBoard (p : Play) (hp : FollowsStrategy bobMove p) :
       rw [prefBoard_zero] at hC
       nomatch hC
   | succ m ih =>
-    intro hm
-    have hih := ih (by lia)
-    have h0 : 2 * m < 36 := by lia
-    have h1 : 2 * m + 1 < 36 := by lia
-    set b₀ := prefBoard p (2 * m) with hb₀
-    set b₁ := prefBoard p (2 * m + 1) with hb₁
-    set x := (p.moves ⟨2 * m, h0⟩).1 with hx
-    set vx := (p.moves ⟨2 * m, h0⟩).2 with hvx
-    have hb₀x : b₀ x = none := prefBoard_apply_self p h0
-    have hb₁eq : b₁ = Function.update b₀ x (some vx) := prefBoard_succ p h0
-    have hb₁x : b₁ x = some vx := by
-      rw [hb₁eq]
-      exact Function.update_self _ _ _
-    have hb₁inj : ∀ c d : Cell, ∀ v : ℚ, b₁ c = some v → b₁ d = some v → c = d :=
-      fun c d v h1 h2 => prefBoard_inj h1 h2
-    have hcons : p.moves ⟨2 * m + 1, h1⟩ = bobMove b₁ :=
-      hp ⟨2 * m + 1, h1⟩ (⟨m, rfl⟩ : Odd (2 * m + 1))
-    have hb₂eq : prefBoard p (2 * (m + 1)) =
-        Function.update b₁ (p.moves ⟨2 * m + 1, h1⟩).1
-          (some (p.moves ⟨2 * m + 1, h1⟩).2) := by
-      have h2 : 2 * (m + 1) = 2 * m + 1 + 1 := by ring
-      rw [h2]
-      exact prefBoard_succ p h1
-    rw [hcons] at hb₂eq
-    rw [hb₂eq]
-    by_cases hx01 : x.1.1 ≤ 1
-    · -- Alice played in the first two rows: Bob answers in the mate of her cell.
-      have hxm : b₁ (mate x) = none := by
-        rw [hb₁eq, Function.update_of_ne (mate_ne x hx01)]
-        exact (hih.1 x hx01).mp hb₀x
-      have huniq : ∀ y : Cell, y.1.1 ≤ 1 → b₁ y ≠ none → b₁ (mate y) = none → y = x := by
-        intro y hy01 hys hym
-        by_contra hyx
-        have hb₀y : b₀ y ≠ none := by
-          rw [hb₁eq, Function.update_of_ne hyx] at hys
-          exact hys
-        have hmyx : mate y ≠ x := by
-          intro hcon
-          apply hb₀y
-          have h2 := congrArg mate hcon
-          rw [mate_mate] at h2
-          rw [h2]
-          exact (hih.1 x hx01).mp hb₀x
-        rw [hb₁eq, Function.update_of_ne hmyx] at hym
-        exact hb₀y ((hih.1 y hy01).mpr hym)
-      have hbm := bobMove_eq_mate hx01 (by rw [hb₁x]; exact Option.some_ne_none _) hxm huniq
-      rw [hbm]
-      have hex : ∃ w, GoodMateValue b₁ x vx w := exists_GoodMateValue hih hx01 hb₀x hb₁eq
-      have hgood : GoodMateValue b₁ x vx (bobMateValue b₁ x) :=
-        goodMateValue_bobMateValue hb₁x hex
-      show Inv (Function.update b₁ (mate x) (some (bobMateValue b₁ x)))
-      exact inv_update_mate hih hx01 hb₀x hb₁eq rfl hb₁inj hgood
-    · -- Alice played in rows 3 to 6: Bob answers in rows 3 to 6.
-      have hx2 : 2 ≤ x.1.1 := by lia
-      have hnowit : ¬ ∃ y : Cell, y.1.1 ≤ 1 ∧ b₁ y ≠ none ∧ b₁ (mate y) = none := by
-        rintro ⟨y, hy01, hys, hym⟩
-        have hyx : y ≠ x := by
-          intro h
-          rw [h] at hy01
-          lia
-        rw [hb₁eq, Function.update_of_ne hyx] at hys
-        have hmyx : mate y ≠ x := by
-          intro h
-          have h2 := mate_val_le y hy01
-          rw [h] at h2
-          lia
-        rw [hb₁eq, Function.update_of_ne hmyx] at hym
-        exact hys ((hih.1 y hy01).mpr hym)
-      have hbm := bobMove_eq_rows2 hnowit
-      rw [hbm]
-      have hex2 : ∃ c : Cell, 2 ≤ c.1.1 ∧ b₁ c = none := by
-        have hn36 : 2 * m + 1 ≤ 36 := by lia
-        set F := filled p (2 * m + 1) hn36 with hF
-        have hcardF : F.card = 2 * m + 1 := card_filled p _ hn36
-        have hmemF : ∀ c : Cell, c ∈ F ↔ b₁ c ≠ none := fun c => mem_filled
-        -- the invariant still holds after Alice's move (rows 0-1 were untouched)
-        have hinvb₁ : Inv b₁ := by
-          constructor
-          · intro c hc
-            have hcx : c ≠ x := by
-              intro h
-              rw [h] at hc
-              lia
-            have hmcx : mate c ≠ x := by
-              intro h
-              have h2 := mate_val_le c hc
-              rw [h] at h2
-              lia
-            rw [hb₁eq, Function.update_of_ne hcx, Function.update_of_ne hmcx]
-            exact hih.1 c hc
-          · intro c d vc vd vmc vmd hcd hc01 hvC hvD hvMC hvMD
-            have hcx : c ≠ x := by
-              intro h
-              rw [h] at hc01
-              lia
-            have hd01 : d.1.1 ≤ 1 := by rw [← hcd]; exact hc01
-            have hdx : d ≠ x := by
-              intro h
-              rw [h] at hd01
-              lia
-            have hmcx : mate c ≠ x := by
-              intro h
-              have h2 := mate_val_le c hc01
-              rw [h] at h2
-              lia
-            have hmdx : mate d ≠ x := by
-              intro h
-              have h2 := mate_val_le d hd01
-              rw [h] at h2
-              lia
-            rw [hb₁eq, Function.update_of_ne hcx] at hvC
-            rw [hb₁eq, Function.update_of_ne hdx] at hvD
-            rw [hb₁eq, Function.update_of_ne hmcx] at hvMC
-            rw [hb₁eq, Function.update_of_ne hmdx] at hvMD
-            exact hih.2 c d vc vd vmc vmd hcd hc01 hvC hvD hvMC hvMD
-        -- the part of the filled cells lying in rows 0-1 is mate-closed, hence even
-        set S := F.filter (fun c => c.1.1 ≤ 1) with hS
-        have hEvenS : Even S.card := by
-          apply even_card_of_mate_closed
-          · intro c hc
-            exact (Finset.mem_filter.mp hc).2
-          · intro c hc
-            obtain ⟨hcF, hc01⟩ := Finset.mem_filter.mp hc
-            apply Finset.mem_filter.mpr
-            refine ⟨?_, mate_val_le c hc01⟩
-            rw [hmemF] at hcF ⊢
-            have hcl := hinvb₁.1 c hc01
-            intro hcon
-            exact hcF (hcl.mpr hcon)
-        set T := F.filter (fun c => ¬ c.1.1 ≤ 1) with hT
-        have hcardST : S.card + T.card = F.card := by
-          rw [hS, hT]
-          exact Finset.card_filter_add_card_filter_not _
-        have hOddT : Odd T.card := by
-          obtain ⟨k, hk⟩ := hEvenS
-          rw [hcardF] at hcardST
-          exact ⟨m - k, by lia⟩
-        have hcardR : (Finset.univ.filter fun c : Cell => ¬ c.1.1 ≤ 1).card = 24 := by
-          decide
-        have hTR : T ⊆ Finset.univ.filter (fun c : Cell => ¬ c.1.1 ≤ 1) := by
-          intro c hc
-          obtain ⟨-, hc2⟩ := Finset.mem_filter.mp hc
-          exact Finset.mem_filter.mpr ⟨Finset.mem_univ c, hc2⟩
-        have hTneR : T ≠ Finset.univ.filter (fun c : Cell => ¬ c.1.1 ≤ 1) := by
-          intro hcon
-          have h24 : T.card = 24 := by
-            rw [hcon]
-            exact hcardR
-          obtain ⟨k, hk⟩ := hOddT
-          lia
-        have hss : T ⊂ Finset.univ.filter (fun c : Cell => ¬ c.1.1 ≤ 1) :=
-          Finset.ssubset_iff_subset_ne.mpr ⟨hTR, hTneR⟩
-        obtain ⟨c, hcR, hcT⟩ := Finset.exists_of_ssubset hss
-        obtain ⟨-, hc2⟩ := Finset.mem_filter.mp hcR
-        refine ⟨c, by lia, ?_⟩
-        by_contra hcon
-        apply hcT
-        exact Finset.mem_filter.mpr ⟨(hmemF c).mpr hcon, hc2⟩
-      obtain ⟨hc₂2, hc₂none⟩ := bobCell2_spec hex2
-      dsimp only
-      exact inv_update_rows2 hih hx2 hc₂2 hb₁eq rfl
+    have hi := ih (by omega) (fun j hj ↦ hp j (by omega))
+    have h1 : 2 * m + 1 < 36 := by omega
+    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by omega, prefBoard_succ p h1,
+      hp ⟨2 * m + 1, h1⟩ (by simp; omega) ⟨m, rfl⟩]
+    exact (bob_step p m (by omega) hi).2
+
+lemma bob_legal : LegalStrategy bobMove := by
+  rintro p ⟨k, hk⟩ ⟨m, rfl⟩ hp
+  have hi := inv_prefBoard p m (by omega) (fun j hj ↦ hp j (by change j.val < 2*m+1; omega))
+  exact (bob_step p m (by omega) hi).1
 
 snip end
 
-/-- **USAMO 2004, Problem 4.** Bob (the second player) has a winning strategy:
-whenever the play follows Bob's strategy `σ` of answering a move in the first two
-rows by a suitable number in the paired cell (and playing anywhere in rows 3 to 6
-otherwise), the final board has no black path from the top row to the bottom row,
-so Alice cannot win. -/
+/-- Bob has a legal reply after every reachable Alice move and can
+prevent a black path from the top row to the bottom row. -/
 problem usa2004_p4 :
     ∃ σ : (Cell → Option ℚ) → Cell × ℚ,
-      ∀ p : Play, FollowsStrategy σ p → ¬ AliceWins (finalBoard p) := by
-  refine ⟨bobMove, fun p hp => ?_⟩
-  have hinv := inv_prefBoard p hp 18 le_rfl
+      LegalStrategy σ ∧ ∀ p : Play, FollowsStrategy σ p → ¬ AliceWins (finalBoard p) := by
+  refine ⟨bobMove, bob_legal, fun p hp => ?_⟩
+  have hinv := inv_prefBoard p 18 le_rfl (fun j _ ↦ hp j)
   have hinj := finalBoard_inj p
   obtain ⟨c₀, hc₀r, hc₀B⟩ := exists_isBlack (finalBoard p) 0
   have hc₀v : c₀.1.1 = 0 := congrArg Fin.val hc₀r

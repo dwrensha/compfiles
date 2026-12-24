@@ -154,58 +154,52 @@ lemma sum_lengths [Nonempty ι] (ha : StrictMono a) (hc : 0 < c) (r : ι → ℝ
 
 open MeasureTheory
 
--- Assign each solution to the last pole at or below it.
+-- Assign a solution to the last pole strictly to its left.
 def interval (a : ι → ℝ) (c : ℝ) (i : ι) :=
-  {x : ℝ | a i ≤ x ∧ (∀ j > i, x < a j) ∧ c ≤ f a x}
+  {x : ℝ | a i < x ∧ (∀ j > i, x < a j) ∧ c ≤ f a x}
 
 lemma cover (ha : StrictMono a) (hpos : ∀ i, 0 < a i) (hc : 0 < c) :
-    ⋃ i, interval a c i = {x | c ≤ f a x} := by
+    ⋃ i, interval a c i = {x | (∀ i, x ≠ a i) ∧ c ≤ f a x} := by
   ext x
   rw [Set.mem_iUnion]
-  refine ⟨fun ⟨_, hx⟩ ↦ hx.2.2, fun hx ↦ ?_⟩
+  refine ⟨fun ⟨i, hx⟩ ↦ ⟨gap_ne ha (i := i) ⟨hx.1, hx.2.1⟩, hx.2.2⟩, ?_⟩
+  rintro ⟨hne, hx⟩
   -- A positive summand places some pole strictly to the left of x.
   have hfx : 0 < f a x := hc.trans_le hx
   obtain ⟨k, _, hk⟩ := exists_lt_of_sum_lt (sum_const_zero.trans_lt hfx)
   have hkx := sub_pos.mp ((div_pos_iff_of_pos_left (hpos k)).mp hk)
   obtain ⟨i, hi, hmax⟩ := Set.exists_max_image {i | a i ≤ x} a (Set.toFinite _) ⟨k, hkx.le⟩
-  exact ⟨i, hi, fun j hj ↦ lt_of_not_ge fun hj' ↦ (ha hj).not_ge (hmax j hj'), hx⟩
+  exact ⟨i, lt_of_le_of_ne hi (hne i).symm, fun j hj ↦ lt_of_not_ge fun hj' ↦ (ha hj).not_ge (hmax j hj'), hx⟩
 
--- Lean assigns a value to f even at a pole. Only the left endpoint is in doubt.
-lemma interval_bounds (ha : StrictMono a) (hpos : ∀ i, 0 < a i)
+lemma interval_eq (ha : StrictMono a) (hpos : ∀ i, 0 < a i)
     {i : ι} {r : ℝ} (hr : r ∈ gap a i) (heq : f a r = c) :
-    Set.Ioc (a i) r ⊆ interval a c i ∧ interval a c i ⊆ Set.Icc (a i) r := by
+    interval a c i = Set.Ioc (a i) r := by
   have threshold (x) (hx : x ∈ gap a i) : c ≤ f a x ↔ x ≤ r :=
     heq ▸ (decreasing ha hpos i).le_iff_ge hr hx
+  ext x
   constructor
-  · intro x hx
+  · rintro ⟨h, hgap, hx⟩
+    exact ⟨h, (threshold x ⟨h, hgap⟩).mp hx⟩
+  · intro hx
     have hg : x ∈ gap a i := ⟨hx.1, fun j hj ↦ hx.2.trans_lt (hr.2 j hj)⟩
-    exact ⟨hx.1.le, hg.2, (threshold x hg).mpr hx.2⟩
-  · rintro x ⟨hix, hgap, hx⟩
-    refine ⟨hix, ?_⟩
-    rcases hix.eq_or_lt with rfl | h
-    · exact hr.1.le
-    · exact (threshold x ⟨h, hgap⟩).mp hx
+    exact ⟨hx.1, hg.2, (threshold x hg).mpr hx.2⟩
 
 lemma intervals [Nonempty ι] (ha : StrictMono a) (hpos : ∀ i, 0 < a i) (hc : 0 < c) :
     (∀ i, (interval a c i).OrdConnected) ∧
     (Pairwise fun i j ↦ Disjoint (interval a c i) (interval a c j)) ∧
-    (⋃ i, interval a c i) = {x | c ≤ f a x} ∧
+    (⋃ i, interval a c i) = {x | (∀ i, x ≠ a i) ∧ c ≤ f a x} ∧
     ∑ i, volume (interval a c i) = ENNReal.ofReal ((∑ i, a i) / c) := by
   choose r hr heq using exists_crossing ha hpos hc
-  have bounds (i) := interval_bounds ha hpos (hr i) (heq i)
+  have bounds (i) := interval_eq ha hpos (hr i) (heq i)
   refine ⟨fun i ↦ ?_, Pairwise.of_lt ?_, cover ha hpos hc, ?_⟩
-  · constructor
-    intro x hx y hy z hz
-    rcases hz.1.eq_or_lt with rfl | h
-    · exact hx
-    · exact (bounds i).1 ⟨hx.1.trans_lt h, hz.2.trans ((bounds i).2 hy).2⟩
+  · rw [bounds]
+    infer_instance
   · intro i j hij
-    exact Set.disjoint_left.mpr fun _ hx hy ↦ (hx.2.1 j hij).not_ge hy.1
+    exact Set.disjoint_left.mpr fun _ hx hy ↦ (hx.2.1 j hij).not_ge hy.1.le
   · rw [← sum_lengths ha hc r hr heq,
       ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sub_nonneg.mpr (hr i).1.le]
     refine sum_congr rfl fun i _ ↦ ?_
-    exact le_antisymm ((measure_mono (bounds i).2).trans_eq Real.volume_Icc)
-      (Real.volume_Ioc.symm.trans_le (measure_mono (bounds i).1))
+    rw [bounds, Real.volume_Ioc]
 
 end Solution
 snip end
@@ -215,7 +209,8 @@ problem imo1988_p4 :
       (∀ i, (I i).OrdConnected) ∧
       (Pairwise fun i j ↦ Disjoint (I i) (I j)) ∧
       (⋃ i, I i) =
-        {x : ℝ | (5 : ℝ) / 4 ≤ ∑ k ∈ Finset.Icc (1 : ℕ) 70, (k : ℝ) / (x - k)} ∧
+        {x : ℝ | (∀ k ∈ Finset.Icc (1 : ℕ) 70, x ≠ k) ∧
+          (5 : ℝ) / 4 ≤ ∑ k ∈ Finset.Icc (1 : ℕ) 70, (k : ℝ) / (x - k)} ∧
       ∑ i, MeasureTheory.volume (I i) = 1988 := by
   let a (i : Fin 70) := ((1 + i.val : ℕ) : ℝ)
   have ha : StrictMono a := fun i j hij ↦ Nat.cast_lt.mpr (Nat.add_lt_add_left hij 1)
@@ -232,7 +227,13 @@ problem imo1988_p4 :
   · rw [hcover]
     ext x
     rw [Set.mem_ofPred, Set.mem_ofPred, reindex (fun k ↦ k / (x - k))]
-    rfl
+    refine and_congr ?_ Iff.rfl
+    constructor
+    · intro h k hk
+      obtain ⟨hl, hu⟩ := Finset.mem_Icc.mp hk
+      simpa only [a, show 1 + (k - 1) = k by omega] using h ⟨k - 1, by omega⟩
+    · intro h i
+      exact h (1 + i.val) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
   · rw [hvol, hsum]
     norm_num
 

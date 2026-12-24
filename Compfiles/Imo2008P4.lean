@@ -25,7 +25,7 @@ problem_file {
 Determine all functions f from the positive reals to the positive reals
 such that
 
-   (f(w)² + f(x)²) / (f(y)² + f(z)²) = (w² + x²) / (y² + z²)
+   (f(w)² + f(x)²) / (f(y²) + f(z²)) = (w² + x²) / (y² + z²)
 
 for all positive real numbers w,x,y,z satisfying xw = yz.
 -/

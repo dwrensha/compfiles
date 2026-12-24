@@ -50,7 +50,9 @@ lemma strictMono_add_right_le {s : ℕ → ℕ} (hs: StrictMono s) {a b : ℕ} :
 
 snip end
 
-problem imo2009_p3 (s : ℕ → ℕ) (hs : StrictMono s) (_hpos : ∀ i, 0 < s i)
+/-- Shift both indices and values to start at zero. Writing t(i) = sᵢ₊₁ − 1
+makes t(t(i)) = s_{sᵢ₊₁} − 1, and likewise for the second progression. -/
+problem imo2009_p3 (s : ℕ → ℕ) (hs : StrictMono s)
     (h1 : IsArithProg (fun n ↦ s (s n)))
     (h2 : IsArithProg (fun n ↦ s (s n + 1))) :
     IsArithProg s := by

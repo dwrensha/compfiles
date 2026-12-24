@@ -11,6 +11,8 @@ public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Data.Set.Card
 public import Mathlib.Tactic.NormNum.BigOperators
 public import Mathlib.Tactic.Ring
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Tactic.Linarith
 public import ProblemExtraction
 
 @[expose] public section
@@ -29,6 +31,13 @@ permitted.)
 -/
 
 namespace Usa2005P4
+
+/-- In coordinates with the square above (0,0), (1,0), (1,1), (0,1),
+the floor through the four tips must be a plane z = ax + by + c.
+A vertical plane cannot contain all four projections. -/
+def Stable (n : ℕ) (k : ℕ × ℕ × ℕ × ℕ) : Prop :=
+  ∃ a b c : ℝ, (n : ℝ) - k.1 = c ∧ (n : ℝ) - k.2.1 = a + c ∧
+    (n : ℝ) - k.2.2.1 = a + b + c ∧ (n : ℝ) - k.2.2.2 = b + c
 
 determine solution (n : ℕ) : ℕ := (n + 1) * (2 * n ^ 2 + 4 * n + 3) / 3
 
@@ -184,11 +193,23 @@ lemma key_arith (n : ℕ) :
     rw [h, ih]
     ring
 
+lemma stable_iff (n : ℕ) (k : ℕ × ℕ × ℕ × ℕ) :
+    Stable n k ↔ k.1 + k.2.2.1 = k.2.1 + k.2.2.2 := by
+  rcases k with ⟨p, q, r, s⟩
+  simp only [Stable]
+  constructor
+  · rintro ⟨a,b,c,h₁,h₂,h₃,h₄⟩
+    exact_mod_cast (show (p : ℝ) + r = q + s by linarith)
+  · intro h
+    have h' : (p : ℝ) + r = q + s := by exact_mod_cast h
+    exact ⟨p - (q : ℝ), p - (s : ℝ), n - (p : ℝ), rfl, by ring, by linarith, by ring⟩
+
 snip end
 
 problem usa2005_p4 (n : ℕ) :
     {k : ℕ × ℕ × ℕ × ℕ | k.1 ≤ n ∧ k.2.1 ≤ n ∧ k.2.2.1 ≤ n ∧ k.2.2.2 ≤ n ∧
-      k.1 + k.2.2.1 = k.2.1 + k.2.2.2}.ncard = solution n := by
+      Stable n k}.ncard = solution n := by
+  simp only [stable_iff]
   have hset : {k : ℕ × ℕ × ℕ × ℕ | k.1 ≤ n ∧ k.2.1 ≤ n ∧ k.2.2.1 ≤ n ∧ k.2.2.2 ≤ n ∧
         k.1 + k.2.2.1 = k.2.1 + k.2.2.2} = ↑(tuples n) := by
     ext ⟨a, b, c, d⟩

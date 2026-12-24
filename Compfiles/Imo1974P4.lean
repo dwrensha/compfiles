@@ -89,7 +89,7 @@ determine solutions : Finset (Finset ℕ) :=
   {{1, 2, 3, 4, 5, 7, 10}, {1, 2, 3, 4, 5, 8, 9},
    {1, 2, 3, 4, 6, 7, 9}, {1, 2, 3, 5, 6, 7, 8}}
 
-/-- The maximum possible number of white squares. -/
+/-- The maximum possible number of rectangles in a valid decomposition. -/
 determine maxCount : ℕ := 7
 
 snip begin
@@ -220,11 +220,12 @@ def decomp₄ : Finset Rect :=
 snip end
 
 problem imo1974_p4 :
+    solutions.Nonempty ∧
     (∀ T : Finset Rect, ValidDecomp T → T.card ≤ maxCount ∧
       (T.card = maxCount → T.image Rect.whiteCount ∈ solutions)) ∧
     ∀ s ∈ solutions, ∃ T : Finset Rect, ValidDecomp T ∧ T.card = maxCount ∧
       T.image Rect.whiteCount = s := by
-  refine ⟨fun T hT ↦ ?_, fun s hs ↦ ?_⟩
+  refine ⟨by simp [solutions], fun T hT ↦ ?_, fun s hs ↦ ?_⟩
   · -- Upper bound and classification.
     obtain ⟨hfit, hdisj, hcover, hbal, hdist⟩ := hT
     have hinj : ∀ x ∈ T, ∀ y ∈ T, Rect.whiteCount x = Rect.whiteCount y →

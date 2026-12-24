@@ -21,7 +21,7 @@ problem_file {
 /-!
 # International Mathematical Olympiad 1982, Problem 3
 
-Consider infinite sequences $\{x_n \}$ of positive reals such that $x_0 = 0$ and
+Consider infinite sequences $\{x_n \}$ of positive reals such that $x_0 = 1$ and
 $x_0 \geq x_1 \geq x_2 \geq ...$
 
 a) Prove that for every such sequence there is an $n \geq 1$ such that:

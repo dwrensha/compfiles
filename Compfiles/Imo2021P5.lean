@@ -21,7 +21,7 @@ problem_file {
 /-!
 # International Mathematical Olympiad 2021, Problem 5
 
-Two squirrels, Bushy and Jumpy, have collected 2001 walnuts for winter.
+Two squirrels, Bushy and Jumpy, have collected 2021 walnuts for winter.
 Jumpy numbers the walnuts from 1 to 2021, and digs 2021 little holes
 in a circular pattern around their favorite tree. The next morning,
 Jumpy notices that Bushy had placed one walnut into each hole, but

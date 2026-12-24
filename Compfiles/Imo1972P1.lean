@@ -18,7 +18,7 @@ problem_file { tags := [.Combinatorics] }
 # International Mathematical Olympiad 1972, Problem 1
 
 Prove that from a set of ten distinct two-digit numbers (in
-decimal), it is possible to select two disjoint subsets whose
+decimal), it is possible to select two nonempty disjoint subsets whose
 members have the same sum.
 -/
 
@@ -28,7 +28,7 @@ problem imo1972_p1 (S : Finset ℕ)
     (Scard : S.card = 10)
     (Sdigits : ∀ n ∈ S, (Nat.digits 10 n).length = 2) :
     ∃ S1 S2 : Finset ℕ, S1 ⊆ S ∧ S2 ⊆ S ∧
-       Disjoint S1 S2 ∧ ∑ n ∈ S1, n = ∑ n ∈ S2, n := by
+       S1.Nonempty ∧ S2.Nonempty ∧ Disjoint S1 S2 ∧ ∑ n ∈ S1, n = ∑ n ∈ S2, n := by
   -- https://prase.cz/kalva/imo/isoln/isoln721.html
   replace Sdigits : S ⊆ Finset.Ico 10 100 := by
     have one_lt_ten : 1 < 10 := by norm_num
@@ -72,23 +72,33 @@ problem imo1972_p1 (S : Finset ℕ)
   let C := A ∩ B
   let A' := A \ C
   let B' := B \ C
-  refine ⟨A', B', ?_, ?_, ?_, ?_⟩
-  · have h10 : A' ⊆ A := Finset.sdiff_subset
-    have h11 : A ⊆ S := Finset.mem_powerset.mp hA
-    exact h10.trans h11
-  · have h10 : B' ⊆ B := Finset.sdiff_subset
-    have h11 : B ⊆ S := Finset.mem_powerset.mp hB
-    exact h10.trans h11
-  · rw[Finset.disjoint_iff_ne]
-    intro a ha b hb
-    clear h2 h3 h7 h8 Sdigits Scard hA hB
-    aesop
-  · have h12 : C ⊆ A := Finset.inter_subset_left
-    have h13 : C ⊆ B := Finset.inter_subset_right
-    have h14 := Finset.sum_sdiff (f := id) h12
-    have h15 := Finset.sum_sdiff (f := id) h13
+  have ha : A' ⊆ S := Finset.sdiff_subset.trans (Finset.mem_powerset.mp hA)
+  have hb : B' ⊆ S := Finset.sdiff_subset.trans (Finset.mem_powerset.mp hB)
+  have heq : ∑ n ∈ A', n = ∑ n ∈ B', n := by
+    have h₁ := Finset.sum_sdiff (f := id) (show C ⊆ A from Finset.inter_subset_left)
+    have h₂ := Finset.sum_sdiff (f := id) (show C ⊆ B from Finset.inter_subset_right)
     unfold A' B'
-    dsimp at h14 h15
+    dsimp at h₁ h₂
     lia
+  have zero {T : Finset ℕ} (ht : T ⊆ S) (hz : ∑ n ∈ T, n = 0) : T = ∅ := by
+    by_contra h
+    apply (ne_of_gt ?_) hz
+    exact Finset.sum_pos (fun n hn ↦
+      lt_of_lt_of_le (by decide : 0 < 10) (Finset.mem_Ico.mp (Sdigits (ht hn))).1)
+      (Finset.ne_empty_iff_nonempty.mp h)
+  have hne : ∑ n ∈ A', n ≠ 0 := by
+    intro h
+    have h₁ := Finset.sdiff_eq_empty_iff_subset.mp (zero ha h)
+    have h₂ := Finset.sdiff_eq_empty_iff_subset.mp (zero hb (heq.symm.trans h))
+    exact hAB1 (Finset.Subset.antisymm (h₁.trans Finset.inter_subset_right)
+      (h₂.trans Finset.inter_subset_left))
+  refine ⟨A', B', ha, hb, Finset.ne_empty_iff_nonempty.mp ?_,
+    Finset.ne_empty_iff_nonempty.mp ?_, ?_, heq⟩
+  · intro h
+    exact hne (by rw [h, Finset.sum_empty])
+  · intro h
+    exact hne (by rw [heq, h, Finset.sum_empty])
+  · simp [Finset.disjoint_left, A', B', C]
+    grind
 
 end Imo1972P1

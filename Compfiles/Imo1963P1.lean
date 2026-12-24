@@ -39,7 +39,9 @@ noncomputable determine f (p : ℝ) : Set ℝ :=
   then { (4 - p) / (2 * Real.sqrt (4 - 2 * p)) }
   else ∅
 
-problem imo1963_p1 : ∀ (p x : ℝ), (x ^ 2 - p) ≥ 0 → (x ^ 2 - 1) ≥ 0 →
+snip begin
+
+lemma roots_on_domain : ∀ (p x : ℝ), (x ^ 2 - p) ≥ 0 → (x ^ 2 - 1) ≥ 0 →
   (Real.sqrt (x ^ 2 - p) + 2 * Real.sqrt (x ^ 2 - 1) = x ↔ (x ∈ f p)) := by
   intro p x h1 h2
   simp only [f, Set.mem_ite_empty_right, Set.mem_singleton_iff]
@@ -125,5 +127,24 @@ problem imo1963_p1 : ∀ (p x : ℝ), (x ^ 2 - p) ≥ 0 → (x ^ 2 - 1) ≥ 0 �
     · nlinarith only [xp, hp2]
   · intro ⟨_, hx⟩; exact hx
 
+
+snip end
+
+problem imo1963_p1 (p x : ℝ) :
+    x ∈ f p ↔ 0 ≤ x ^ 2 - p ∧ 0 ≤ x ^ 2 - 1 ∧
+      Real.sqrt (x ^ 2 - p) + 2 * Real.sqrt (x ^ 2 - 1) = x := by
+  constructor
+  · intro h
+    have hx : 0 ≤ x ^ 2 - p ∧ 0 ≤ x ^ 2 - 1 := by
+      simp only [f, Set.mem_ite_empty_right, Set.mem_singleton_iff] at h
+      obtain ⟨⟨_, hp⟩, rfl⟩ := h
+      have hd : 0 < 4 - 2 * p := by linarith
+      rw [div_pow, mul_pow, Real.sq_sqrt hd.le]
+      constructor <;> rw [sub_nonneg, le_div_iff₀ (by positivity)]
+      · nlinarith [sq_nonneg (3*p - 4)]
+      · nlinarith [sq_nonneg p]
+    exact ⟨hx.1, hx.2, (roots_on_domain p x hx.1 hx.2).mpr h⟩
+  · rintro ⟨h₁,h₂,h⟩
+    exact (roots_on_domain p x h₁ h₂).mp h
 
 end Imo1963P1

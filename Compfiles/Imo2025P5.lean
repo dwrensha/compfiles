@@ -70,7 +70,7 @@ def Strategy.Winning (s : Strategy) (c : ℝ) (p : ℕ) : Prop :=
 
 /-- The answer to be determined. -/
 determine answer : Set ℝ × Set ℝ :=
-  ({c : ℝ | Real.sqrt 2 / 2 < c}, {c : ℝ | c < Real.sqrt 2 / 2})
+  ({c : ℝ | Real.sqrt 2 / 2 < c}, {c : ℝ | 0 < c ∧ c < Real.sqrt 2 / 2})
 
 snip begin
 
@@ -593,7 +593,8 @@ lemma alice_wins {c : ℝ} (hc : Real.sqrt 2 / 2 < c) : ∃ s : Strategy, s.Winn
 snip end
 
 problem imo2025_p5 :
-    ({c : ℝ | ∃ s : Strategy, s.Winning c 0}, {c : ℝ | ∃ s : Strategy, s.Winning c 1}) =
+    ({c : ℝ | 0 < c ∧ ∃ s : Strategy, s.Winning c 0},
+     {c : ℝ | 0 < c ∧ ∃ s : Strategy, s.Winning c 1}) =
       answer := by
   have h1 : {c : ℝ | ∃ s : Strategy, s.Winning c 0} = {c : ℝ | Real.sqrt 2 / 2 < c} := by
     ext c
@@ -611,6 +612,15 @@ problem imo2025_p5 :
       by_contra hle
       exact bazza_not_wins (not_lt.mp hle) h
     · exact bazza_wins
-  rw [h1, h2]
+  unfold answer
+  apply Prod.ext
+  · ext c
+    change 0 < c ∧ c ∈ {c : ℝ | ∃ s : Strategy, s.Winning c 0} ↔ _
+    rw [h1]
+    exact and_iff_right_of_imp fun h ↦ lt_trans (by positivity : 0 < Real.sqrt 2 / 2) h
+  · ext c
+    change 0 < c ∧ c ∈ {c : ℝ | ∃ s : Strategy, s.Winning c 1} ↔ _
+    rw [h2]
+    rfl
 
 end Imo2025P5

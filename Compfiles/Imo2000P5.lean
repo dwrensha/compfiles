@@ -230,11 +230,7 @@ snip end
 determine solution : Bool := true
 
 problem imo2000_p5 :
-    ∃ n, 0 < n ∧ n.primeFactors.card = 2000 ∧ n ∣ 2 ^ n + 1
-    ↔ solution := by
-  obtain ⟨n, hn, hcard, hdvd⟩ := exists_dvd_two_pow_add_one 2000
-  refine ⟨n, ?_⟩
-  simp only [solution, iff_true]
-  exact ⟨hn, hcard, hdvd⟩
+    (∃ n, 0 < n ∧ n.primeFactors.card = 2000 ∧ n ∣ 2 ^ n + 1) ↔ solution := by
+  simpa [solution] using exists_dvd_two_pow_add_one 2000
 
 end Imo2000P5

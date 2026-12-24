@@ -129,9 +129,7 @@ lemma le_cornerMax (h k : ℝ) (hh : 0 < h) (hk : 0 < k) {n : ℕ} :
           (r + k + ∑ i : Fin n, f i.succ) * (s + 1 / k + ∑ i : Fin n, 1 / f i.succ) by ring]
       exact ih (fun i => f i.succ) (fun i => hf i.succ) (r + k) (s + 1 / k) (add_nonneg hr hk.le)
 
-snip end
-
-problem usa1977_p5
+lemma bound
     (h k v w x y z : ℝ)
     (hh : 0 < h)
     (hv : h ≤ v ∧ v ≤ k) (hw : h ≤ w ∧ w ≤ k) (hx : h ≤ x ∧ x ≤ k)
@@ -227,5 +225,99 @@ problem usa1977_p5
   · refine le_trans (le_of_eq ?_) c4; ring
   · refine le_trans (le_of_eq ?_) c4; ring
   · refine le_trans (le_of_eq ?_) c5; ring
+
+/-- At a maximum, the last variable cannot lie strictly inside the interval.
+Otherwise comparison with the two endpoints gives incompatible bounds on r. -/
+lemma endpoint {h k v w x y z : ℝ} (hh : 0 < h)
+    (hv : h ≤ v ∧ v ≤ k) (hw : h ≤ w ∧ w ≤ k) (hx : h ≤ x ∧ x ≤ k)
+    (hy : h ≤ y ∧ y ≤ k) (hz : h ≤ z ∧ z ≤ k)
+    (he : (v + w + x + y + z) * (1/v + 1/w + 1/x + 1/y + 1/z) =
+      25 + 6 * (√(h / k) - √(k / h)) ^ 2) : z = h ∨ z = k := by
+  rcases hz.1.eq_or_lt with e | h₁
+  · exact Or.inl e.symm
+  rcases hz.2.eq_or_lt with e | h₂
+  · exact Or.inr e
+  exfalso
+  let r := v + w + x + y
+  let s := 1/v + 1/w + 1/x + 1/y
+  have hz' := hh.trans h₁
+  have hk := hz'.trans h₂
+  have hs : 0 < s := by
+    have := hh.trans_le hv.1
+    have := hh.trans_le hw.1
+    have := hh.trans_le hx.1
+    have := hh.trans_le hy.1
+    unfold s
+    positivity
+  have lo : (r + h) * (s + 1/h) ≤ (r + z) * (s + 1/z) :=
+    (bound h k v w x y h hh hv hw hx hy ⟨le_rfl, hz.1.trans hz.2⟩).trans_eq he.symm
+  have hi : (r + k) * (s + 1/k) ≤ (r + z) * (s + 1/z) :=
+    (bound h k v w x y k hh hv hw hx hy ⟨hz.1.trans hz.2, le_rfl⟩).trans_eq he.symm
+  field_simp at lo hi
+  have a : r ≤ h * (s*z) := by
+    apply le_of_mul_le_mul_left _ (sub_pos.mpr h₁)
+    linarith only [lo]
+  have b : k * (s*z) ≤ r := by
+    apply le_of_mul_le_mul_left _ (sub_pos.mpr h₂)
+    linarith only [hi]
+  exact (mul_lt_mul_of_pos_right (h₁.trans h₂) (mul_pos hs hz')).not_ge (b.trans a)
+
+snip end
+
+/-- Characterize the cases of equality in the bound. -/
+determine equality (h k v w x y z : ℝ) : Prop :=
+  -- Endpoint multiplicities two and three, in either order. The sum
+  -- condition also covers the degenerate case h = k.
+  (v = h ∨ v = k) ∧ (w = h ∨ w = k) ∧ (x = h ∨ x = k) ∧
+  (y = h ∨ y = k) ∧ (z = h ∨ z = k) ∧
+  (v + w + x + y + z = 2*h + 3*k ∨ v + w + x + y + z = 3*h + 2*k)
+
+problem usa1977_p5
+    (h k v w x y z : ℝ)
+    (hh : 0 < h)
+    (hv : h ≤ v ∧ v ≤ k) (hw : h ≤ w ∧ w ≤ k) (hx : h ≤ x ∧ x ≤ k)
+    (hy : h ≤ y ∧ y ≤ k) (hz : h ≤ z ∧ z ≤ k) :
+    let P := (v + w + x + y + z) * (1/v + 1/w + 1/x + 1/y + 1/z)
+    let M := 25 + 6 * (√(h / k) - √(k / h)) ^ 2
+    P ≤ M ∧ (P = M ↔ equality h k v w x y z) := by
+  have hk := hh.trans_le (hv.1.trans hv.2)
+  have hsqrt : (√(h / k) - √(k / h)) ^ 2 = h / k + k / h - 2 := by
+    rw [sub_sq, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity),
+        mul_assoc, ← Real.sqrt_mul (by positivity), div_mul_div_cancel₀ hk.ne',
+        div_self hh.ne', Real.sqrt_one]
+    ring
+  intro P M
+  have balance (a : ℝ) (ha : a = h ∨ a = k) : h*k*(1/a) = h + k - a := by
+    rcases ha with rfl | rfl <;> field_simp <;> ring
+  have eq_iff (av : v = h ∨ v = k) (aw : w = h ∨ w = k) (ax : x = h ∨ x = k)
+      (ay : y = h ∨ y = k) (az : z = h ∨ z = k) :
+      P = M ↔ v + w + x + y + z = 2*h + 3*k ∨ v + w + x + y + z = 3*h + 2*k := by
+    let t := v + w + x + y + z
+    have hp : h*k*P = t * (5*(h+k) - t) := by
+      unfold P t
+      rw [mul_left_comm, mul_add (h*k), mul_add (h*k), mul_add (h*k), mul_add (h*k),
+        balance v av, balance w aw, balance x ax, balance y ay, balance z az]
+      ring
+    have hm : h*k*M = 25*h*k + 6*(h-k)^2 := by
+      unfold M
+      rw [hsqrt]
+      field_simp
+      ring
+    rw [← mul_right_inj' (mul_pos hh hk).ne', hp, hm, ← sub_eq_zero,
+      show t * (5*(h+k) - t) - (25*h*k + 6*(h-k)^2) =
+        -(t - (2*h+3*k)) * (t - (3*h+2*k)) by ring,
+      mul_eq_zero, neg_eq_zero, sub_eq_zero, sub_eq_zero]
+  refine ⟨bound h k v w x y z hh hv hw hx hy hz, ?_⟩
+  constructor
+  · intro he
+    unfold P M at he
+    have av := endpoint hh hw hx hy hz hv (by linarith only [he])
+    have aw := endpoint hh hv hx hy hz hw (by linarith only [he])
+    have ax := endpoint hh hv hw hy hz hx (by linarith only [he])
+    have ay := endpoint hh hv hw hx hz hy (by linarith only [he])
+    have az := endpoint hh hv hw hx hy hz he
+    exact ⟨av, aw, ax, ay, az, (eq_iff av aw ax ay az).mp he⟩
+  · rintro ⟨av, aw, ax, ay, az, ht⟩
+    exact (eq_iff av aw ax ay az).mpr ht
 
 end Usa1977P5

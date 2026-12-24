@@ -82,8 +82,11 @@ snip end
 determine solutions : (ℕ × ℕ × ℕ × ℕ) := (1989, 1989, 1990, 2*1989)
 
 problem usa1989_p1 :
+    (∀ x ∈ [solutions.1, solutions.2.1, solutions.2.2.1, solutions.2.2.2],
+      0 < x ∧ x < 1000000) ∧
     t 1988 = solutions.1 * s 1989 - solutions.2.1 ∧
     u 1988 = solutions.2.2.1 * s 1989 - solutions.2.2.2 := by
+  refine ⟨by decide, ?_⟩
   unfold solutions
   simp
   constructor

@@ -134,9 +134,7 @@ lemma lemma3 {α : Type} (l : List α)
   --TODO why do neither aesop nor library_search succeed here?
   exact hij (List.nodup_iff_injective_get.mp hl hij')
 
-snip end
-
-problem imo1989_p5 (n : ℕ) : ∃ m, ∀ j < n, ¬IsPrimePow (m + j) := by
+lemma exists_block (n : ℕ) : ∃ m, ∀ j < n, ¬IsPrimePow (m + j) := by
   -- (informal solution from https://artofproblemsolving.com)
   -- Let p₁,p₂,...pₙ,q₁,q₂,...,qₙ be distinct primes.
   obtain ⟨l, hll, hld, hl⟩ := get_primes (2 * n) n
@@ -209,5 +207,13 @@ problem imo1989_p5 (n : ℕ) : ∃ m, ∀ j < n, ¬IsPrimePow (m + j) := by
     simp only [h13, not_lt_zero] at hj
   exact not_prime_power_of_two_factors h2 h4 h11 h9 h10
 
+
+snip end
+
+problem imo1989_p5 (n : ℕ) : ∃ m : ℕ, 0 < m ∧ ∀ j < n, ¬IsPrimePow (m + j) := by
+  obtain ⟨m, hm⟩ := exists_block (n + 1)
+  refine ⟨m + 1, by omega, fun j hj ↦ ?_⟩
+  rw [add_right_comm, add_assoc]
+  exact hm (j + 1) (by omega)
 
 end Imo1989P5

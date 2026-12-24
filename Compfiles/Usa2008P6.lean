@@ -274,11 +274,19 @@ lemma card_solutions (x0 : Fin n → ZMod 2) (hx0 : lap G x0 = degVec G) :
 
 snip end
 
-problem usa2008_p6 (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
-    ∃ k : ℕ, Fintype.card {x : Fin n → ZMod 2 // ∀ v : Fin n,
+problem usa2008_p6 (n : ℕ) (hn : 0 < n) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
+    ∃ k : ℕ, 0 < k ∧ Fintype.card {x : Fin n → ZMod 2 // ∀ v : Fin n,
       Even ((G.neighborFinset v).filter fun u => x u = x v).card} = 2 ^ k := by
   obtain ⟨x0, hx0⟩ := exists_solution G
-  refine ⟨Module.finrank (ZMod 2) ↥(LinearMap.ker (lap G)), ?_⟩
+  -- The constant one vector switches the two rooms.
+  have hone : (fun _ : Fin n ↦ (1 : ZMod 2)) ∈ LinearMap.ker (lap G) := by
+    rw [LinearMap.mem_ker]
+    ext v
+    simp [lap_apply, ← two_mul, show (2 : ZMod 2) = 0 by decide]
+  have : Nontrivial ↥(LinearMap.ker (lap G)) :=
+    ⟨⟨⟨_, hone⟩, 0, fun h ↦ one_ne_zero (α := ZMod 2)
+      (congrFun (congrArg Subtype.val h) ⟨0, hn⟩)⟩⟩
+  refine ⟨Module.finrank (ZMod 2) ↥(LinearMap.ker (lap G)), Module.finrank_pos, ?_⟩
   have hiff : ∀ x : Fin n → ZMod 2,
       (∀ v : Fin n, Even ((G.neighborFinset v).filter fun u => x u = x v).card) ↔
         lap G x = degVec G := by

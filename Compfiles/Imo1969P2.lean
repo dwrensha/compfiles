@@ -43,108 +43,47 @@ problem imo1969_p2
     (h₁ : ∀ x, f x = ∑ i ∈ Finset.range n, (Real.cos (a i + x)) / (2^i))
     (h₂ : f x₂ = 0)
     (h₃ : f x₁ = 0)
-    (h₄: ∑ i ∈ Finset.range n, (Real.cos (a i) / (2 ^ i)) ≠ 0) :
+    (hn : 0 < n) :
     ∃ m : ℤ, x₂ - x₁ = m * π := by
   let Ccos := ∑ i ∈ Finset.range n, (Real.cos (a i) / (2 ^ i))
   let Csin := ∑ i ∈ Finset.range n, (Real.sin (a i) / (2 ^ i))
-  have hCcos: Ccos = ∑ i ∈ Finset.range n, (Real.cos (a i) / (2 ^ i)) := rfl
-  have hCsin: Csin = ∑ i ∈ Finset.range n, (Real.sin (a i) / (2 ^ i)) := rfl
-  have h₅: ∀ x, f x = Ccos * Real.cos x - Csin * Real.sin x := by
-    intro x
-    rw [h₁ x]
-    have h₅₀: ∑ i ∈ Finset.range n, (Real.cos (a i + x) / 2 ^ i)
-              = ∑ i ∈ Finset.range n,
-                (((Real.cos (a i) * Real.cos (x) - Real.sin (a i) * Real.sin (x)) / (2^i))) := by
-      refine Finset.sum_congr (by rfl) ?_
-      intro i _
-      rw [Real.cos_add]
-    rw [h₅₀]
-    ring_nf
-    rw [Finset.sum_sub_distrib]
-    have h₅₂: ∑ i ∈ Finset.range n, Real.cos (a i) * Real.cos x * (2⁻¹) ^ i
-            = ∑ i ∈ Finset.range n, (Real.cos (a i) * (2⁻¹) ^ i) * Real.cos x := by
-      refine Finset.sum_congr (by rfl) ?_
-      intro i _
-      ring
-    have h₅₃: ∑ x_1 ∈ Finset.range n, Real.sin (a x_1) * Real.sin x * (2⁻¹) ^ x_1
-            = ∑ x_1 ∈ Finset.range n, ((Real.sin (a x_1) * (2⁻¹) ^ x_1) * Real.sin x) := by
-      refine Finset.sum_congr (by rfl) ?_
-      intro i _
-      ring
-    rw [h₅₂, ← Finset.sum_mul _ _ (Real.cos x)]
-    rw [h₅₃, ← Finset.sum_mul _ _ (Real.sin x)]
-    ring_nf at hCcos
-    ring_nf at hCsin
-    rw [hCcos, hCsin]
+  have expand (x : ℝ) : f x = Ccos * Real.cos x - Csin * Real.sin x := by
+    unfold Ccos Csin
+    rw [h₁, Finset.sum_mul, Finset.sum_mul, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Real.cos_add]
     ring
-  have h₆: (∃ x, (f x = 0 ∧ Real.cos x = 0)) → ∀ y, f y = Ccos * Real.cos y := by
-    intro g₀
-    obtain ⟨x, hx₀, hx₁⟩ := g₀
-    have g₁: ∑ i ∈ Finset.range n, (Real.sin (a i) / (2 ^ i)) = 0 := by
-      rw [h₅ x, hx₁] at hx₀
-      simp at hx₀
-      obtain hx₂ | hx₃ := hx₀
-      · exact hx₂
-      · exfalso
-        apply Real.sin_eq_zero_iff_cos_eq.mp at hx₃
-        obtain hx₃ | hx₄ := hx₃
-        · linarith
-        · linarith
-    intro y
-    rw [h₅ y]
-    have g₂: Csin = 0 := by linarith
-    rw [g₂, zero_mul]
-    exact sub_zero (Ccos * Real.cos y)
-  by_cases hmn: (Real.cos x₂ = 0) ∨ (Real.cos x₁ = 0)
-  · have h₇: ∀ (x : ℝ), f x = Ccos * Real.cos x := by
-      refine h₆ ?_
-      obtain hm | hn := hmn
-      · use x₂
-      · use x₁
-    have h₈: ∀ x, f x = 0 → Real.cos x = 0 := by
-      intro x hx₀
-      rw [h₇ x] at hx₀
-      exact (mul_eq_zero_iff_left h₄).mp hx₀
-    have hm₀: ∃ t:ℤ , x₂ = (2 * ↑ t + 1) * π / 2 := by
-      refine Real.cos_eq_zero_iff.mp ?_
-      exact h₈ x₂ h₂
-    have hn₀: ∃ t:ℤ , x₁ = (2 * ↑ t + 1) * π / 2 := by
-      refine Real.cos_eq_zero_iff.mp ?_
-      exact h₈ x₁ h₃
-    obtain ⟨tm, hm₁⟩ := hm₀
-    obtain ⟨tn, hn₁⟩ := hn₀
-    rw [hm₁, hn₁]
-    use (tm - tn)
-    rw [Int.cast_sub]
-    ring_nf
-  · push Not at hmn
-    have h₇: Real.tan x₂ = Real.tan x₁ := by
-      have h₇₀: ∀ (x:ℝ), (f x = 0 ∧ Real.cos x ≠ 0) → Real.tan x = Ccos / Csin := by
-        intro x hx₀
-        rw [Real.tan_eq_sin_div_cos]
-        symm
-        refine (div_eq_div_iff ?_ ?_).mp ?_
-        · simp
-          exact hx₀.2
-        · grind
-        · rw [h₅ x, sub_eq_zero] at hx₀
-          simp only [div_inv_eq_mul, mul_comm (Real.sin x) _]
-          exact hx₀.1
-      have h₇₁: Real.tan x₂ = Ccos / Csin := h₇₀ x₂ ⟨h₂, hmn.1⟩
-      have h₇₂: Real.tan x₁ = Ccos / Csin := h₇₀ x₁ ⟨h₃, hmn.2⟩
-      rw [h₇₁, h₇₂]
-    have h₈: Real.sin (x₂ - x₁) = 0 := by
-      have h₈₂: Real.sin (x₂ - x₁) / (Real.cos x₂ * Real.cos x₁) = 0 := by
-        rw [Real.sin_sub]
-        rw [← div_sub_div (Real.sin x₂) (Real.sin x₁) hmn.1 hmn.2]
-        simp only [← Real.tan_eq_sin_div_cos]
-        exact sub_eq_zero_of_eq h₇
-      have h_nonzero : Real.cos x₂ * Real.cos x₁ ≠ 0 := mul_ne_zero hmn.1 hmn.2
-      rw [div_eq_zero_iff, or_iff_left h_nonzero] at h₈₂
-      exact h₈₂
-    apply Real.sin_eq_zero_iff.mp at h₈
-    let ⟨t, ht⟩ := h₈
-    use t
-    exact ht.symm
+  -- Align the first cosine with its maximum. The remaining terms cannot cancel it.
+  have hpos : 0 < f (-a 0) := by
+    have tail (m : ℕ) : ∑ i ∈ Finset.range m, 1 / (2 : ℝ) ^ (i + 1) =
+        1 - 1 / 2 ^ m := by
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        rw [Finset.sum_range_succ, ih, pow_succ]
+        ring
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+    rw [h₁, Finset.sum_range_succ']
+    simp only [add_neg_cancel, Real.cos_zero, pow_zero, div_one]
+    have hle : ∑ i ∈ Finset.range m, -(1 / (2 : ℝ) ^ (i + 1)) ≤
+        ∑ i ∈ Finset.range m, Real.cos (a (i+1) + -a 0) / 2 ^ (i+1) :=
+      Finset.sum_le_sum fun i _ ↦ by
+        rw [← neg_div]
+        exact div_le_div_of_nonneg_right (Real.neg_one_le_cos _) (by positivity)
+    rw [Finset.sum_neg_distrib, tail] at hle
+    linarith [show 0 < 1 / (2 : ℝ) ^ m by positivity]
+  rw [expand] at hpos h₂ h₃
+  suffices h : Real.sin (x₂ - x₁) = 0 by
+    obtain ⟨m, hm⟩ := Real.sin_eq_zero_iff.mp h
+    exact ⟨m, hm.symm⟩
+  rw [Real.sin_sub]
+  by_cases hc : Ccos = 0
+  · have hs : Csin ≠ 0 := by
+      intro he
+      simp [hc, he] at hpos
+    apply mul_left_cancel₀ hs
+    linear_combination Real.cos x₂ * h₃ - Real.cos x₁ * h₂
+  · apply mul_left_cancel₀ hc
+    linear_combination Real.sin x₂ * h₃ - Real.sin x₁ * h₂
 
 end Imo1969P2

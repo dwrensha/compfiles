@@ -315,7 +315,17 @@ private theorem complete_double (n : ℕ+) (hn : 13 ≤ n) (hcomp : complete n) 
       have h := sos_double_add (hcomp b hb_le) (m := 5) (by simp only [b, PNat.mk_coe]; omega)
       rwa [show (b : ℕ) + 3 * 5 = (k : ℕ) by simp only [b, PNat.mk_coe]; omega] at h
 
-private theorem imo1992_p6_c : {n | S n = n ^ 2 - 14}.Infinite := by
+private lemma complete_add {n : ℕ+} (hn : 13 ≤ n) (hc : complete n) :
+    S n + 14 = n ^ 2 := by
+  change S n = n ^ 2 - 14 at hc
+  rw [hc]
+  have h : (13 : ℕ+) ^ 2 ≤ n ^ 2 := by gcongr
+  apply PNat.eq
+  rw [PNat.add_coe, pnat_sub_val (by exact lt_of_lt_of_le (by decide) h)]
+  rw [← PNat.coe_le_coe] at h
+  exact Nat.sub_add_cancel (le_trans (by decide) h)
+
+private theorem imo1992_p6_c : {n | S n + 14 = n ^ 2}.Infinite := by
   have hpow : ∀ e : ℕ, complete (2 ^ e * 13) := by
     intro e
     induction e with
@@ -328,7 +338,10 @@ private theorem imo1992_p6_c : {n | S n = n ^ 2 - 14}.Infinite := by
         apply PNat.eq; simp [pow_succ]; ring
       rw [heq]
       exact complete_double _ hge ih
-  refine Set.infinite_of_forall_exists_gt fun a ↦ ⟨2 ^ (a : ℕ) * 13, hpow a, ?_⟩
+  refine Set.infinite_of_forall_exists_gt fun a ↦ ⟨2 ^ (a : ℕ) * 13, complete_add ?_ (hpow a), ?_⟩
+  · rw [← PNat.coe_le_coe]
+    simp only [PNat.mul_coe, PNat.pow_coe, PNat.val_ofNat]
+    exact Nat.le_mul_of_pos_left 13 (by positivity)
   rw [← PNat.coe_lt_coe]
   simp only [PNat.mul_coe, PNat.pow_coe, PNat.val_ofNat]
   have := Nat.lt_two_pow_self (n := (a : ℕ))
@@ -339,10 +352,11 @@ snip end
 
 determine imo1992_p6_b : ℕ+ := 13
 
-problem imo1992_p6 : (∀ n ≥ 4, S n ≤ n^2-14) ∧ (S imo1992_p6_b = imo1992_p6_b^2 - 14) ∧ ({n | S n = n^2 - 14}.Infinite) := by
+problem imo1992_p6 : (∀ n ≥ 4, S n ≤ n^2-14) ∧
+    (S imo1992_p6_b + 14 = imo1992_p6_b^2) ∧ ({n | S n + 14 = n^2}.Infinite) := by
   and_intros
   · exact imo1992_p6_a
-  · exact complete_13
+  · exact complete_add le_rfl complete_13
   · exact imo1992_p6_c
 
 

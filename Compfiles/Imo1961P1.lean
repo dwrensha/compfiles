@@ -7,6 +7,7 @@ Authors: David Renshaw, Roozbeh Yousefzadeh
 module
 
 public import Mathlib.Tactic
+public import Mathlib.Analysis.Real.Sqrt
 
 public import ProblemExtraction
 
@@ -189,7 +190,9 @@ problem imo1961_p1a (a b x y z : ℝ) :
       grind
 
 
-problem imo1961_p1b (a b x y z : ℝ) (h₀ : IsSolution a b x y z) :
+snip begin
+
+lemma distinct_iff (a b x y z : ℝ) (h₀ : IsSolution a b x y z) :
     ⟨a,b⟩ ∈ ab_that_make_xyz_positive_distinct ↔
       (0 < x ∧ 0 < y ∧ 0 < z ∧ [x,y,z].Nodup) := by
   obtain ⟨h₀, h₁, h₂⟩ := h₀
@@ -248,5 +251,30 @@ problem imo1961_p1b (a b x y z : ℝ) (h₀ : IsSolution a b x y z) :
     simp only [Set.mem_ofPred_eq]
     refine aux_1 x y z a b ?_ h₃.2.2.2 h₀ h₁ h₂
     bound
+
+snip end
+
+problem imo1961_p1b (a b : ℝ) :
+    (a,b) ∈ ab_that_make_xyz_positive_distinct ↔
+      ∃ x y z, IsSolution a b x y z ∧ 0 < x ∧ 0 < y ∧ 0 < z ∧ [x,y,z].Nodup := by
+  constructor
+  · intro h
+    obtain ⟨ha, hb, hc⟩ := show 0 < a ∧ b^2 < a^2 ∧ a^2 < 3 * b^2 from h
+    let z := (a^2 - b^2) / (2 * a)
+    have hz : 2 * a * z = a^2 - b^2 := by unfold z; field_simp
+    have hz' : 0 < z := div_pos (sub_pos.mpr hb) (by positivity)
+    have hlt : 3 * z < a := by
+      apply lt_of_mul_lt_mul_left _ ha.le
+      nlinarith
+    let d := Real.sqrt ((a - 3 * z) * (a + z))
+    have hd : d^2 = (a - 3 * z) * (a + z) :=
+      Real.sq_sqrt (mul_nonneg (sub_nonneg.mpr hlt.le) (by positivity))
+    have hs : IsSolution a b ((a - z + d) / 2) ((a - z - d) / 2) z := by
+      refine ⟨by ring, ?_, ?_⟩
+      · linear_combination hd / 2 - hz
+      · linear_combination -hd / 4
+    exact ⟨_, _, _, hs, (distinct_iff _ _ _ _ _ hs).mp h⟩
+  · rintro ⟨x,y,z,hs,h⟩
+    exact (distinct_iff _ _ _ _ _ hs).mpr h
 
 end Imo1961P1

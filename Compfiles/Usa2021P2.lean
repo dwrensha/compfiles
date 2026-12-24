@@ -34,8 +34,9 @@ entered any junction during her walk, over all possible layouts of the park?
 # Formalization notes
 
 A park is axiomatized below as a finite simple 3-regular graph equipped with a
-rotation system (`Park`). The example park `Park.wangPark` is the example of
-Danielle Wang from the official solution.
+rotation system (`Park`) admitting a noncrossing straight-line drawing.
+The upper bound holds for every rotation system. For attainment we give
+explicit coordinates for Danielle Wang's example from the official solution.
 -/
 
 namespace Usa2021P2
@@ -70,6 +71,30 @@ instance (P : Park) : DecidableEq P.V := P.decidableEqV
 instance (P : Park) : DecidableRel P.G.Adj := P.decidableAdj
 
 variable (P : Park)
+
+/-- Signed twice-area in a straight-line drawing of the park. -/
+def orient (p : P.V → ℤ × ℤ) (u v w : P.V) : ℤ :=
+  ((p v).1 - (p u).1) * ((p w).2 - (p u).2) -
+  ((p v).2 - (p u).2) * ((p w).1 - (p u).1)
+
+/-- Use a planar straight-line layout in general position. No third vertex
+lies on a trail line. For disjoint trails one supporting line strictly separates
+the other segment from it. Of the three successive clockwise angles at a
+junction, at least two are less than π, which fixes the cyclic order. -/
+def Planar : Prop :=
+  ∃ p : P.V → ℤ × ℤ,
+    (∀ u v, p u = p v → u = v) ∧
+    (∀ v u, P.G.Adj v u →
+      (∀ w, w ≠ v → w ≠ u → P.orient p v u w ≠ 0) ∧
+      (let a := P.rot v u
+       let b := P.rot v a
+       let A := P.orient p v u a < 0
+       let B := P.orient p v a b < 0
+       let C := P.orient p v b u < 0
+       (A ∧ B) ∨ (B ∧ C) ∨ (C ∧ A)) ∧
+      ∀ w z, P.G.Adj w z → v ≠ w → v ≠ z → u ≠ w → u ≠ z →
+        0 < P.orient p v u w * P.orient p v u z ∨
+        0 < P.orient p w z v * P.orient p w z u)
 
 /-- Leaving junction `v` (having arrived from `u`) by the trail on the left
 (`p = true`) or on the right (`p = false`). -/
@@ -544,9 +569,7 @@ theorem entries_le_three {σ₀ : P.V × P.V × Bool} (h₀ : P.Valid σ₀) (v 
 
 /-- The example of Danielle Wang from the official solution: a park with ten
 junctions `A, B, ..., J` (numbered `0` through `9`) in which the visitor enters
-junction `A = 0` three times. (This rotation system is planar — it has seven
-faces, so `10 - 15 + 7 = 2` — hence it really comes from a planar layout, though
-the formal statement does not require this.) -/
+junction `A = 0` three times. -/
 def wangEdges : List (Fin 10 × Fin 10) :=
   [(2, 0), (0, 7), (7, 8), (8, 5), (5, 6), (6, 3), (3, 1), (1, 0),
    (7, 4), (4, 5), (6, 9), (9, 1), (2, 3), (2, 4), (8, 9)]
@@ -595,6 +618,15 @@ def wangPark : Park where
   rot_ne := by decide
   rot_inv := by decide
 
+/-- Coordinates of a crossing-free realization, in vertex order A to J. -/
+def wangLayout : Fin 10 → ℤ × ℤ :=
+  ![(3,12), (12,1), (2,6), (6,0), (-5,2), (-5,-3), (2,-6), (-10,8), (-9,-7), (4,-10)]
+
+set_option synthInstance.maxSize 4096 in
+set_option maxHeartbeats 2000000 in
+lemma wang_planar : wangPark.Planar := by
+  refine ⟨wangLayout, ?_, ?_⟩ <;> unfold wangPark <;> dsimp only <;> decide
+
 lemma wang_valid : wangPark.Valid ((2, 0, true) : Fin 10 × Fin 10 × Bool) := by
   show wangAdj 0 2
   decide
@@ -621,16 +653,16 @@ junction during her walk, over all parks and all choices of starting junction
 and first trail. -/
 def numberOfEntries : Set ℕ :=
   { n | ∃ (P : Park) (σ₀ : P.V × P.V × Bool) (h₀ : P.Valid σ₀) (v : P.V),
-      P.entries σ₀ h₀ v = n }
+      P.Planar ∧ σ₀.2.2 = true ∧ P.entries σ₀ h₀ v = n }
 
 determine solution : ℕ := 3
 
 problem usa2021_p2 : IsGreatest numberOfEntries solution := by
   refine ⟨?_, ?_⟩
   · exact ⟨Park.wangPark, ((2, 0, true) : Fin 10 × Fin 10 × Bool), Park.wang_valid,
-      (0 : Fin 10), Park.wang_entries⟩
+      (0 : Fin 10), Park.wang_planar, rfl, Park.wang_entries⟩
   · intro n hn
-    obtain ⟨P, σ₀, h₀, v, rfl⟩ := hn
+    obtain ⟨P, σ₀, h₀, v, _, _, rfl⟩ := hn
     exact P.entries_le_three h₀ v
 
 end Usa2021P2

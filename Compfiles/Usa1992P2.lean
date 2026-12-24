@@ -21,7 +21,7 @@ problem_file { tags := [.Algebra] }
 
 Prove that
 
-1 / cos 0° / cos 1° + 1 / cos 1° / cos 2° + ... + 1 / cos 88° / cos 99° = cos 1° / sin² 1°
+1 / cos 0° / cos 1° + 1 / cos 1° / cos 2° + ... + 1 / cos 88° / cos 89° = cos 1° / sin² 1°
 -/
 
 namespace Usa1992P2

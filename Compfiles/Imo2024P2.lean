@@ -23,7 +23,7 @@ problem_file {
 Determine all pairs (a,b) of positive integers for which there exist positive integers
 g and N such that
 
-   gcd(aⁿ + b, bⁿ + a),   n = 1, 2, ...
+   gcd(aⁿ + b, bⁿ + a) = g
 
 holds for all integers n ≥ N.
 -/

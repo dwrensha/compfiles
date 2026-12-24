@@ -18,7 +18,7 @@ problem_file {
 /-!
 # USA Mathematical Olympiad 1980, Problem 3
 
-A + B + C is an integral multiple of π. x, y, z are real numbers. If x sin A + y sin B + z sin C = x^2 sin 2A + y^2 sin 2B + z^2 sin 2C = 0, show that x^n sin nA + y^n sin n^B + z^n sin nC = 0 for any positive integer n.
+A + B + C is an integral multiple of π. x, y, z are real numbers. If x sin A + y sin B + z sin C = x^2 sin 2A + y^2 sin 2B + z^2 sin 2C = 0, show that x^n sin nA + y^n sin(nB) + z^n sin nC = 0 for any positive integer n.
 -/
 
 snip begin
