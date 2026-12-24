@@ -23,14 +23,31 @@ D in Q, admitting an inscribed circle.
 We allow the square. Some data admit no solution, so the construction must
 succeed whenever a solution exists. Take A as the origin and use any two
 distinct marks U, V on p to specify its direction.
+
+For this spatial problem we assume we can project onto perpendicular axes
+and transfer lengths between planes. This lets us construct the components
+of AC and UV, do the arithmetic in one plane, then lay off the resulting
+displacements from A in space.
 -/
 
 namespace Imo1959P6
 
 open Affine EuclideanGeometry
 
-/-- Finite recipes for signed lengths in units of a chosen segment.
-Only the labels in ι can refer to extra input data. -/
+/-- A finite straightedge-and-compass construction of a signed length.
+The labels in `ι` name the given lengths. A fixed recipe must work across
+all admissible inputs.
+
+With a unit segment, we can add and subtract by copying lengths along a line.
+Similar triangles give products and quotients. For x > 0, split a diameter
+into lengths 1 and x. The perpendicular from the split to the semicircle
+has length √x.
+`ifLe` allows a case split by comparing two constructed positions on a line.
+
+Conversely, intersecting lines and circles in the plane requires only
+linear and quadratic equations. We use this classical correspondence
+without formalizing it here. See Chapter 11, Theorems 32–33 of
+[Koch’s notes](https://pages.uoregon.edu/koch/Galois.pdf#page=89). -/
 inductive Recipe (ι : Type) where
   | input (i : ι)
   | nat (n : ℕ)
@@ -90,7 +107,9 @@ def inputs (A C U V : Point) : Input → ℝ
 
 -- Displacements AB and AD.
 determine vertices : (Fin 3 → Recipe Input) × (Fin 3 → Recipe Input) :=
-  -- In the plane through AC parallel to p, project AC onto the unit direction e.
+  -- Draw the parallels to p through A and C. They lie in P and Q respectively
+  -- and determine a single plane in which we can finish the construction.
+  -- In that plane, project AC onto the unit direction e along the parallels.
   -- The signed projection d has magnitude equal to the mean base length and
   -- hence to the leg length. The horizontal offset t of a leg satisfies
   -- t² = d² - (AC² - d²). See https://eulersolve.org/imo/1959/6/.

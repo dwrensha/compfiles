@@ -18,15 +18,29 @@ problem_file { tags := [.Geometry] }
 
 Construct a triangle ABC given the lengths of its altitudes from A and B
 and its median from A. The construction must work for every realizable
-triple of positive lengths. Use the first altitude as the unit of length.
+triple of positive lengths. With the first altitude as unit, the other two
+given segments represent hb/ha and ma/ha. Plot the three output points
+using that same unit.
 -/
 
 namespace Imo1960P4
 
 open Affine EuclideanGeometry
 
-/-- Finite recipes for signed lengths in units of a chosen segment.
-Only the labels in ι can refer to extra input data. -/
+/-- A finite straightedge-and-compass construction of a signed length.
+The labels in `ι` name the given lengths. A fixed recipe must work across
+all admissible inputs.
+
+With a unit segment, we can add and subtract by copying lengths along a line.
+Similar triangles give products and quotients. For x > 0, split a diameter
+into lengths 1 and x. The perpendicular from the split to the semicircle
+has length √x.
+`ifLe` allows a case split by comparing two constructed positions on a line.
+
+Conversely, intersecting lines and circles in the plane requires only
+linear and quadratic equations. We use this classical correspondence
+without formalizing it here. See Chapter 11, Theorems 32–33 of
+[Koch’s notes](https://pages.uoregon.edu/koch/Galois.pdf#page=89). -/
 inductive Recipe (ι : Type) where
   | input (i : ι)
   | nat (n : ℕ)

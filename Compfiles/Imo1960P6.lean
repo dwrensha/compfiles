@@ -20,6 +20,10 @@ A right circular cone contains an inscribed sphere tangent to its base.
 A cylinder circumscribes the sphere with one base in the cone's base plane.
 Show that their volumes V₁ and V₂ cannot be equal, find the smallest k
 with V₁ = k V₂, and construct the cone's vertex angle in the minimizing case.
+
+To construct the angle, draw two rays from a common origin through the
+points specified by the recipes. Any unit segment works. The angle is
+unchanged by scaling, so `Recipe Empty` needs no input from a particular cone.
 -/
 
 namespace Imo1960P6
@@ -27,8 +31,20 @@ namespace Imo1960P6
 open InnerProductGeometry
 open scoped Real
 
-/-- Finite recipes for signed lengths in units of a chosen segment.
-Only the labels in ι can refer to extra input data. -/
+/-- A finite straightedge-and-compass construction of a signed length.
+The labels in `ι` name the given lengths. A fixed recipe must work across
+all admissible inputs.
+
+With a unit segment, we can add and subtract by copying lengths along a line.
+Similar triangles give products and quotients. For x > 0, split a diameter
+into lengths 1 and x. The perpendicular from the split to the semicircle
+has length √x.
+`ifLe` allows a case split by comparing two constructed positions on a line.
+
+Conversely, intersecting lines and circles in the plane requires only
+linear and quadratic equations. We use this classical correspondence
+without formalizing it here. See Chapter 11, Theorems 32–33 of
+[Koch’s notes](https://pages.uoregon.edu/koch/Galois.pdf#page=89). -/
 inductive Recipe (ι : Type) where
   | input (i : ι)
   | nat (n : ℕ)

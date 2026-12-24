@@ -21,7 +21,9 @@ the midpoint of BC and ω is acute. Show that a solution exists precisely
 when b tan(ω/2) ≤ c < b, and characterize equality in the lower bound.
 
 Place A at the origin and C on the positive horizontal axis. Use b as the
-unit and supply the given angle by the coordinates of its unit direction.
+unit. To obtain cos ω and sin ω, copy the given angle onto the horizontal
+axis, mark a unit length on the other ray and project its endpoint onto
+both axes. The construction never needs a segment of length ω in radians.
 -/
 
 namespace Imo1961P5
@@ -29,8 +31,20 @@ namespace Imo1961P5
 open EuclideanGeometry
 open scoped Real
 
-/-- Finite recipes for signed lengths in units of a chosen segment.
-Only the labels in ι can refer to extra input data. -/
+/-- A finite straightedge-and-compass construction of a signed length.
+The labels in `ι` name the given lengths. A fixed recipe must work across
+all admissible inputs.
+
+With a unit segment, we can add and subtract by copying lengths along a line.
+Similar triangles give products and quotients. For x > 0, split a diameter
+into lengths 1 and x. The perpendicular from the split to the semicircle
+has length √x.
+`ifLe` allows a case split by comparing two constructed positions on a line.
+
+Conversely, intersecting lines and circles in the plane requires only
+linear and quadratic equations. We use this classical correspondence
+without formalizing it here. See Chapter 11, Theorems 32–33 of
+[Koch’s notes](https://pages.uoregon.edu/koch/Galois.pdf#page=89). -/
 inductive Recipe (ι : Type) where
   | input (i : ι)
   | nat (n : ℕ)

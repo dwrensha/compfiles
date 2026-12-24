@@ -21,6 +21,8 @@ triangle ABC of greatest area similar to A₁B₁C₁ in the indicated order,
 with A₀ on BC, B₀ on CA and C₀ on AB.
 
 The inputs are the coordinates of both triangles in an orthonormal frame.
+For example, take A₀ as origin and A₀B₀ as the horizontal unit segment.
+Project the vertices onto the axes and plot the outputs in the same frame.
 The area comparison ranges over all admissible triangles.
 -/
 
@@ -28,8 +30,20 @@ namespace Imo1967P4
 
 open Affine
 
-/-- Finite recipes for signed lengths in units of a chosen segment.
-Only the labels in ι can refer to extra input data. -/
+/-- A finite straightedge-and-compass construction of a signed length.
+The labels in `ι` name the given lengths. A fixed recipe must work across
+all admissible inputs.
+
+With a unit segment, we can add and subtract by copying lengths along a line.
+Similar triangles give products and quotients. For x > 0, split a diameter
+into lengths 1 and x. The perpendicular from the split to the semicircle
+has length √x.
+`ifLe` allows a case split by comparing two constructed positions on a line.
+
+Conversely, intersecting lines and circles in the plane requires only
+linear and quadratic equations. We use this classical correspondence
+without formalizing it here. See Chapter 11, Theorems 32–33 of
+[Koch’s notes](https://pages.uoregon.edu/koch/Galois.pdf#page=89). -/
 inductive Recipe (ι : Type) where
   | input (i : ι)
   | nat (n : ℕ)

@@ -19,16 +19,30 @@ problem_file { tags := [.Geometry] }
 Given three distinct points A, B, C on a circle K, construct a fourth point
 D on K using only straightedge and compasses so that ABCD has an incircle.
 
-Use the center of K as the origin and its radius as the unit. The inputs
-are the coordinates of A, B and C in any such orthonormal frame.
+Recover the center O of K by intersecting the perpendicular bisectors of
+AB and BC. Use O as the origin and the radius as unit. For example, take
+OA as the positive horizontal axis. Perpendicular projections give the
+input coordinates of A, B and C in this frame.
 -/
 
 namespace Imo1962P5
 
 open Affine EuclideanGeometry
 
-/-- Finite recipes for signed lengths in units of a chosen segment.
-Only the labels in ι can refer to extra input data. -/
+/-- A finite straightedge-and-compass construction of a signed length.
+The labels in `ι` name the given lengths. A fixed recipe must work across
+all admissible inputs.
+
+With a unit segment, we can add and subtract by copying lengths along a line.
+Similar triangles give products and quotients. For x > 0, split a diameter
+into lengths 1 and x. The perpendicular from the split to the semicircle
+has length √x.
+`ifLe` allows a case split by comparing two constructed positions on a line.
+
+Conversely, intersecting lines and circles in the plane requires only
+linear and quadratic equations. We use this classical correspondence
+without formalizing it here. See Chapter 11, Theorems 32–33 of
+[Koch’s notes](https://pages.uoregon.edu/koch/Galois.pdf#page=89). -/
 inductive Recipe (ι : Type) where
   | input (i : ι)
   | nat (n : ℕ)
