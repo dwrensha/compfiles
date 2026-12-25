@@ -6,7 +6,7 @@ Authors: Kimi K3
 
 module
 
-public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
@@ -20,8 +20,8 @@ problem_file { tags := [.Algebra] }
 /-!
 # USA Mathematical Olympiad 1977, Problem 3
 
-Prove that the product of the two real roots of x⁴ + x³ - 1 = 0
-is a root of x⁶ + x⁴ + x³ - x² - 1 = 0.
+If a and b are two of the roots of x⁴ + x³ - 1 = 0, prove that
+ab is a root of x⁶ + x⁴ + x³ - x² - 1 = 0.
 -/
 
 namespace Usa1977P3
@@ -40,7 +40,7 @@ of the quartic as `a, b, c, d` with `s = a + b` and `p = a * b`, the two
 remainder relations are exactly the third and fourth elementary symmetric
 relations between the roots.
 -/
-lemma sextic_of_zero_remainder {s p : ℝ}
+lemma sextic_of_zero_remainder {s p : ℂ}
     (hr1 : s ^ 3 + s ^ 2 - 2 * p * s - p = 0)
     (hr0 : p ^ 2 - p * (s ^ 2 + s) - 1 = 0) :
     p ^ 6 + p ^ 4 + p ^ 3 - p ^ 2 - 1 = 0 := by
@@ -69,14 +69,14 @@ lemma sextic_of_zero_remainder {s p : ℝ}
 
 snip end
 
-problem usa1977_p3 (a b : ℝ) (hab : a ≠ b)
+problem usa1977_p3 (a b : ℂ) (hab : a ≠ b)
     (ha : a ^ 4 + a ^ 3 - 1 = 0) (hb : b ^ 4 + b ^ 3 - 1 = 0) :
     (a * b) ^ 6 + (a * b) ^ 4 + (a * b) ^ 3 - (a * b) ^ 2 - 1 = 0 := by
   set s := a + b with hs_def
   set p := a * b with hp_def
   -- Long division of `x ^ 4 + x ^ 3 - 1` by `x ^ 2 - s * x + p`
   -- (the monic quadratic with roots `a` and `b`).
-  have hdiv : ∀ x : ℝ, x ^ 4 + x ^ 3 - 1 =
+  have hdiv : ∀ x : ℂ, x ^ 4 + x ^ 3 - 1 =
       (x ^ 2 - s * x + p) * (x ^ 2 + (1 + s) * x + (s ^ 2 + s - p)) +
         (s ^ 3 + s ^ 2 - 2 * p * s - p) * x + (p ^ 2 - p * (s ^ 2 + s) - 1) := by
     intro x
