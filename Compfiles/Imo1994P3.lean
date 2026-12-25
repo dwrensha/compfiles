@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.GroupWithZero.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Digits.Defs
+public import Mathlib.Data.Nat.Nth
 public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Order.Monotone.Basic
 public import Mathlib.Tactic
@@ -42,496 +43,163 @@ determine answer : Set ℕ := {m | ∃ n : ℕ, 2 ≤ n ∧ m = Nat.choose n 2 +
 
 snip begin
 
-/-! ## Basic properties of `ones` -/
+/-!
+Let `c r N` be the number of `j < N` with exactly `r` ones. Splitting `{0, ..., 2N - 1}`
+into even and odd numbers gives `c (r + 1) (2N) = c (r + 1) N + c r N`. This has
+two consequences:
 
-lemma ones_zero : ones 0 = 0 := by rw [ones, Nat.digits_zero, List.sum_nil]
+* `f k = c 3 (2k) - c 3 k = c 2 k`, where the first step holds because `k` and `2k` have
+  the same number of ones. So `f` simply counts the numbers below `k` that have
+  exactly two ones. There are infinitely many such numbers, so `f` is surjective, and
+  `m = f k` is attained only once iff both `k - 1` and `k` have exactly two ones, which
+  happens iff `k = 2 ^ n + 2` with `n ≥ 2`.
+* `c r (2 ^ n) = n.choose r`, by Pascal's rule, so `f (2 ^ n + 2) = n.choose 2 + 1`.
+-/
 
 lemma ones_two_mul (n : ℕ) : ones (2 * n) = ones n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rfl
-  · have h := Nat.digits_add 2 (by norm_num) 0 n (by norm_num) (Or.inr hn.ne')
-    rw [zero_add] at h
-    simp only [ones]
-    rw [h, List.sum_cons, zero_add]
+  · simp [ones, Nat.digits_def' one_lt_two (Nat.mul_pos two_pos hn)]
 
 lemma ones_two_mul_add_one (n : ℕ) : ones (2 * n + 1) = ones n + 1 := by
-  have h := Nat.digits_add 2 (by norm_num) 1 n (by norm_num) (Or.inl one_ne_zero)
-  simp only [ones]
-  rw [show 2 * n + 1 = 1 + 2 * n by lia, h, List.sum_cons]
-  lia
+  have h : (2 * n + 1) / 2 = n := by lia
+  simp [ones, h, Nat.add_comm 1]
 
-lemma ones_one : ones 1 = 1 := by
-  show ones (2 * 0 + 1) = 1
-  rw [ones_two_mul_add_one, ones_zero]
+lemma ones_two_pow (n : ℕ) : ones (2 ^ n) = 1 := by
+  induction n with
+  | zero => simp [ones]
+  | succ n ih => rw [pow_succ', ones_two_mul, ih]
 
-lemma ones_two : ones 2 = 1 := by
-  show ones (2 * 1) = 1
-  rw [ones_two_mul, ones_one]
-
-lemma ones_two_mul_pow (i : ℕ) (x : ℕ) : ones (2 ^ i * x) = ones x := by
-  induction i with
-  | zero => rw [pow_zero, one_mul]
-  | succ i ih =>
-    rw [pow_succ', mul_assoc, ones_two_mul, ih]
-
-lemma ones_two_pow (i : ℕ) : ones (2 ^ i) = 1 := by
-  induction i with
-  | zero => exact ones_one
-  | succ i ih =>
-    rw [pow_succ', ones_two_mul, ih]
-
-lemma ones_two_pow_add_one (i : ℕ) : ones (2 ^ (i + 1) + 1) = 2 := by
+lemma ones_two_pow_add_one (n : ℕ) : ones (2 ^ (n + 1) + 1) = 2 := by
   rw [pow_succ', ones_two_mul_add_one, ones_two_pow]
-
-lemma ones_two_pow_add_two (i : ℕ) : ones (2 ^ (i + 2) + 2) = 2 := by
-  have h : 2 ^ (i + 2) + 2 = 2 * (2 ^ (i + 1) + 1) := by rw [pow_succ']; ring
-  rw [h, ones_two_mul, ones_two_pow_add_one]
-
-lemma ones_two_pow_add_three (i : ℕ) : ones (2 ^ (i + 2) + 3) = 3 := by
-  have h : 2 ^ (i + 2) + 3 = 2 * (2 ^ (i + 1) + 1) + 1 := by rw [pow_succ']; ring
-  rw [h, ones_two_mul_add_one, ones_two_pow_add_one]
-
-lemma ones_two_pow_add_four (i : ℕ) : ones (2 ^ (i + 3) + 4) = 2 := by
-  have h : 2 ^ (i + 3) + 4 = 2 * (2 ^ (i + 2) + 2) := by rw [pow_succ']; ring
-  rw [h, ones_two_mul, ones_two_pow_add_two]
-
-lemma ones_two_pow_add_five (i : ℕ) : ones (2 ^ (i + 3) + 5) = 3 := by
-  have h : 2 ^ (i + 3) + 5 = 2 * (2 ^ (i + 2) + 2) + 1 := by rw [pow_succ']; ring
-  rw [h, ones_two_mul_add_one, ones_two_pow_add_two]
-
-/-- Versions of the above with a hypothesis on the exponent. -/
-lemma ones_two_pow_add_one' {n : ℕ} (hn : 1 ≤ n) : ones (2 ^ n + 1) = 2 := by
-  obtain ⟨i, rfl⟩ : ∃ i, n = i + 1 := ⟨n - 1, by lia⟩
-  exact ones_two_pow_add_one i
-
-lemma ones_two_pow_add_two' {n : ℕ} (hn : 2 ≤ n) : ones (2 ^ n + 2) = 2 := by
-  obtain ⟨i, rfl⟩ : ∃ i, n = i + 2 := ⟨n - 2, by lia⟩
-  exact ones_two_pow_add_two i
-
-lemma ones_two_pow_add_three' {n : ℕ} (hn : 2 ≤ n) : ones (2 ^ n + 3) = 3 := by
-  obtain ⟨i, rfl⟩ : ∃ i, n = i + 2 := ⟨n - 2, by lia⟩
-  exact ones_two_pow_add_three i
-
-lemma ones_two_pow_add_four' {n : ℕ} (hn : 3 ≤ n) : ones (2 ^ n + 4) = 2 := by
-  obtain ⟨i, rfl⟩ : ∃ i, n = i + 3 := ⟨n - 3, by lia⟩
-  exact ones_two_pow_add_four i
-
-lemma ones_two_pow_add_five' {n : ℕ} (hn : 3 ≤ n) : ones (2 ^ n + 5) = 3 := by
-  obtain ⟨i, rfl⟩ : ∃ i, n = i + 3 := ⟨n - 3, by lia⟩
-  exact ones_two_pow_add_five i
 
 lemma ones_eq_zero {m : ℕ} (h : ones m = 0) : m = 0 := by
   induction m using Nat.strong_induction_on with
   | _ m ih =>
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · rfl
-    rcases Nat.even_or_odd m with he | ho
-    · have h2m : 2 * (m / 2) = m := Nat.two_mul_div_two_of_even he
-      have hlt : m / 2 < m := Nat.div_lt_self hm (by norm_num)
-      have h0 : ones (m / 2) = 0 := by rw [← ones_two_mul (m / 2), h2m]; exact h
-      have h1 := ih (m / 2) hlt h0
-      lia
-    · have h2m : 2 * (m / 2) + 1 = m := Nat.two_mul_div_two_add_one_of_odd ho
-      rw [← h2m, ones_two_mul_add_one] at h
+    obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' m
+    · rw [ones_two_mul] at h
+      by_contra hj
+      exact hj (by rw [ih j (by lia) h])
+    · rw [ones_two_mul_add_one] at h
       lia
 
 lemma ones_eq_one {m : ℕ} (h : ones m = 1) : ∃ a, m = 2 ^ a := by
   induction m using Nat.strong_induction_on with
   | _ m ih =>
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · rw [ones_zero] at h; lia
-    rcases Nat.even_or_odd m with he | ho
-    · have h2m : 2 * (m / 2) = m := Nat.two_mul_div_two_of_even he
-      have hlt : m / 2 < m := Nat.div_lt_self hm (by norm_num)
-      have h1 : ones (m / 2) = 1 := by rw [← ones_two_mul (m / 2), h2m]; exact h
-      obtain ⟨a, ha⟩ := ih (m / 2) hlt h1
-      exact ⟨a + 1, by rw [← h2m, ha, pow_succ']⟩
-    · have h2m : 2 * (m / 2) + 1 = m := Nat.two_mul_div_two_add_one_of_odd ho
-      rw [← h2m, ones_two_mul_add_one] at h
-      have h0 : ones (m / 2) = 0 := by lia
-      have hm2 : m / 2 = 0 := ones_eq_zero h0
-      exact ⟨0, by rw [pow_zero]; lia⟩
+    obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' m
+    · rw [ones_two_mul] at h
+      have hj : j ≠ 0 := by rintro rfl; simp [ones] at h
+      obtain ⟨a, rfl⟩ := ih j (by lia) h
+      exact ⟨a + 1, (pow_succ' 2 a).symm⟩
+    · rw [ones_two_mul_add_one] at h
+      exact ⟨0, by rw [ones_eq_zero (Nat.succ_injective h)]; rfl⟩
 
-lemma ones_eq_two {m : ℕ} (h : ones m = 2) : ∃ a b, b < a ∧ m = 2 ^ a + 2 ^ b := by
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · rw [ones_zero] at h; lia
-    rcases Nat.even_or_odd m with he | ho
-    · have h2m : 2 * (m / 2) = m := Nat.two_mul_div_two_of_even he
-      have hlt : m / 2 < m := Nat.div_lt_self hm (by norm_num)
-      have h1 : ones (m / 2) = 2 := by rw [← ones_two_mul (m / 2), h2m]; exact h
-      obtain ⟨a, b, hba, hab⟩ := ih (m / 2) hlt h1
-      exact ⟨a + 1, b + 1, by lia, by rw [← h2m, hab, pow_succ', pow_succ']; ring⟩
-    · have h2m : 2 * (m / 2) + 1 = m := Nat.two_mul_div_two_add_one_of_odd ho
-      rw [← h2m, ones_two_mul_add_one] at h
-      have h1 : ones (m / 2) = 1 := by lia
-      obtain ⟨a, ha⟩ := ones_eq_one h1
-      exact ⟨a + 1, 0, by lia, by rw [pow_zero, ← h2m, ha, pow_succ']⟩
-
-lemma add_two_pow_injective (n : ℕ) : Function.Injective fun j => 2 ^ n + 2 ^ j := by
-  intro a b hab
-  dsimp only at hab
-  have h2 : 2 ^ a = 2 ^ b := by lia
-  exact Nat.pow_right_injective (le_refl 2) h2
-
-/-! ## The step lemma: `f (k+1) = f k` or `f k + 1` -/
-
-/-- Cumulative count: the number of elements of `{1, ..., n}` with exactly three `1`s. -/
-def g (n : ℕ) : ℕ := ((Finset.Icc 1 n).filter fun m => ones m = 3).card
-
-lemma g_succ (n : ℕ) : g (n + 1) = g n + (if ones (n + 1) = 3 then 1 else 0) := by
-  have hIcc : Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Icc 1 n) := by
-    ext x
-    simp only [Finset.mem_Icc, Finset.mem_insert]
+/-- Among the numbers below `2N`, the even ones `2j` and the odd ones `2j + 1` are both
+indexed by `j < N`. -/
+lemma count_two_mul (r N : ℕ) :
+    Nat.count (ones · = r + 1) (2 * N) =
+      Nat.count (ones · = r + 1) N + Nat.count (ones · = r) N := by
+  induction N with
+  | zero => rfl
+  | succ N ih =>
+    simp only [Nat.mul_succ, Nat.count_succ, ih, ones_two_mul, ones_two_mul_add_one,
+      Nat.add_right_cancel_iff]
     lia
-  simp only [g]
-  rw [hIcc, Finset.filter_insert]
-  split_ifs with h
-  · rw [Finset.card_insert_of_notMem (by simp only [Finset.mem_filter, Finset.mem_Icc]; lia)]
-  · rw [add_zero]
 
-lemma g_mono : Monotone g :=
-  monotone_nat_of_le_succ fun n => by rw [g_succ]; exact Nat.le_add_right _ _
-
-lemma f_eq (k : ℕ) : f k = g (2 * k) - g k := by
-  have hIcc : Finset.Icc 1 (2 * k) = Finset.Icc 1 k ∪ Finset.Icc (k + 1) (2 * k) := by
-    ext x
-    simp only [Finset.mem_Icc, Finset.mem_union]
-    lia
-  have hdisj : Disjoint (Finset.Icc 1 k) (Finset.Icc (k + 1) (2 * k)) := by
-    rw [Finset.disjoint_left]
-    intro x h1 h2
-    simp only [Finset.mem_Icc] at h1 h2
-    lia
-  have h : g (2 * k) = g k + f k := by
-    simp only [g, f]
-    rw [hIcc, Finset.filter_union,
-      Finset.card_union_of_disjoint
-        (hdisj.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _))]
-  lia
-
-lemma step (k : ℕ) : f (k + 1) = f k + (if ones (2 * k + 1) = 3 then 1 else 0) := by
-  have e1 := g_succ (2 * k + 1)
-  have e2 := g_succ (2 * k)
-  have e3 := g_succ k
-  have ho : ones (2 * k + 1 + 1) = ones (k + 1) := by
-    rw [show 2 * k + 1 + 1 = 2 * (k + 1) by ring, ones_two_mul]
-  have hle1 : g k ≤ g (2 * k) := g_mono (by lia)
-  have hle2 : g (k + 1) ≤ g (2 * k + 1 + 1) := g_mono (by lia)
-  have hfk := f_eq k
-  have hfk1 := f_eq (k + 1)
-  rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring] at hfk1
-  rw [ho] at e1
-  by_cases h1 : ones (2 * k + 1) = 3 <;> by_cases h2 : ones (k + 1) = 3 <;>
-    simp only [h1, h2, ite_true, ite_false] at e1 e2 e3 ⊢ <;> lia
-
-lemma f_mono : Monotone f :=
-  monotone_nat_of_le_succ fun k => by rw [step]; exact Nat.le_add_right _ _
-
-lemma f_zero : f 0 = 0 := by decide
-
-/-! ## Part (a): `f` is surjective -/
-
-lemma f_ge (m : ℕ) (hm : 0 < m) : m ≤ f (2 ^ (m + 1) + 2) := by
-  have hsub : (Finset.range m).image (fun i => 2 ^ (m + 1) + 3 * 2 ^ i)
-      ⊆ (Finset.Icc (2 ^ (m + 1) + 2 + 1) (2 * (2 ^ (m + 1) + 2))).filter (ones · = 3) := by
-    intro x hx
-    simp only [Finset.mem_image, Finset.mem_range] at hx
-    obtain ⟨i, him, rfl⟩ := hx
-    simp only [Finset.mem_filter, Finset.mem_Icc]
-    have hpow : (0 : ℕ) < 2 ^ i := pow_pos (by norm_num) _
-    have h1 : 2 ^ i ≤ 2 ^ (m - 1) := pow_le_pow_right₀ (by norm_num) (by lia)
-    have h3 : (2 : ℕ) ^ (m + 1) = 4 * 2 ^ (m - 1) := by
-      rw [show m + 1 = m - 1 + 2 by lia, pow_add]; ring
-    refine ⟨⟨by lia, by lia⟩, ?_⟩
-    have h4 : 2 ^ (m + 1) + 3 * 2 ^ i = 2 ^ i * (2 ^ (m + 1 - i) + 3) := by
-      rw [Nat.mul_add, pow_mul_pow_sub _ <| Nat.le_succ_of_le him.le, mul_comm]
-    rw [h4, ones_two_mul_pow]
-    exact ones_two_pow_add_three' (by lia)
-  have hcard := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injective _ (add_two_pow_injective_mul3 m), Finset.card_range] at hcard
-  exact hcard
-where
-  add_two_pow_injective_mul3 (m : ℕ) :
-      Function.Injective fun i => 2 ^ (m + 1) + 3 * 2 ^ i := by
-    intro a b hab
-    dsimp only at hab
-    have h1 : 3 * 2 ^ a = 3 * 2 ^ b := by lia
-    have h2 : 2 ^ a = 2 ^ b := mul_left_cancel₀ (by norm_num) h1
-    exact Nat.pow_right_injective (le_refl 2) h2
-
-/-! ## The counting lemmas -/
-
-lemma card_two_Ico (n : ℕ) :
-    ((Finset.Ico (2 ^ n) (2 ^ (n + 1))).filter (ones · = 2)).card = n := by
-  have hset : (Finset.Ico (2 ^ n) (2 ^ (n + 1))).filter (ones · = 2)
-      = (Finset.range n).image (fun j => 2 ^ n + 2 ^ j) := by
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_image, Finset.mem_range]
-    constructor
-    · rintro ⟨⟨h1, h2⟩, h3⟩
-      obtain ⟨a, b, hba, rfl⟩ := ones_eq_two h3
-      have ha1 : a ≤ n := by
-        by_contra hlt
-        push Not at hlt
-        have h5 : 2 ^ (n + 1) ≤ 2 ^ a := pow_le_pow_right₀ (by norm_num) (by lia)
-        have h6 : 2 ^ a ≤ 2 ^ a + 2 ^ b := Nat.le_add_right _ _
-        lia
-      have ha2 : n ≤ a := by
-        by_contra hlt
-        push Not at hlt
-        have hb1 : 2 ^ b ≤ 2 ^ (a - 1) := pow_le_pow_right₀ (by norm_num) (by lia)
-        have h7 : (2 : ℕ) ^ a = 2 ^ (a - 1) * 2 := by
-          conv_lhs => rw [show a = a - 1 + 1 by lia, pow_succ]
-        have h8 : 2 ^ (a + 1) ≤ 2 ^ n := pow_le_pow_right₀ (by norm_num) (by lia)
-        have h10 : (2 : ℕ) ^ (a + 1) = 4 * 2 ^ (a - 1) := by
-          rw [show a + 1 = a - 1 + 2 by lia, pow_add]; ring
-        have hpos : 0 < 2 ^ (a - 1) := pow_pos (by norm_num) _
-        lia
-      have haeq : a = n := by lia
-      exact ⟨b, by lia, by rw [haeq]⟩
-    · rintro ⟨j, hj, rfl⟩
-      have hj' : j ≤ n - 1 := by lia
-      have hpos : 0 < 2 ^ j := pow_pos (by norm_num) _
-      refine ⟨⟨by lia, ?_⟩, ?_⟩
-      · have h1 : 2 ^ j ≤ 2 ^ (n - 1) := pow_le_pow_right₀ (by norm_num) hj'
-        have h2 : (2 : ℕ) ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [pow_succ']; ring
-        have h3 : (2 : ℕ) ^ (n - 1) < 2 ^ n := by
-          conv_rhs => rw [show n = n - 1 + 1 by lia, pow_succ']
-          have hpos' : 0 < 2 ^ (n - 1) := pow_pos (by norm_num) _
-          lia
-        lia
-      · have h4 : 2 ^ n + 2 ^ j = 2 ^ j * (2 ^ (n - j) + 1) := by
-          rw [mul_add, ← Nat.pow_add, Nat.add_sub_of_le hj.le, mul_one]
-        rw [h4, ones_two_mul_pow]
-        exact ones_two_pow_add_one' (by lia)
-  rw [hset, Finset.card_image_of_injective _ (add_two_pow_injective n), Finset.card_range]
-
-lemma card_three_Ioc_succ (n : ℕ) :
-    ((Finset.Ioc (2 ^ (n + 1)) (2 ^ (n + 2))).filter (ones · = 3)).card
-      = ((Finset.Ioc (2 ^ n) (2 ^ (n + 1))).filter (ones · = 3)).card
-        + ((Finset.Ico (2 ^ n) (2 ^ (n + 1))).filter (ones · = 2)).card := by
-  have hpow1 : (2 : ℕ) ^ (n + 1) = 2 * 2 ^ n := pow_succ' _ _
-  have hpow2 : (2 : ℕ) ^ (n + 2) = 2 * 2 ^ (n + 1) := pow_succ' _ _
-  have hset : (Finset.Ioc (2 ^ (n + 1)) (2 ^ (n + 2))).filter (ones · = 3)
-      = ((Finset.Ioc (2 ^ n) (2 ^ (n + 1))).filter (ones · = 3)).image (2 * ·)
-        ∪ ((Finset.Ico (2 ^ n) (2 ^ (n + 1))).filter (ones · = 2)).image (2 * · + 1) := by
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_Ioc, Finset.mem_image, Finset.mem_union,
-      Finset.mem_Ico]
-    constructor
-    · rintro ⟨⟨h1, h2⟩, h3⟩
-      rcases Nat.even_or_odd x with he | ho
-      · have h2m : 2 * (x / 2) = x := Nat.two_mul_div_two_of_even he
-        refine Or.inl ⟨x / 2, ⟨⟨by lia, by lia⟩, ?_⟩, h2m⟩
-        rw [← ones_two_mul (x / 2), h2m]
-        exact h3
-      · obtain ⟨j, hj⟩ := ho
-        have h2m : 2 * (x / 2) + 1 = x := by lia
-        refine Or.inr ⟨x / 2, ⟨⟨by lia, by lia⟩, ?_⟩, h2m⟩
-        have h4 := ones_two_mul_add_one (x / 2)
-        rw [h2m] at h4
-        lia
-    · rintro (⟨j, ⟨⟨hj1, hj2⟩, hj3⟩, rfl⟩ | ⟨j, ⟨⟨hj1, hj2⟩, hj3⟩, rfl⟩)
-      · exact ⟨⟨by lia, by lia⟩, by rw [ones_two_mul]; exact hj3⟩
-      · exact ⟨⟨by lia, by lia⟩, by rw [ones_two_mul_add_one]; lia⟩
-  have hdisj : Disjoint (((Finset.Ioc (2 ^ n) (2 ^ (n + 1))).filter (ones · = 3)).image (2 * ·))
-      (((Finset.Ico (2 ^ n) (2 ^ (n + 1))).filter (ones · = 2)).image (2 * · + 1)) := by
-    rw [Finset.disjoint_left]
-    intro x hx1 hx2
-    simp only [Finset.mem_image] at hx1 hx2
-    obtain ⟨j1, _, h1⟩ := hx1
-    obtain ⟨j2, _, h2⟩ := hx2
-    lia
-  have hinj1 : Function.Injective ((2 * ·) : ℕ → ℕ) := fun a b h => by dsimp only at h; lia
-  have hinj2 : Function.Injective ((2 * · + 1) : ℕ → ℕ) := fun a b h => by
-    dsimp only at h; lia
-  rw [hset, Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injective _ hinj1,
-    Finset.card_image_of_injective _ hinj2]
-
-lemma choose_two_succ (n : ℕ) : (n + 1).choose 2 = n.choose 2 + n := by
-  rw [Nat.choose_two_right, Nat.choose_two_right, Nat.add_sub_cancel,
-    show (n + 1) * n = n * (n - 1) + 2 * n by
-      cases n with
-      | zero => rfl
-      | succ n => rw [Nat.add_sub_cancel]; ring]
-  lia
-
-lemma card_three (n : ℕ) :
-    ((Finset.Ioc (2 ^ n) (2 ^ (n + 1))).filter (ones · = 3)).card = n.choose 2 := by
-  induction n with
-  | zero =>
-    simp only [pow_zero]
-    decide
+lemma count_two_pow (r n : ℕ) : Nat.count (ones · = r) (2 ^ n) = n.choose r := by
+  induction n generalizing r with
+  | zero => cases r <;> rfl
   | succ n ih =>
-    rw [card_three_Ioc_succ n, ih, card_two_Ico, choose_two_succ]
+    cases r with
+    | zero =>
+      rw [Nat.choose_zero_right, Nat.count_eq_card_filter_range, Finset.card_eq_one]
+      refine ⟨0, Finset.ext fun j => ?_⟩
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+      exact ⟨fun h => ones_eq_zero h.2, by rintro rfl; simp [ones]⟩
+    | succ r => rw [pow_succ', count_two_mul, ih, ih, Nat.choose_succ_succ', add_comm]
 
-lemma f_two_pow_add_two (n : ℕ) (hn : 2 ≤ n) : f (2 ^ n + 2) = n.choose 2 + 1 := by
-  have hpow : (2 : ℕ) ^ (n + 1) = 2 * 2 ^ n := pow_succ' _ _
-  have h21 : ones (2 ^ n + 1) = 2 := ones_two_pow_add_one' (by lia)
-  have h22 : ones (2 ^ n + 2) = 2 := ones_two_pow_add_two' hn
-  have h31 : ones (2 ^ (n + 1) + 1) = 2 := ones_two_pow_add_one' (by lia)
-  have h32 : ones (2 ^ (n + 1) + 2) = 2 := by
-    have e : 2 ^ (n + 1) + 2 = 2 * (2 ^ n + 1) := by rw [pow_succ']; ring
-    rw [e, ones_two_mul]
-    exact ones_two_pow_add_one' (by lia)
-  have h33 : ones (2 ^ (n + 1) + 3) = 3 := ones_two_pow_add_three' (by lia)
-  have h34 : ones (2 ^ (n + 1) + 4) = 2 := ones_two_pow_add_four' (by lia)
-  have h1 : (Finset.Icc (2 ^ n + 2 + 1) (2 * (2 ^ n + 2))).filter (ones · = 3)
-      = (Finset.Ioc (2 ^ n) (2 ^ (n + 1))).filter (ones · = 3) ∪ {2 ^ (n + 1) + 3} := by
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ioc, Finset.mem_union,
-      Finset.mem_singleton]
-    constructor
-    · rintro ⟨⟨hlo, hhi⟩, h3⟩
-      by_cases hx : x ≤ 2 ^ (n + 1)
-      · exact Or.inl ⟨⟨by lia, hx⟩, h3⟩
-      · push Not at hx
-        have h4 : x = 2 ^ (n + 1) + 3 := by
-          rcases (by lia : x = 2 ^ (n + 1) + 1 ∨ x = 2 ^ (n + 1) + 2 ∨ x = 2 ^ (n + 1) + 3
-            ∨ x = 2 ^ (n + 1) + 4) with rfl | rfl | rfl | rfl
-          · rw [h31] at h3; lia
-          · rw [h32] at h3; lia
-          · rfl
-          · rw [h34] at h3; lia
-        exact Or.inr h4
-    · rintro (⟨⟨hlo, hhi⟩, h3⟩ | rfl)
-      · refine ⟨⟨?_, by lia⟩, h3⟩
-        by_contra hlt
-        push Not at hlt
-        rcases (by lia : x = 2 ^ n + 1 ∨ x = 2 ^ n + 2) with rfl | rfl
-        · rw [h21] at h3; lia
-        · rw [h22] at h3; lia
-      · exact ⟨⟨by lia, by lia⟩, h33⟩
-  have hdisj : Disjoint ((Finset.Ioc (2 ^ n) (2 ^ (n + 1))).filter (ones · = 3))
-      {2 ^ (n + 1) + 3} := by
-    rw [Finset.disjoint_left]
-    intro x hx
-    simp only [Finset.mem_filter, Finset.mem_Ioc] at hx
-    simp only [Finset.mem_singleton]
-    lia
-  rw [show f (2 ^ n + 2)
-      = ((Finset.Icc (2 ^ n + 2 + 1) (2 * (2 ^ n + 2))).filter (ones · = 3)).card from rfl,
-    h1, Finset.card_union_of_disjoint hdisj, Finset.card_singleton, card_three]
+/-- The key fact: `f k` is the number of `j < k` with exactly two ones. -/
+lemma f_eq_count (k : ℕ) : f k = Nat.count (ones · = 2) k := by
+  have h1 : Nat.count (ones · = 3) (k + 1) + f k = Nat.count (ones · = 3) (2 * k + 1) := by
+    simp only [f, Nat.count_eq_card_filter_range, Finset.card_filter]
+    exact Finset.sum_range_add_sum_Ico _ (by lia)
+  have h2 := count_two_mul 2 k
+  simp only [Nat.count_succ, ones_two_mul] at h1
+  lia
+
+lemma infinite_ones_eq_two : {j | ones j = 2}.Infinite :=
+  Set.infinite_of_injective_forall_mem (f := fun n => 2 ^ (n + 1) + 1)
+    (fun a b h => by simpa using h) ones_two_pow_add_one
+
+/-- The pairs of consecutive numbers that both have exactly two ones are those of the form
+`2 ^ n + 1`, `2 ^ n + 2` with `n ≥ 2`. -/
+lemma consecutive_iff (k : ℕ) :
+    ones k = 2 ∧ ones (k + 1) = 2 ↔ ∃ n, 2 ≤ n ∧ k = 2 ^ n + 1 := by
+  constructor
+  · rintro ⟨h1, h2⟩
+    obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
+    · rw [ones_two_mul_add_one, ← ones_two_mul] at h2
+      lia
+    · rw [ones_two_mul_add_one] at h1
+      obtain ⟨a, rfl⟩ := ones_eq_one (Nat.succ_injective h1)
+      refine ⟨a + 1, ?_, by rw [pow_succ']⟩
+      by_contra ha
+      obtain rfl : a = 0 := by lia
+      simp [ones] at h2
+  · rintro ⟨n, hn, rfl⟩
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    refine ⟨ones_two_pow_add_one _, ?_⟩
+    rw [show 2 ^ (n + 2) + 1 + 1 = 2 * (2 ^ (n + 1) + 1) by ring, ones_two_mul,
+      ones_two_pow_add_one]
+
+lemma f_two_pow_add_two {n : ℕ} (hn : 2 ≤ n) : f (2 ^ n + 1 + 1) = n.choose 2 + 1 := by
+  have h := ((consecutive_iff _).mpr ⟨n, hn, rfl⟩).1
+  simp [f_eq_count, Nat.count_succ, count_two_pow, ones_two_pow, h]
 
 snip end
 
 problem imo1994_p3a : ∀ m : ℕ, 0 < m → ∃ k : ℕ, 0 < k ∧ f k = m := by
   intro m hm
-  have hex : ∃ K, m ≤ f K := ⟨2 ^ (m + 1) + 2, f_ge m hm⟩
-  obtain ⟨k, hkf, hkmin⟩ : ∃ k, m ≤ f k ∧ ∀ j, j < k → ¬ m ≤ f j :=
-    ⟨Nat.find hex, Nat.find_spec hex, fun _ hj => Nat.find_min hex hj⟩
-  have hne : k ≠ 0 := by
-    rintro rfl
-    rw [f_zero] at hkf
-    lia
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hne
-  have hlt : f k < m := by
-    have h1 := hkmin k (Nat.lt_succ_self k)
-    lia
-  have hstep := step k
-  have hle : f (k + 1) ≤ m := by
-    rw [hstep]
-    split_ifs with hc
-    · lia
-    · lia
-  exact ⟨k + 1, by lia, le_antisymm hle hkf⟩
+  have h : f (Nat.nth (ones · = 2) m) = m := by
+    rw [f_eq_count, Nat.count_nth_of_infinite infinite_ones_eq_two]
+  refine ⟨_, Nat.pos_of_ne_zero fun h0 => ?_, h⟩
+  rw [h0, f_eq_count, Nat.count_zero] at h
+  lia
 
 problem imo1994_p3b : {m : ℕ | 0 < m ∧ ∃! k : ℕ, 0 < k ∧ f k = m} = answer := by
   ext m
   constructor
-  · -- If `m` has a unique preimage `k`, then both `2k-1` and `2k+1` have three `1`s.
-    rintro ⟨hm, k, ⟨hk0, hkf⟩, huniq⟩
-    have hkm1 : f (k - 1) < m := by
-      have hle : f (k - 1) ≤ f k := f_mono (by lia)
-      rw [hkf] at hle
-      rcases lt_or_eq_of_le hle with h | h
-      · exact h
-      · have hpos : 0 < k - 1 := by
-          by_contra hp
-          push Not at hp
-          have hk : k = 1 := by lia
-          rw [hk, show (1 : ℕ) - 1 = 0 from rfl, f_zero] at h
-          lia
-        have hcontra := huniq (k - 1) ⟨hpos, h⟩
-        lia
-    have hs1 := step (k - 1)
-    rw [Nat.sub_one_add_one_eq_of_pos hk0, show 2 * (k - 1) + 1 = 2 * k - 1 by lia,
-      hkf] at hs1
-    have hone1 : ones (2 * k - 1) = 3 := by
-      by_contra hc
-      rw [ite_eq_right hc] at hs1
+  · rintro ⟨hm, k, ⟨hk0, rfl⟩, huniq⟩
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0.ne'
+    -- If `k` or `k + 1` did not have two ones, then `f` would take the same value
+    -- at `k` or at `k + 2`, respectively, as at `k + 1`.
+    have h1 : ones k = 2 := by
+      by_contra h
+      have hf : f k = f (k + 1) := by simp [f_eq_count, Nat.count_succ, h]
+      have hk : k ≠ 0 := by
+        rintro rfl
+        rw [← hf] at hm
+        exact hm.ne rfl
+      have := huniq k ⟨Nat.pos_of_ne_zero hk, hf⟩
       lia
-    have hkp1 : m < f (k + 1) := by
-      have hle : f k ≤ f (k + 1) := f_mono (by lia)
-      rw [hkf] at hle
-      rcases lt_or_eq_of_le hle with h | h
-      · exact h
-      · have hcontra := huniq (k + 1) ⟨by lia, h.symm⟩
-        lia
-    have hs2 := step k
-    rw [hkf] at hs2
-    have hone2 : ones (2 * k + 1) = 3 := by
-      by_contra hc
-      rw [ite_eq_right hc] at hs2
+    have h2 : ones (k + 1) = 2 := by
+      by_contra h
+      have := huniq (k + 2) ⟨by lia, by simp [f_eq_count, Nat.count_succ, h]⟩
       lia
-    -- Hence both `k-1` and `k` have exactly two `1`s.
-    have honk1 : ones (k - 1) = 2 := by
-      rw [show 2 * k - 1 = 2 * (k - 1) + 1 by lia, ones_two_mul_add_one] at hone1
-      lia
-    have honk : ones k = 2 := by
-      rw [ones_two_mul_add_one] at hone2
-      lia
-    rcases Nat.even_or_odd k with he | ho
-    · -- `k` even: `k = 2j` with `ones j = 2` and `ones (j-1) = 1`.
-      have h2m : 2 * (k / 2) = k := Nat.two_mul_div_two_of_even he
-      have honj : ones (k / 2) = 2 := by rw [← ones_two_mul (k / 2), h2m]; exact honk
-      have hkm1eq : k - 1 = 2 * (k / 2 - 1) + 1 := by lia
-      have honj1 : ones (k / 2 - 1) = 1 := by
-        rw [hkm1eq, ones_two_mul_add_one] at honk1
-        lia
-      obtain ⟨t, ht⟩ := ones_eq_one honj1
-      have hj1 : k / 2 = 2 ^ t + 1 := by lia
-      rcases t with _ | s
-      · rw [pow_zero] at hj1
-        have h1 : ones (k / 2) = 1 := by rw [show k / 2 = 2 by lia]; exact ones_two
-        lia
-      · have hkeq : k = 2 ^ (s + 2) + 2 := by
-          rw [← h2m, hj1, pow_succ']
-          ring
-        have hval := f_two_pow_add_two (s + 2) (by lia)
-        rw [← hkeq, hkf] at hval
-        exact ⟨s + 2, by lia, hval⟩
-    · -- `k` odd: impossible.
-      obtain ⟨j, hj⟩ := ho
-      have honj : ones j = 1 := by
-        rw [hj, ones_two_mul_add_one] at honk
-        lia
-      obtain ⟨t, ht⟩ := ones_eq_one honj
-      have hkm1eq : k - 1 = 2 * j := by lia
-      have h1 : ones (k - 1) = 1 := by rw [hkm1eq, ones_two_mul, ht]; exact ones_two_pow t
-      lia
-  · -- Conversely, for `m = C(n,2)+1` the unique preimage is `k = 2^n + 2`.
-    rintro ⟨n, hn, rfl⟩
-    refine ⟨by lia, 2 ^ n + 2, ⟨by positivity, f_two_pow_add_two n hn⟩, ?_⟩
-    intro y hy
-    obtain ⟨hy0, hyf⟩ := hy
-    have hpos2 : (0 : ℕ) < 2 ^ n := pow_pos (by norm_num) _
-    have hone1 : ones (2 ^ (n + 1) + 3) = 3 := ones_two_pow_add_three' (by lia)
-    have hone2 : ones (2 ^ (n + 1) + 5) = 3 := ones_two_pow_add_five' (by lia)
-    have hs1 := step (2 ^ n + 2 - 1)
-    rw [Nat.sub_one_add_one_eq_of_pos (by lia : 0 < 2 ^ n + 2),
-      show 2 * (2 ^ n + 2 - 1) + 1 = 2 ^ (n + 1) + 3 by rw [pow_succ']; lia,
-      ite_eq_left hone1, f_two_pow_add_two n hn] at hs1
-    have hs2 := step (2 ^ n + 2)
-    rw [show 2 * (2 ^ n + 2) + 1 = 2 ^ (n + 1) + 5 by rw [pow_succ']; lia, ite_eq_left hone2,
-      f_two_pow_add_two n hn] at hs2
-    rcases lt_trichotomy y (2 ^ n + 2) with h | h | h
-    · have h1 : f y ≤ f (2 ^ n + 2 - 1) := f_mono (by lia)
+    obtain ⟨n, hn, rfl⟩ := (consecutive_iff k).mp ⟨h1, h2⟩
+    exact ⟨n, hn, f_two_pow_add_two hn⟩
+  · rintro ⟨n, hn, rfl⟩
+    obtain ⟨h1, h2⟩ := (consecutive_iff _).mpr ⟨n, hn, rfl⟩
+    refine ⟨by lia, 2 ^ n + 1 + 1, ⟨by lia, f_two_pow_add_two hn⟩, ?_⟩
+    rintro y ⟨-, hy⟩
+    rw [← f_two_pow_add_two hn, f_eq_count, f_eq_count] at hy
+    -- `f` increases strictly just before and just after `2 ^ n + 2`.
+    rcases lt_trichotomy y (2 ^ n + 1 + 1) with h | h | h
+    · have := Nat.count_monotone (ones · = 2) (Nat.le_of_lt_succ h)
+      have := Nat.count_strict_mono (p := (ones · = 2)) h1 (Nat.lt_succ_self _)
       lia
     · exact h
-    · have h1 : f (2 ^ n + 2 + 1) ≤ f y := f_mono (by lia)
+    · have := Nat.count_strict_mono (p := (ones · = 2)) h2 h
       lia
 
 end Imo1994P3
