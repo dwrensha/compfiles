@@ -23,39 +23,40 @@ problem_file { tags := [.Combinatorics, .NumberTheory] }
 /-!
 # USA Mathematical Olympiad 1979, Problem 3
 
-$a_1, a_2, \dots, a_n$ is an arbitrary sequence of positive integers. A member of the
-sequence is picked at random. Its value is $a$. Another member is picked at random,
-independently of the first. Its value is $b$. Then a third, value $c$. Show that the
-probability that $a + b + c$ is divisible by $3$ is at least $1 / 4$.
+Given are three identical $n$-faced dice whose corresponding faces are
+identically numbered with arbitrary integers. Prove that, if they are tossed
+at random, the probability that the sum of the top three face numbers is
+divisible by $3$ is greater than or equal to $1 / 4$.
 -/
 
 namespace Usa1979P3
 
+snip begin
+
 open Finset
 
 /-- The residue of `a i` modulo `3`. -/
-def res {n : ℕ} (a : Fin n → ℕ) (i : Fin n) : ZMod 3 := (a i : ZMod 3)
+def res {n : ℕ} (a : Fin n → ℤ) (i : Fin n) : ZMod 3 := (a i : ZMod 3)
 
 /-- The number of entries of `a` having residue `x` modulo `3`. -/
-def cnt {n : ℕ} (a : Fin n → ℕ) (x : ZMod 3) : ℕ :=
+def cnt {n : ℕ} (a : Fin n → ℤ) (x : ZMod 3) : ℕ :=
   (univ.filter fun i ↦ res a i = x).card
 
 /-- The "good" residue patterns: triples of residues that sum to `0`. -/
 def patterns : Finset (Fin 3 → ZMod 3) := univ.filter fun u ↦ u 0 + u 1 + u 2 = 0
 
-snip begin
-
 /-- Divisibility by `3` in terms of residues in `ZMod 3`. -/
-lemma dvd_iff_res {x y z : ℕ} :
+lemma dvd_iff_res {x y z : ℤ} :
     3 ∣ x + y + z ↔ (x : ZMod 3) + (y : ZMod 3) + (z : ZMod 3) = 0 := by
-  rw [← ZMod.natCast_eq_zero_iff, Nat.cast_add, Nat.cast_add]
+  rw [← Int.cast_add, ← Int.cast_add]
+  exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 3).symm
 
 /-- Summing over `ZMod 3` gives three terms. -/
 lemma sum_univ_zmod3 (f : ZMod 3 → ℕ) : ∑ x : ZMod 3, f x = f 0 + f 1 + f 2 :=
   Fin.sum_univ_three f
 
 /-- The residues split `Fin n` into the three fibers of `res a`. -/
-lemma cnt_sum {n : ℕ} (a : Fin n → ℕ) :
+lemma cnt_sum {n : ℕ} (a : Fin n → ℤ) :
     cnt a 0 + cnt a 1 + cnt a 2 = n := by
   have h := card_eq_sum_card_fiberwise (s := (univ : Finset (Fin n)))
     (t := (univ : Finset (ZMod 3))) (f := res a) (fun i _ ↦ mem_univ _)
@@ -64,7 +65,7 @@ lemma cnt_sum {n : ℕ} (a : Fin n → ℕ) :
   exact h.symm
 
 /-- The fiber of triples with prescribed residues is a product of fibers. -/
-lemma fiber_card {n : ℕ} (a : Fin n → ℕ) (u : Fin 3 → ZMod 3) :
+lemma fiber_card {n : ℕ} (a : Fin n → ℤ) (u : Fin 3 → ZMod 3) :
     (univ.filter fun t : Fin 3 → Fin n ↦ ∀ j, res a (t j) = u j).card
       = ∏ j, cnt a (u j) := by
   have h : (univ.filter fun t : Fin 3 → Fin n ↦ ∀ j, res a (t j) = u j)
@@ -75,7 +76,7 @@ lemma fiber_card {n : ℕ} (a : Fin n → ℕ) (u : Fin 3 → ZMod 3) :
   rfl
 
 /-- The number of good triples, grouped by their residue pattern. -/
-lemma good_card {n : ℕ} (a : Fin n → ℕ) :
+lemma good_card {n : ℕ} (a : Fin n → ℤ) :
     Fintype.card {t : Fin 3 → Fin n // 3 ∣ a (t 0) + a (t 1) + a (t 2)}
       = ∑ u ∈ patterns, ∏ j, cnt a (u j) := by
   have hmem : ∀ t ∈ univ.filter (fun t : Fin 3 → Fin n ↦ 3 ∣ a (t 0) + a (t 1) + a (t 2)),
@@ -192,7 +193,7 @@ lemma ineq3 {x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) :
 
 snip end
 
-problem usa1979_p3 (n : ℕ) [NeZero n] (a : Fin n → ℕ) (_ha : ∀ i, 0 < a i) :
+problem usa1979_p3 (n : ℕ) [NeZero n] (a : Fin n → ℤ) :
     1 / 4 ≤ MeasureTheory.Measure.uniformOfFinset (Finset.univ : Finset (Fin 3 → Fin n))
       {t | 3 ∣ a (t 0) + a (t 1) + a (t 2)} := by
   set c₀ := cnt a 0 with hc₀
